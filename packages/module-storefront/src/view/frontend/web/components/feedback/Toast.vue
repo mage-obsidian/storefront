@@ -220,7 +220,7 @@ onBeforeUnmount(() => {
                         <div
                             class="min-w-0 flex-1 text-sm leading-snug [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-2"
                         >
-                            <span v-if="toast.html" v-html="toast.message"></span>
+                            <span v-if="toast.html" v-html-safe="toast.message"></span>
                             <span v-else>{{ toast.message }}</span>
                         </div>
                         <button

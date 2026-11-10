@@ -20,6 +20,42 @@ function render(agreements: unknown) {
 describe("Agreements.vue", () => {
     beforeEach(() => {
         setActivePinia(createPinia());
+        (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL(
+            "https://shop.test/checkout/",
+        );
+    });
+
+    it("shows formatted terms with their headings, lists and links", () => {
+        const content =
+            '<h2>Terms</h2><ul><li>Returns within 30 days</li></ul><p>See the <a href="/privacy">privacy policy</a>.</p>';
+        const { wrapper } = render({
+            enabled: true,
+            items: [{ agreementId: 3, mode: 1, content, checkboxText: "I agree" }],
+        });
+
+        expect(wrapper.get(".overflow-y-auto").element.innerHTML).toBe(content);
+    });
+
+    it("filters hostile markup in the terms and in both kinds of agreement text", () => {
+        const { wrapper } = render({
+            enabled: true,
+            items: [
+                {
+                    agreementId: 4,
+                    mode: 1,
+                    content:
+                        '<p id="terms" style="color:red">Terms</p><img src="x" onerror="alert(1)">' +
+                        "<script>alert(2)</script>",
+                    checkboxText: 'I agree to the <a href="javascript:alert(3)">terms</a>',
+                },
+                { agreementId: 5, mode: 0, content: "", checkboxText: '<b onclick="alert(4)">By ordering</b> you agree' },
+            ],
+        });
+
+        expect(wrapper.get(".overflow-y-auto").element.innerHTML).toBe("<p>Terms</p>");
+        expect(wrapper.get("label a").attributes()).toEqual({});
+        expect(wrapper.get("p b").attributes()).toEqual({});
+        expect(wrapper.text()).not.toContain("alert");
     });
 
     it("renders nothing when agreements are disabled", () => {

@@ -64,6 +64,60 @@ afterEach(() => {
     document.body.innerHTML = "";
 });
 
+const DEV_LINE_PRICE =
+    '\n\n    <span class="price-excluding-tax" data-label="Excl.&#x20;Tax">\n' +
+    '            <span class="minicart-price">\n' +
+    '            <span class="price">$45.00</span>        </span>\n\n        </span>\n\n';
+
+const DEV_SUBTOTAL = '<span class="price">$45.00</span>';
+
+async function openBag(section: Record<string, unknown>) {
+    __setSection("cart", section);
+    const trigger = addTrigger();
+    mount(MiniCart, { props: PROPS, attachTo: document.body });
+    trigger.dispatchEvent(new Event("click", { bubbles: true, cancelable: true }));
+    await nextTick();
+    return {
+        line: document.querySelector(".minicart-line-price") as HTMLElement,
+        subtotal: document.querySelector("footer .minicart-value") as HTMLElement,
+    };
+}
+
+describe("MiniCart prices", () => {
+    it("keeps the structure of the prices the platform renders", async () => {
+        const { line, subtotal } = await openBag({
+            summary_count: 1,
+            subtotal: DEV_SUBTOTAL,
+            items: [{ ...ITEM, qty: 1, product_price: DEV_LINE_PRICE }],
+        });
+
+        expect(
+            line.querySelector('.price-excluding-tax[data-label="Excl. Tax"] > .minicart-price > .price')
+                ?.textContent,
+        ).toBe("$45.00");
+        expect(subtotal.innerHTML).toBe(DEV_SUBTOTAL);
+    });
+
+    it("filters hostile markup in the line price and the subtotal", async () => {
+        const { line, subtotal } = await openBag({
+            summary_count: 1,
+            subtotal: '<span class="price">$45.00</span><img src="x" onerror="alert(1)">',
+            items: [
+                {
+                    ...ITEM,
+                    qty: 1,
+                    product_price:
+                        '<span class="price" style="position:fixed" id="x">$45.00</span>' +
+                        "<script>alert(2)</script>",
+                },
+            ],
+        });
+
+        expect(line.innerHTML).toBe('<span class="price">$45.00</span>');
+        expect(subtotal.innerHTML).toBe('<span class="price">$45.00</span>');
+    });
+});
+
 describe("MiniCart", () => {
     it("wires dialog semantics onto the header trigger and opens on click", async () => {
         const trigger = addTrigger();

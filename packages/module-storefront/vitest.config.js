@@ -21,6 +21,9 @@ export default defineConfig({
     resolve: {
         alias: {
             "mage-obsidian/runtime": frameworkPath("packages/js-package-utils/src/runtime"),
+            "MageObsidian_ModernFrontend::js/safe-html": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/safe-html.ts",
+            ),
             "MageObsidian_ModernFrontend::elements/Icon": fileURLToPath(
                 new URL("./src/Test/Js/stubs/Icon.vue", import.meta.url),
             ),
@@ -128,6 +131,11 @@ export default defineConfig({
             },
         },
         globals: true,
-        include: ["src/view/frontend/web/**/*.test.{js,ts}", "src/view/frontend/runtime/**/*.test.{js,ts}"],
+        setupFiles: ["src/Test/Js/setup-safe-html.ts"],
+        include: [
+            "src/view/frontend/web/**/*.test.{js,ts}",
+            "src/view/frontend/runtime/**/*.test.{js,ts}",
+            "src/Test/Js/**/*.test.{js,ts}",
+        ],
     },
 });

@@ -81,7 +81,7 @@ const removeLabel = (name: string): string => props.labels.remove.replace("%1", 
                 </a>
                 <div class="flex min-w-0 flex-1 flex-col gap-1">
                     <a :href="entry.product_url" class="text-sm text-ink hover:text-accent">{{ entry.product_name }}</a>
-                    <div v-if="entry.product_price" class="font-mono text-sm text-ink" v-html="entry.product_price"></div>
+                    <div v-if="entry.product_price" class="font-mono text-sm text-ink" v-html-safe="entry.product_price"></div>
                     <div class="mt-1 flex items-center gap-3">
                         <template v-if="add">
                             <form :action="add.action" method="post" data-wishlist-add>

@@ -29,7 +29,7 @@ const t = (key: keyof AgreementLabels, fallback: string): string => props.labels
                     v-if="agreement.content"
                     class="mb-2 overflow-y-auto rounded-edge border border-ash-200 bg-alabaster p-3 text-sm text-ink-soft"
                     :style="{ maxHeight: agreement.contentHeight || '8rem' }"
-                    v-html="agreement.content"
+                    v-html-safe="agreement.content"
                 ></div>
                 <label
                     v-if="agreement.mode === AGREEMENT_MODE_MANUAL"
@@ -41,9 +41,9 @@ const t = (key: keyof AgreementLabels, fallback: string): string => props.labels
                         :checked="checkout.acceptedAgreements.includes(agreement.agreementId)"
                         @change="checkout.toggleAgreement(agreement.agreementId)"
                     >
-                    <span class="field-check__label normal-case tracking-normal" v-html="agreement.checkboxText"></span>
+                    <span class="field-check__label normal-case tracking-normal" v-html-safe="agreement.checkboxText"></span>
                 </label>
-                <p v-else class="text-sm text-ink-soft" v-html="agreement.checkboxText"></p>
+                <p v-else class="text-sm text-ink-soft" v-html-safe="agreement.checkboxText"></p>
             </div>
         </div>
     </section>

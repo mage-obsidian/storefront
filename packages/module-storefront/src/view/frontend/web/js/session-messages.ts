@@ -7,18 +7,13 @@ import { readCookie } from 'mage-obsidian/runtime/sectionStoreCore.ts';
 import { deleteCookie } from 'mage-obsidian/runtime/cookies.ts';
 import { LifecycleEvent } from 'mage-obsidian/runtime/lifecycleEvents.ts';
 import { NotificationTone, notify } from 'MageObsidian_Storefront::js/notifications';
+import { sanitizeHtml } from 'MageObsidian_ModernFrontend::js/safe-html';
 
 export const MESSAGES_SECTION = 'messages';
 export const MESSAGES_COOKIE = 'mage-messages';
 
 const BATCH_LIMIT = 3;
 const SHOWN_STORAGE_KEY = 'obsidian-session-messages';
-
-const ALLOWED_TAGS = new Set(['A', 'B', 'BR', 'EM', 'I', 'SPAN', 'STRONG']);
-const DROPPED_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'LINK']);
-const ALLOWED_ATTRIBUTES: Record<string, string[]> = { A: ['href', 'title'] };
-const SAFE_HREF = /^(https?:|mailto:|tel:|\/|#)/i;
-const CONTROL_CHARACTERS = /[\u0000-\u0020]/g;
 
 const TONES: Record<string, NotificationTone> = {
     success: NotificationTone.Success,
@@ -43,38 +38,10 @@ export function toneFor(type: string | undefined): NotificationTone {
     return TONES[String(type ?? '').toLowerCase()] ?? NotificationTone.Notice;
 }
 
-function hasSafeHref(value: string): boolean {
-    return SAFE_HREF.test(value.replace(CONTROL_CHARACTERS, ''));
-}
-
-function scrub(parent: Element): void {
-    for (const child of Array.from(parent.children)) {
-        if (DROPPED_TAGS.has(child.tagName)) {
-            child.remove();
-            continue;
-        }
-        scrub(child);
-        if (!ALLOWED_TAGS.has(child.tagName)) {
-            child.replaceWith(...Array.from(child.childNodes));
-            continue;
-        }
-        const allowed = ALLOWED_ATTRIBUTES[child.tagName] ?? [];
-        for (const attribute of Array.from(child.attributes)) {
-            if (!allowed.includes(attribute.name.toLowerCase())) {
-                child.removeAttribute(attribute.name);
-            }
-        }
-        const href = child.getAttribute('href');
-        if (href !== null && !hasSafeHref(href)) {
-            child.removeAttribute('href');
-        }
-    }
-}
-
 export function sanitize(value: string): { html: string; text: string } {
-    const parsed = new DOMParser().parseFromString(value, 'text/html');
-    scrub(parsed.body);
-    return { html: parsed.body.innerHTML, text: parsed.body.textContent ?? '' };
+    const host = document.createElement('div');
+    host.append(sanitizeHtml(value, document));
+    return { html: host.innerHTML, text: host.textContent ?? '' };
 }
 
 export function normalize(value: string): { message: string; text: string; html: boolean } {

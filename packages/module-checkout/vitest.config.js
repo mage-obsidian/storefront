@@ -19,6 +19,9 @@ export default defineConfig({
     resolve: {
         alias: {
             "mage-obsidian/runtime": frameworkPath("packages/js-package-utils/src/runtime"),
+            "MageObsidian_ModernFrontend::js/safe-html": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/safe-html.ts",
+            ),
             "MageObsidian_Storefront::form/Field": fileURLToPath(
                 new URL("../module-storefront/src/view/frontend/web/components/form/Field.vue", import.meta.url),
             ),
@@ -131,6 +134,7 @@ export default defineConfig({
     test: {
         environment: "happy-dom",
         globals: true,
+        setupFiles: ["src/Test/Js/setup-safe-html.ts"],
         include: ["src/view/frontend/web/**/*.test.{js,ts}"],
     },
 });

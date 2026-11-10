@@ -11,6 +11,9 @@ import { notify, NotificationTone, onNotification } from "MageObsidian_Storefron
 // region. Reused by add-to-cart now and wishlist/compare later.
 beforeEach(() => {
     onNotification(() => {})();
+    (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM.setURL(
+        "https://shop.test/",
+    );
 });
 
 afterEach(() => {
@@ -343,6 +346,27 @@ describe("Toast", () => {
         await wrapper.vm.$nextTick();
 
         expect(wrapper.find("a[href='/confirm']").exists()).toBe(true);
+
+        wrapper.unmount();
+    });
+
+    it("filters the markup itself, whoever asks for the toast", async () => {
+        const wrapper = mount(Toast, { attachTo: document.body });
+
+        await notify(
+            'Read <a href="javascript:alert(1)" onclick="alert(2)">this</a>' +
+                '<script>alert(3)</script><img src="x" onerror="alert(4)">.',
+            NotificationTone.Error,
+            { html: true },
+        );
+        await wrapper.vm.$nextTick();
+
+        const link = wrapper.get("a");
+        expect(link.attributes()).toEqual({});
+        expect(wrapper.find("script").exists()).toBe(false);
+        expect(wrapper.find("img").exists()).toBe(false);
+        expect(wrapper.text()).toContain("Read this.");
+        expect(wrapper.text()).not.toContain("alert");
 
         wrapper.unmount();
     });

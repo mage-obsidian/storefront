@@ -28,7 +28,7 @@ const removeLabel = (name = ""): string => props.labels.remove.replace("%1", nam
         <h2 :id="headingId" class="font-display text-lg text-ink">{{ labels.title }}</h2>
         <ol class="mt-3 flex flex-col gap-2">
             <li v-for="item in compare.items.value" :key="item.id" class="flex items-start justify-between gap-3">
-                <a :href="item.product_url" class="text-sm text-ink hover:text-accent" v-html="item.name"></a>
+                <a :href="item.product_url" class="text-sm text-ink hover:text-accent" v-html-safe="item.name"></a>
                 <button
                     type="button"
                     class="text-ink-soft hover:text-sale"

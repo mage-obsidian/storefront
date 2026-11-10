@@ -36,7 +36,43 @@ beforeEach(() => {
     __reset();
 });
 
+const DEV_PRICE =
+    '\n\n\n<span class="price-container price-configured_price&#x20;tax&#x20;weee"\n        >\n' +
+    '        <span  id="product-price-5"                data-price-amount="45"\n' +
+    '        data-price-type=""\n        class="price-wrapper "\n' +
+    '    ><span class="price">$45.00</span></span>\n        </span>';
+
 describe("WishlistSidebar", () => {
+    it("keeps the structure and classes of the price the platform renders, without its id", () => {
+        __setSection("wishlist", { counter: "1 item", items: [entry(5, { product_price: DEV_PRICE })] });
+
+        const price = mount(WishlistSidebar, { props }).get("li .font-mono").element;
+
+        const wrapper = price.querySelector(".price-container.price-configured_price.tax.weee .price-wrapper");
+        expect(wrapper?.getAttribute("data-price-amount")).toBe("45");
+        expect(wrapper?.querySelector(".price")?.textContent).toBe("$45.00");
+        expect(price.querySelector("[id]")).toBeNull();
+    });
+
+    it("filters a price that carries hostile markup", () => {
+        __setSection("wishlist", {
+            counter: "1 item",
+            items: [
+                entry(9, {
+                    product_price:
+                        '<span class="price">$9.00</span><img src="x" onerror="alert(1)">' +
+                        '<a href="javascript:alert(2)">offer</a>',
+                }),
+            ],
+        });
+
+        const price = mount(WishlistSidebar, { props }).get("li .font-mono").element;
+
+        expect(price.querySelector("img")).toBeNull();
+        expect(price.querySelector("a")?.hasAttribute("href")).toBe(false);
+        expect(price.textContent).toBe("$9.00offer");
+    });
+
     it("renders nothing for a shopper with an empty list", () => {
         __setSection("wishlist", { counter: null, items: [] });
 

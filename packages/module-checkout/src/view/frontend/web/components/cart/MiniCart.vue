@@ -432,7 +432,7 @@ watch(open, (isOpen) => {
                                 <span
                                     class="minicart-value minicart-line-price font-mono text-sm text-ink"
                                     :class="{ 'is-syncing': isPending(item) }"
-                                    v-html="item.product_price"
+                                    v-html-safe="item.product_price"
                                 ></span>
                             </div>
                         </div>
@@ -454,7 +454,7 @@ watch(open, (isOpen) => {
                         <span
                             class="minicart-value px-1"
                             :class="{ 'is-syncing': syncing, 'is-flashing': subtotalFlashing }"
-                            v-html="subtotal"
+                            v-html-safe="subtotal"
                         ></span>
                     </div>
                     <div class="flex flex-col gap-2">

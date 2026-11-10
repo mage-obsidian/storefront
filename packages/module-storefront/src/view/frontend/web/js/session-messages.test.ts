@@ -158,16 +158,29 @@ describe("tones", () => {
 });
 
 describe("sanitising", () => {
+    const happyDOM = () =>
+        (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM;
+    let previousUrl = "";
+
+    beforeEach(() => {
+        previousUrl = location.href;
+        happyDOM().setURL("https://shop.test/checkout/cart/");
+    });
+
+    afterEach(() => {
+        happyDOM().setURL(previousUrl);
+    });
+
     it("drops a script tag entirely", () => {
         expect(sanitize("Hi<script>alert(1)</script>").html).toBe("Hi");
     });
 
     it("strips event handlers and unknown attributes from an allowed tag", () => {
-        const { html } = sanitize('<a href="/account/" onclick="steal()" target="_blank">Here</a>');
+        const { html } = sanitize(
+            '<a href="/account/" onclick="steal()" data-track="x" style="color:red" target="_blank">Here</a>',
+        );
 
-        expect(html).toContain('href="/account/"');
-        expect(html).not.toContain("onclick");
-        expect(html).not.toContain("target");
+        expect(html).toBe('<a href="/account/" data-track="x" target="_blank">Here</a>');
     });
 
     it("removes a javascript: href but keeps the text", () => {
@@ -178,7 +191,29 @@ describe("sanitising", () => {
     });
 
     it("unwraps a disallowed tag instead of losing its text", () => {
-        expect(sanitize("<div>Kept</div>").html).toBe("Kept");
+        expect(sanitize("<font>Kept</font>").html).toBe("Kept");
+    });
+
+    it("keeps a paragraph with an internal link", () => {
+        const message = '<p>Review <a href="/customer/account/">your account</a>.</p>';
+
+        expect(normalize(message)).toEqual({
+            message,
+            text: "Review your account.",
+            html: true,
+        });
+    });
+
+    it("isolates a link written as //host as one to another origin", () => {
+        const { html } = sanitize('<a href="//evil.test/login">Sign in</a>');
+
+        expect(html).toBe('<a href="//evil.test/login" rel="noopener noreferrer">Sign in</a>');
+    });
+
+    it("takes the accessible text from the filtered content", () => {
+        expect(normalize("<p>Saved <script>alert(1)</script><b>now</b></p>").text).toBe(
+            "Saved now",
+        );
     });
 
     it("keeps a real link, so the confirmation message stays actionable", () => {
