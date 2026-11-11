@@ -27,8 +27,8 @@ function pdpDocument(): Document {
 const SECTION: InstantPurchaseSection = {
     available: true,
     paymentToken: { publicHash: "hash-1", summary: "Visa ending 1111" },
-    shippingAddress: { id: 7, summary: "Austin, TX" },
-    billingAddress: { id: 8, summary: "Dallas, TX" },
+    shippingAddress: { id: "7", summary: "Austin, TX" },
+    billingAddress: { id: "8", summary: "Dallas, TX" },
     shippingMethod: { carrier: "flatrate", method: "flatrate", summary: "Flat Rate" },
 };
 

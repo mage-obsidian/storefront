@@ -16,6 +16,9 @@ export default defineConfig({
     resolve: {
         alias: {
             "mage-obsidian/runtime": frameworkPath("packages/js-package-utils/src/runtime"),
+            "MageObsidian_ModernFrontend::js/payload": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/payload.ts",
+            ),
             "MageObsidian_ModernFrontend::js/customer-data": fileURLToPath(
                 new URL("../module-storefront/src/Test/Js/stubs/customerData.ts", import.meta.url),
             ),

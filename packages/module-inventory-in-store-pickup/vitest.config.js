@@ -5,11 +5,15 @@
 import { defineConfig } from "vitest/config";
 import vue from "@vitejs/plugin-vue";
 import { fileURLToPath } from "node:url";
+import { frameworkPath } from "../../tools/vitest/framework.js";
 
 export default defineConfig({
     plugins: [vue()],
     resolve: {
         alias: {
+            "MageObsidian_ModernFrontend::js/payload": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/payload.ts",
+            ),
             "MageObsidian_Storefront::js/address": fileURLToPath(
                 new URL("../module-storefront/src/view/frontend/web/js/address.ts", import.meta.url),
             ),

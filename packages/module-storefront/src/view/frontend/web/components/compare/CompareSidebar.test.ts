@@ -17,8 +17,8 @@ const removal = (id: number) =>
     JSON.stringify({ action: `https://shop.test/catalog/product_compare/remove/product/${id}`, data: { product: id } });
 
 const items = [
-    { id: 11, name: "Joust Duffle Bag", product_url: "https://shop.test/joust.html", remove_url: removal(11) },
-    { id: 12, name: "Crown Summit &amp; Pack", product_url: "https://shop.test/crown.html", remove_url: removal(12) },
+    { id: "11", name: "Joust Duffle Bag", product_url: "https://shop.test/joust.html", remove_url: removal(11) },
+    { id: "12", name: "Crown Summit &amp; Pack", product_url: "https://shop.test/crown.html", remove_url: removal(12) },
 ];
 
 beforeEach(() => {

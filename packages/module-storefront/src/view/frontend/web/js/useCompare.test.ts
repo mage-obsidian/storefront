@@ -25,7 +25,7 @@ beforeEach(() => {
 
 describe("useCompare", () => {
     it("reads count and membership from the compare-products section", () => {
-        __setSection("compare-products", { items: [{ id: 12, remove_url: REMOVE }, { id: 34 }] });
+        __setSection("compare-products", { items: [{ id: "12", remove_url: REMOVE }, { id: "34" }] });
         const compare = useCompare();
 
         expect(compare.count.value).toBe(2);
@@ -48,7 +48,7 @@ describe("useCompare", () => {
 
     it("removes by parsing the item's post-data remove_url", async () => {
         const fetchMock = mockFetch();
-        __setSection("compare-products", { items: [{ id: 12, remove_url: REMOVE }] });
+        __setSection("compare-products", { items: [{ id: "12", remove_url: REMOVE }] });
 
         const ok = await useCompare().remove(12);
 
@@ -89,7 +89,7 @@ describe("compare events", () => {
     });
 
     it("adds a failed phase when the server rejects a removal", async () => {
-        __setSection("compare-products", { items: [{ id: 12, remove_url: REMOVE }] });
+        __setSection("compare-products", { items: [{ id: "12", remove_url: REMOVE }] });
         mockFetch(false);
 
         await useCompare().remove(12);

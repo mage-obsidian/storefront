@@ -5,6 +5,7 @@
 import { defineConfig } from "vitest/config";
 import vue from "@vitejs/plugin-vue";
 import { fileURLToPath } from "node:url";
+import { frameworkPath } from "../../tools/vitest/framework.js";
 
 // Unit tests for the instant-purchase island. The customer-data bridge is stubbed
 // (the composable is handed an explicit store anyway); the composable under test is
@@ -14,6 +15,9 @@ export default defineConfig({
     plugins: [vue()],
     resolve: {
         alias: {
+            "MageObsidian_ModernFrontend::js/payload": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/payload.ts",
+            ),
             "MageObsidian_ModernFrontend::js/customer-data": fileURLToPath(
                 new URL("./src/Test/Js/stubs/customerData.ts", import.meta.url),
             ),

@@ -100,7 +100,7 @@ describe("reading", () => {
 
     it("merges what the server remembers, newest first, without repeats", () => {
         record("viewed", "5", config(), { now: NOW });
-        const remote = serverEntries({ "5": { added_at: 1, product_id: "5" }, "8": { added_at: (NOW + 5000) / 1000, product_id: "8" } });
+        const remote = serverEntries({ "5": { added_at: "1", product_id: "5" }, "8": { added_at: String((NOW + 5000) / 1000), product_id: "8" } });
 
         const ids = recentIds("viewed", config(), { now: NOW + 6000, remote });
 
@@ -116,7 +116,7 @@ describe("reading", () => {
 
 describe("server entries", () => {
     it("reads the section's items into timestamps in milliseconds", () => {
-        const entries = serverEntries({ "3": { added_at: 1_800_000_000, product_id: "3" } });
+        const entries = serverEntries({ "3": { added_at: "1800000000", product_id: "3" } });
 
         expect(entries).toEqual([{ id: "3", at: 1_800_000_000_000 }]);
     });

@@ -17,7 +17,7 @@ const labels = {
 
 const post = (action: string, data: Record<string, unknown>) => JSON.stringify({ action, data });
 
-const entry = (id: number, overrides: Record<string, unknown> = {}) => ({
+const entry = (id: string, overrides: Record<string, unknown> = {}) => ({
     image: { src: `https://shop.test/media/${id}.jpg`, width: 80, height: 80, alt: `Item ${id}` },
     product_id: id,
     product_name: `Item ${id}`,
@@ -44,7 +44,7 @@ const DEV_PRICE =
 
 describe("WishlistSidebar", () => {
     it("keeps the structure and classes of the price the platform renders, without its id", () => {
-        __setSection("wishlist", { counter: "1 item", items: [entry(5, { product_price: DEV_PRICE })] });
+        __setSection("wishlist", { counter: "1 item", items: [entry("5", { product_price: DEV_PRICE })] });
 
         const price = mount(WishlistSidebar, { props }).get("li .font-mono").element;
 
@@ -58,7 +58,7 @@ describe("WishlistSidebar", () => {
         __setSection("wishlist", {
             counter: "1 item",
             items: [
-                entry(9, {
+                entry("9", {
                     product_price:
                         '<span class="price">$9.00</span><img src="x" onerror="alert(1)">' +
                         '<a href="javascript:alert(2)">offer</a>',
@@ -82,7 +82,7 @@ describe("WishlistSidebar", () => {
     });
 
     it("lists each saved item with its name, link and price", () => {
-        __setSection("wishlist", { counter: "2 items", items: [entry(1), entry(2)] });
+        __setSection("wishlist", { counter: "2 items", items: [entry("1"), entry("2")] });
 
         const wrapper = mount(WishlistSidebar, { props });
 
@@ -95,7 +95,7 @@ describe("WishlistSidebar", () => {
     });
 
     it("leads to the full list", () => {
-        __setSection("wishlist", { counter: "1 item", items: [entry(1)] });
+        __setSection("wishlist", { counter: "1 item", items: [entry("1")] });
 
         const wrapper = mount(WishlistSidebar, { props });
 
@@ -103,7 +103,7 @@ describe("WishlistSidebar", () => {
     });
 
     it("moves an item to the bag with the post data the section carries", () => {
-        __setSection("wishlist", { counter: "1 item", items: [entry(7)] });
+        __setSection("wishlist", { counter: "1 item", items: [entry("7")] });
 
         const wrapper = mount(WishlistSidebar, { props });
 
@@ -118,7 +118,7 @@ describe("WishlistSidebar", () => {
     it("offers no bag button for an item that cannot be bought", () => {
         __setSection("wishlist", {
             counter: "1 item",
-            items: [entry(3, { product_is_saleable_and_visible: false })],
+            items: [entry("3", { product_is_saleable_and_visible: false })],
         });
 
         const wrapper = mount(WishlistSidebar, { props });
@@ -127,7 +127,7 @@ describe("WishlistSidebar", () => {
     });
 
     it("removes an item with a post that names it", () => {
-        __setSection("wishlist", { counter: "1 item", items: [entry(5)] });
+        __setSection("wishlist", { counter: "1 item", items: [entry("5")] });
 
         const wrapper = mount(WishlistSidebar, { props });
 
@@ -139,7 +139,7 @@ describe("WishlistSidebar", () => {
     it("survives post data it cannot read", () => {
         __setSection("wishlist", {
             counter: "1 item",
-            items: [entry(9, { add_to_cart_params: "not json", delete_item_params: "" })],
+            items: [entry("9", { add_to_cart_params: "not json", delete_item_params: "" })],
         });
 
         const wrapper = mount(WishlistSidebar, { props });

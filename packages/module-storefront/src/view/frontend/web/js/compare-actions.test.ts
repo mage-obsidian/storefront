@@ -34,7 +34,7 @@ afterEach(() => {
 
 describe("compare-actions", () => {
     it("marks the products already in the compare list", async () => {
-        __setSection("compare-products", { items: [{ id: 12 }] });
+        __setSection("compare-products", { items: [{ id: "12" }] });
         cards(12, 34);
         await import("./compare-actions.ts");
 
@@ -44,7 +44,7 @@ describe("compare-actions", () => {
     });
 
     it("marks the cards a filtered listing swaps in", async () => {
-        __setSection("compare-products", { items: [{ id: 12 }] });
+        __setSection("compare-products", { items: [{ id: "12" }] });
         cards(34);
         await import("./compare-actions.ts");
 

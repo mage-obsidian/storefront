@@ -18,6 +18,9 @@ export default defineConfig({
     resolve: {
         alias: {
             "mage-obsidian/runtime": frameworkPath("packages/js-package-utils/src/runtime"),
+            "MageObsidian_ModernFrontend::js/payload": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/payload.ts",
+            ),
             "MageObsidian_Storefront::js/currency": fileURLToPath(
                 new URL("../module-storefront/src/view/frontend/web/js/currency.ts", import.meta.url),
             ),

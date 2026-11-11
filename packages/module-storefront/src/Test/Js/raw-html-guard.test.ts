@@ -3,25 +3,13 @@
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import { describe, it, expect } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
 import { findRawHtml } from "./raw-html.ts";
-
-const packagesRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+import { filesUnder, packagesRoot } from "./source-files.ts";
 
 const component = (template: string, script = "") =>
     `<script setup lang="ts">\n${script}\n</script>\n\n<template>\n${template}\n</template>\n`;
-
-function componentsUnder(directory: string): string[] {
-    return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-        const path = join(directory, entry.name);
-        if (entry.isDirectory()) {
-            return entry.name === "node_modules" ? [] : componentsUnder(path);
-        }
-        return entry.isFile() && entry.name.endsWith(".vue") ? [path] : [];
-    });
-}
 
 describe("findRawHtml", () => {
     it.each([
@@ -65,7 +53,7 @@ describe("findRawHtml", () => {
 
 describe("storefront components", () => {
     it("never render HTML through the raw binding", () => {
-        const files = componentsUnder(packagesRoot);
+        const files = filesUnder(packagesRoot, (path) => path.endsWith(".vue"));
         const uses = files.flatMap((file) =>
             findRawHtml(readFileSync(file, "utf8")).map(
                 (use) => `${relative(packagesRoot, file)}:${use.line} ${use.binding}`,

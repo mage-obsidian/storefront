@@ -39,7 +39,7 @@ const PROPS = {
 };
 
 const ITEM = {
-    item_id: 15,
+    item_id: "15",
     product_name: "Chaz Hoodie",
     product_url: "/chaz-hoodie.html",
     product_price: "$52.00",
@@ -159,7 +159,7 @@ describe("MiniCart", () => {
     it("flattens array option values and strips price markup (bundle/downloadable)", async () => {
         const bundle = {
             ...ITEM,
-            item_id: 16,
+            item_id: "16",
             product_name: "Sprite Yoga Kit",
             options: [
                 { label: "Sprite Stasis Ball", value: ['1 x Sprite Stasis Ball <span class="price">$27.00</span>'] },
@@ -192,7 +192,7 @@ describe("MiniCart", () => {
         await vi.waitFor(() =>
             expect(__calls.at(-1)).toEqual({
                 type: "updateItemQty",
-                itemId: 15,
+                itemId: "15",
                 qty: 3,
                 action: "/checkout/sidebar/updateItemQty",
             }),
@@ -212,7 +212,7 @@ describe("MiniCart", () => {
         }
 
         await vi.waitFor(() => expect(__calls).toHaveLength(1));
-        expect(__calls[0]).toMatchObject({ type: "updateItemQty", itemId: 15, qty: 7 });
+        expect(__calls[0]).toMatchObject({ type: "updateItemQty", itemId: "15", qty: 7 });
         expect(wrapper.findAll("input")[0].element.value).toBe("7");
     });
 
@@ -237,7 +237,7 @@ describe("MiniCart", () => {
 
         expect(__calls.at(-1)).toEqual({
             type: "removeItem",
-            itemId: 15,
+            itemId: "15",
             action: "/checkout/sidebar/removeItem",
         });
     });
@@ -300,7 +300,7 @@ describe("MiniCart", () => {
 });
 
 describe("MiniCart optimistic mutations", () => {
-    const OTHER = { ...ITEM, item_id: 16, product_name: "Aero Pant", qty: 1 };
+    const OTHER = { ...ITEM, item_id: "16", product_name: "Aero Pant", qty: 1 };
 
     beforeEach(() => {
         __reset();
@@ -329,7 +329,7 @@ describe("MiniCart optimistic mutations", () => {
         expect(wrapper.text()).not.toContain("Chaz Hoodie");
         expect(wrapper.get("h2").text()).toContain("(1)");
         expect(__calls).toEqual([
-            { type: "removeItem", itemId: 15, action: PROPS.removeUrl },
+            { type: "removeItem", itemId: "15", action: PROPS.removeUrl },
         ]);
     });
 
@@ -370,7 +370,7 @@ describe("MiniCart optimistic mutations", () => {
         expect(wrapper.get("h2").text()).toContain("(4)");
         await vi.waitFor(() =>
             expect(__calls).toEqual([
-                { type: "updateItemQty", itemId: 15, qty: 3, action: PROPS.updateUrl },
+                { type: "updateItemQty", itemId: "15", qty: 3, action: PROPS.updateUrl },
             ]),
         );
     });
@@ -468,7 +468,7 @@ describe("MiniCart add-to-cart flow", () => {
     });
 
     it("marks the line whose quantity grew, and only that one", async () => {
-        const other = { ...ITEM, item_id: 16, product_name: "Aero Pant", qty: 1 };
+        const other = { ...ITEM, item_id: "16", product_name: "Aero Pant", qty: 1 };
         mountBag([ITEM, other], 3);
         await nextTick();
 
