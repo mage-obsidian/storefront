@@ -2,6 +2,10 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
+import { map, text } from "MageObsidian_ModernFrontend::js/payload";
+
+const scriptAttributes = map(text(null));
+
 /**
  * Holds a third-party script until the shopper does something.
  *
@@ -34,7 +38,7 @@ export function loadDeferredScript(element: HTMLElement, doc: Document = documen
 
     let attributes: Record<string, string> = {};
     try {
-        attributes = JSON.parse(element.getAttribute("data-attributes") ?? "{}") as Record<string, string>;
+        attributes = scriptAttributes(JSON.parse(element.getAttribute("data-attributes") ?? "{}"));
     } catch {
         attributes = {};
     }

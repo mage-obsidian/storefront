@@ -80,4 +80,20 @@ describe("startConversion", () => {
 
         expect(() => startConversion(document, window)).not.toThrow();
     });
+
+    it("survives a payload that is not an object", () => {
+        document.body.innerHTML = '<div data-google-conversion="null"></div>';
+
+        expect(() => startConversion(document, window)).not.toThrow();
+        expect(document.head.querySelectorAll("script")).toHaveLength(0);
+    });
+
+    it("takes a consent stored as text for this website", () => {
+        document.cookie = `user_allowed_save_cookie=${encodeURIComponent('{"1":"1"}')}; path=/`;
+        declare({ isCookieRestrictionModeEnabled: true });
+
+        startConversion(document, window);
+
+        expect(document.head.querySelectorAll("script")).toHaveLength(1);
+    });
 });

@@ -2,12 +2,15 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { hasConsent, type Consent } from "MageObsidian_Storefront::js/consent";
+import { map, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
+import { consentFields, hasConsent } from "MageObsidian_Storefront::js/consent";
 
-export interface ConversionConfig extends Consent {
-    src: string;
-    variables: Record<string, string | number>;
-}
+const scalar = (value: unknown): string | number | null =>
+    typeof value === "string" || (typeof value === "number" && Number.isFinite(value)) ? value : null;
+
+const conversionConfig = shape({ ...consentFields, src: text(""), variables: map(scalar) });
+
+export type ConversionConfig = NonNullable<Decoded<typeof conversionConfig>>;
 
 const SELECTOR = "[data-google-conversion]";
 
@@ -15,13 +18,13 @@ export function startConversion(root: ParentNode = document, view: Window = wind
     const doc = (root as Document).defaultView?.document ?? document;
 
     root.querySelectorAll<HTMLElement>(SELECTOR).forEach((element) => {
-        let config: ConversionConfig;
+        let config: ConversionConfig | null;
         try {
-            config = JSON.parse(element.getAttribute("data-google-conversion") ?? "") as ConversionConfig;
+            config = conversionConfig(JSON.parse(element.getAttribute("data-google-conversion") ?? ""));
         } catch {
             return;
         }
-        if (!hasConsent(config, doc)) {
+        if (config === null || !hasConsent(config, doc)) {
             return;
         }
         if (Array.from(doc.querySelectorAll("script")).some((script) => script.getAttribute("src") === config.src)) {

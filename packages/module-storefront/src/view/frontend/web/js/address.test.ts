@@ -8,6 +8,7 @@ import {
     defaultAddressRules,
     emptyAddress,
     missingFields,
+    normalizeAddressRules,
     postcodeRequired,
     toRestAddress,
     type AddressData,
@@ -149,6 +150,25 @@ describe("defaultAddressRules", () => {
         expect(fields.fax.visible).toBe(false);
         expect(streetLines).toBe(2);
         expect(optionalZipCountries).toEqual([]);
+    });
+});
+
+describe("normalizeAddressRules", () => {
+    it("reads the rules the way the platform may send them", () => {
+        const rules = normalizeAddressRules({
+            fields: { company: { visible: "0", required: "1", options: [] }, prefix: { visible: "1", required: "0", options: ["Mr", 7] } },
+            streetLines: "3",
+            optionalZipCountries: ["HK", "IE"],
+        });
+
+        expect(rules.fields.company).toEqual({ visible: false, required: false, options: [] });
+        expect(rules.fields.prefix).toEqual({ visible: true, required: false, options: ["Mr", "7"] });
+        expect(rules.streetLines).toBe(3);
+        expect(rules.optionalZipCountries).toEqual(["HK", "IE"]);
+    });
+
+    it("keeps the defaults for rules that are not an object", () => {
+        expect(normalizeAddressRules("oops")).toEqual(defaultAddressRules());
     });
 });
 

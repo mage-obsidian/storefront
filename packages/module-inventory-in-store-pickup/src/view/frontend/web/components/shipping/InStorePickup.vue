@@ -6,6 +6,7 @@
 -->
 <script setup lang="ts">
 import { computed, ref, useId, watch } from "vue";
+import { map, text } from "MageObsidian_ModernFrontend::js/payload";
 import type { CarrierDestination, ShippingMethod } from "MageObsidian_Checkout::js/useCheckout";
 import type { AddressData } from "MageObsidian_Storefront::js/address";
 import {
@@ -14,6 +15,8 @@ import {
     type PickupLocation,
     type PickupSettings,
 } from "MageObsidian_InventoryInStorePickup::js/pickup-locations";
+
+const paymentLabels = map(text(null));
 
 const props = defineProps<{
     code: string;
@@ -31,7 +34,7 @@ const emit = defineEmits<{
 }>();
 
 const settings = computed(() => props.config as unknown as PickupSettings);
-const labels = computed(() => (props.config.labels ?? {}) as Record<string, string>);
+const labels = computed(() => paymentLabels(props.config.labels));
 const label = (key: string, fallback: string): string => labels.value[key] ?? fallback;
 
 const groupName = `delivery-${useId()}`;

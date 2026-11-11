@@ -59,6 +59,21 @@ describe("SearchAutocomplete", () => {
         wrapper.unmount();
     });
 
+    it("lists suggestions whose counts arrive as text and skips entries that are not objects", async () => {
+        suggestResponse([null, { title: "jacket", num_results: "12" }] as never);
+        const wrapper = mountSearch();
+        await wrapper.get("button").trigger("click");
+
+        await wrapper.vm.fetchSuggestions("jac");
+        await wrapper.vm.$nextTick();
+
+        const options = wrapper.findAll("[role='option']");
+        expect(options).toHaveLength(1);
+        expect(options[0].text()).toContain("12");
+
+        wrapper.unmount();
+    });
+
     it("fetches and lists native term suggestions once opened", async () => {
         suggestResponse([
             { title: "jacket", num_results: 12 },

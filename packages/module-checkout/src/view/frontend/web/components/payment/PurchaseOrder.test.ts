@@ -43,6 +43,12 @@ describe("PurchaseOrder payment renderer", () => {
         expect(render().find("[data-purchase-order] label").text()).toContain("Purchase Order Number");
     });
 
+    it("keeps its own wording when the store's label is not text", () => {
+        const wrapper = render({ config: { labels: { poNumber: { text: "x" } } } });
+
+        expect(wrapper.find("[data-purchase-order] label").text()).toContain("Purchase Order Number");
+    });
+
     it("is not ready until a number is typed, and says why", () => {
         const wrapper = render();
 

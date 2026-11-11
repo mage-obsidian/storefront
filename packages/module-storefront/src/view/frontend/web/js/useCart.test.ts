@@ -416,6 +416,14 @@ describe("redirect to the cart after an add", () => {
         expect(visited).toEqual([CART_URL]);
     });
 
+    it("stays on the page when the core answers with something that is not an object", async () => {
+        answer(null);
+
+        await useCart().addFromForm(document.querySelector("form"));
+
+        expect(visited).toEqual([]);
+    });
+
     it("stays on the page when the core returned no back url", async () => {
         answer({});
 

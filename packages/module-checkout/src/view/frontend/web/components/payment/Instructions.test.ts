@@ -34,6 +34,14 @@ describe("Instructions payment renderer", () => {
         expect(wrapper.emitted("select")).toHaveLength(1);
     });
 
+    it("leaves out a label that is not text", () => {
+        const config = { ...CHEQUE_CONFIG, labels: { payableTo: { text: "x" }, mailingAddress: "Send check to" } };
+        const details = render({ config }).find('[data-payment-instructions="checkmo"]');
+
+        expect(details.text()).not.toContain("\"text\"");
+        expect(details.text()).toContain("Send check to");
+    });
+
     it("shows who the cheque is payable to and where to send it once selected", () => {
         const details = render().find('[data-payment-instructions="checkmo"]');
 

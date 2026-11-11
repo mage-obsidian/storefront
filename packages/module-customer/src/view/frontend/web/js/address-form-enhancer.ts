@@ -9,16 +9,15 @@
 // closure flag the country handler keeps in sync.
 
 import { enhanceValidation, required, when, type FieldRules } from "MageObsidian_Storefront::js/form-validation";
+import { bool, list, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
 
-interface RegionEntry {
-    id: number | string;
-    name: string;
-}
+const regionEntry = shape({ id: text(""), name: text("") });
 
-interface RegionConfig {
-    show_all_regions?: boolean;
-    regions_required?: string[];
-}
+const regionEntries = list(regionEntry);
+
+const regionConfig = shape({ show_all_regions: bool(false), regions_required: list(text("")) });
+
+type RegionEntry = NonNullable<Decoded<typeof regionEntry>>;
 
 export interface RegionState {
     mode: "select" | "text";
@@ -32,10 +31,8 @@ export interface RegionState {
  * country is in the directory's regions_required list.
  */
 export function computeRegionState(regionJson: Record<string, unknown>, country: string): RegionState {
-    const config = (regionJson.config ?? {}) as RegionConfig;
-    const requiredList = config.regions_required ?? [];
-    const entry = regionJson[country];
-    const regions: RegionEntry[] = Array.isArray(entry) ? (entry as RegionEntry[]) : [];
+    const requiredList = regionConfig(regionJson.config)?.regions_required ?? [];
+    const regions = regionEntries(regionJson[country]);
 
     return {
         mode: regions.length > 0 ? "select" : "text",

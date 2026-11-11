@@ -185,6 +185,16 @@ describe("buying a full variant from the card", () => {
         expect(price()).toBe("From $49.00");
     });
 
+    it("leaves the card alone when the product has no variant to buy", () => {
+        document.querySelector("[data-listing-swatches]")!.setAttribute("data-purchase", "[]");
+
+        click(swatch("size", "29"));
+        click(swatch("color", "50"));
+
+        expect(form().hidden).toBe(true);
+        expect(price()).toBe("From $49.00");
+    });
+
     it("shows the price of the variant once every option is chosen", () => {
         click(swatch("size", "29"));
         click(swatch("color", "50"));

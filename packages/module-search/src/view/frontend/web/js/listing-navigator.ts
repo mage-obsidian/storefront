@@ -12,6 +12,7 @@
  * card, both of which live inside the listing region.
  */
 import events from 'MageObsidian_ModernFrontend::js/events';
+import { bool, map, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
 import { MutationPhase } from 'mage-obsidian/runtime/mutationEvent.ts';
 import {
     ListingOperation,
@@ -47,10 +48,15 @@ export interface NavigatorConfig {
     paths: string[];
 }
 
-export interface FragmentPayload {
-    sections?: Record<string, string>;
-    error?: boolean;
-}
+const sectionMarkup = map(text(null));
+
+const fragmentPayload = shape({
+    sections: (value: unknown) =>
+        typeof value === 'object' && value !== null ? sectionMarkup(value) : null,
+    error: bool(false),
+});
+
+export type FragmentPayload = NonNullable<Decoded<typeof fragmentPayload>>;
 
 export interface NavigatorDeps {
     doc?: Document;
@@ -177,25 +183,26 @@ export function bindListingNavigator(config: NavigatorConfig, deps: NavigatorDep
                 throw new Error(`Listing fragment request answered ${response.status}.`);
             }
 
-            const payload = (await response.json()) as FragmentPayload;
+            const payload = fragmentPayload(await response.json());
             if (ticket !== token) {
                 return;
             }
-            if (payload.error || !payload.sections) {
+            const sections = payload?.error === false ? payload.sections : null;
+            if (sections === null) {
                 throw new Error('Listing fragment endpoint reported a failure.');
             }
 
-            const incoming = incomingCardNames(doc, payload.sections);
+            const incoming = incomingCardNames(doc, sections);
             const outgoing = cardNames(doc);
             tagCards(doc, incoming, CardRole.Exit);
 
             // Scrolled before the transition opens, so both snapshots share a
             // viewport: a card that survives the filter then morphs a few
             // hundred pixels instead of flying the length of the page.
-            reveal(Object.keys(payload.sections));
+            reveal(Object.keys(sections));
 
             const changed = await animate(() => {
-                const names = swap(payload.sections as Record<string, string>);
+                const names = swap(sections);
                 cardNames(doc);
                 tagCards(doc, outgoing, CardRole.Enter);
                 return names;

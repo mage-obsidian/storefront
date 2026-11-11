@@ -49,6 +49,21 @@ describe("InStorePickup", () => {
         expect(wrapper.find("[data-pickup-search]").exists()).toBe(false);
     });
 
+    it("keeps its own wording when a label is not text", () => {
+        const wrapper = mount(InStorePickup, {
+            props: {
+                code: "instore",
+                methods: [PICKUP],
+                selected: false,
+                config: { ...CONFIG, labels: { pickup: ["x"], ship: "Ship to my address" } },
+                address: ADDRESS as never,
+                skus: ["24-MB01"],
+            },
+        });
+
+        expect(wrapper.find('[data-delivery-method="pickup"]').text()).toContain("Pick up in store");
+    });
+
     it("selects the carrier's method when pickup is chosen", async () => {
         const wrapper = render(false);
 

@@ -8,6 +8,7 @@ import {
     readSelections,
     selectionQuantities,
     createBundlePrice,
+    decodeBundleConfig,
     type BundleConfig,
 } from "./bundle-price";
 
@@ -59,6 +60,21 @@ describe("readSelections", () => {
             <input name="bundle_option_qty[1]" value="3">
         `));
         expect(qtys["1"]).toBe(3);
+    });
+});
+
+describe("decodeBundleConfig", () => {
+    it("reads amounts and quantities that arrive as decimal text", () => {
+        const config = decodeBundleConfig({
+            prices: { finalPrice: { amount: "10.0000" } },
+            options: { "1": { selections: { "2": { qty: "1.0000", prices: { finalPrice: { amount: "5.5000" } } } } } },
+        });
+
+        expect(computeTotal(config, { chosen: { "1": ["2"] }, qtys: {} })).toBe(15.5);
+    });
+
+    it("gives an empty configuration for a value that is not an object", () => {
+        expect(computeTotal(decodeBundleConfig("oops"), { chosen: { "1": ["2"] }, qtys: {} })).toBe(0);
     });
 });
 

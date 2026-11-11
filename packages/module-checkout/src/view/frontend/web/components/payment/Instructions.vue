@@ -6,6 +6,9 @@
 -->
 <script setup lang="ts">
 import { computed, watch } from "vue";
+import { map, text } from "MageObsidian_ModernFrontend::js/payload";
+
+const paymentLabels = map(text(null));
 
 const props = defineProps<{
     code: string;
@@ -31,7 +34,7 @@ const lines = (value: unknown): string[] =>
         .map((line) => line.trim())
         .filter((line) => line !== "");
 
-const labels = computed(() => (props.config.labels ?? {}) as Record<string, string>);
+const labels = computed(() => paymentLabels(props.config.labels));
 
 const blocks = computed<Block[]>(() =>
     [

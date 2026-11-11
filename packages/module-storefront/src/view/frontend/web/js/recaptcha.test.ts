@@ -118,6 +118,14 @@ describe("mountReCaptcha", () => {
         expect(rendered[0].parameters.badge).toBe("bottomright");
     });
 
+    it("reads an invisible flag that arrives as text", async () => {
+        const { rendered } = stubApi();
+
+        await mountReCaptcha(render(settings({ invisible: "0", size: "compact" })));
+
+        expect(rendered[0].parameters.size).toBe("compact");
+    });
+
     it("renders one widget per form however often it is asked", async () => {
         const { rendered } = stubApi();
         const element = render();

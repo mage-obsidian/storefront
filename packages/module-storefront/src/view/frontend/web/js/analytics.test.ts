@@ -156,6 +156,28 @@ describe("startAnalytics", () => {
 
         expect(() => startAnalytics(document, window)).not.toThrow();
     });
+
+    it("survives a payload that is not an object", () => {
+        document.body.innerHTML = '<div data-analytics="null"></div><div data-google-ads="7"></div>';
+
+        expect(() => startAnalytics(document, window)).not.toThrow();
+    });
+
+    it("reports order totals that arrive as text as numbers", () => {
+        declare({
+            ordersTrackingData: {
+                orders: [{ transaction_id: "000000123", value: "99.50", tax: "8.00", shipping: "5.00", currency: "USD" }],
+                products: [{ item_id: "SKU-1", quantity: 2 }],
+            },
+        } as never);
+
+        startAnalytics(document, window);
+
+        const purchase = (holder().dataLayer ?? []).find(
+            (entry) => Array.from(entry as ArrayLike<unknown>)[1] === "purchase",
+        ) as ArrayLike<unknown>;
+        expect(Array.from(purchase)[2]).toMatchObject({ value: 99.5, tax: 8, shipping: 5, items: [{ item_id: "SKU-1" }] });
+    });
 });
 
 const ADS: AdsConfig = {

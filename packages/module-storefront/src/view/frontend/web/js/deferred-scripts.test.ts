@@ -32,6 +32,13 @@ describe("loadDeferredScript", () => {
         expect(script?.getAttribute("crossorigin")).toBe("anonymous");
     });
 
+    it("leaves out an attribute whose value is not text", () => {
+        const script = loadDeferredScript(declare(`data-attributes='{"data-version":2,"data-extra":{"a":1}}'`));
+
+        expect(script?.getAttribute("data-version")).toBe("2");
+        expect(script?.hasAttribute("data-extra")).toBe(false);
+    });
+
     it("loads a script once however often it is asked", () => {
         const element = declare("");
 

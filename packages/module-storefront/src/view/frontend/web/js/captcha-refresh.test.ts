@@ -31,6 +31,12 @@ beforeEach(() => {
 });
 
 describe("refreshCaptcha", () => {
+    it("keeps the image when the answer is not an object", async () => {
+        const field = render();
+
+        expect(await refreshCaptcha(field, answering(null))).toBeNull();
+    });
+
     it("asks the platform for a new image and swaps it in", async () => {
         const field = render();
         const fetcher = answering({ imgSrc: "/media/captcha/new.png" });

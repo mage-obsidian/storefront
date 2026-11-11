@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
+import { list, num, shape, text } from "MageObsidian_ModernFrontend::js/payload";
 
 export interface MapLocation {
     latitude: number;
@@ -26,7 +27,14 @@ const DEFAULT_LABELS: MapLabels = {
 
 const bound = new WeakSet<Element>();
 
-const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const mapLocations = list(
+    shape({
+        position: shape({ latitude: num(Number.NaN), longitude: num(Number.NaN) }),
+        location_name: text(""),
+        address: text(""),
+        phone: text(""),
+    }),
+);
 
 export function locationsOf(root: Element): MapLocation[] {
     let parsed: unknown;
@@ -35,25 +43,15 @@ export function locationsOf(root: Element): MapLocation[] {
     } catch {
         return [];
     }
-    if (!Array.isArray(parsed)) {
-        return [];
-    }
 
-    return parsed
-        .map((entry) => {
-            const record = (entry ?? {}) as Record<string, unknown>;
-            const position = (record.position ?? {}) as Record<string, unknown>;
-            const latitude = Number.parseFloat(String(position.latitude ?? ""));
-            const longitude = Number.parseFloat(String(position.longitude ?? ""));
-
-            return {
-                latitude,
-                longitude,
-                name: text(record.location_name),
-                address: text(record.address),
-                phone: text(record.phone),
-            };
-        })
+    return mapLocations(parsed)
+        .map((entry) => ({
+            latitude: entry.position?.latitude ?? Number.NaN,
+            longitude: entry.position?.longitude ?? Number.NaN,
+            name: entry.location_name.trim(),
+            address: entry.address.trim(),
+            phone: entry.phone.trim(),
+        }))
         .filter((location) => Number.isFinite(location.latitude) && Number.isFinite(location.longitude));
 }
 

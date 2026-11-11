@@ -2,6 +2,8 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
+import { bool, int, list, map, shape, text } from 'MageObsidian_ModernFrontend::js/payload';
+
 /**
  * Address value type + pure helpers shared by every address island (checkout
  * shipping/billing today, the customer address book later). The foundation owns
@@ -51,6 +53,12 @@ export interface AddressRules {
 
 const hiddenRule = (): FieldRule => ({ visible: false, required: false, options: [] });
 
+const addressRulesConfig = shape({
+    fields: map(shape({ visible: bool(false), required: bool(false), options: list(text(null)) })),
+    streetLines: int(0),
+    optionalZipCountries: list(text(null)),
+});
+
 export function defaultAddressRules(): AddressRules {
     return {
         fields: {
@@ -69,20 +77,20 @@ export function defaultAddressRules(): AddressRules {
 
 export function normalizeAddressRules(raw: unknown): AddressRules {
     const base = defaultAddressRules();
-    const source = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<AddressRules>;
+    const source = addressRulesConfig(raw);
     const fields = { ...base.fields };
-    for (const [code, rule] of Object.entries(source.fields ?? {})) {
+    for (const [code, rule] of Object.entries(source?.fields ?? {})) {
         fields[code] = {
-            visible: Boolean(rule?.visible),
-            required: Boolean(rule?.visible) && Boolean(rule?.required),
-            options: Array.isArray(rule?.options) ? rule.options.map(String) : [],
+            visible: rule.visible,
+            required: rule.visible && rule.required,
+            options: rule.options,
         };
     }
-    const lines = Number(source.streetLines);
+    const lines = source?.streetLines ?? 0;
     return {
         fields,
         streetLines: lines >= 1 ? Math.min(lines, 20) : base.streetLines,
-        optionalZipCountries: Array.isArray(source.optionalZipCountries) ? source.optionalZipCountries.map(String) : [],
+        optionalZipCountries: source?.optionalZipCountries ?? [],
     };
 }
 

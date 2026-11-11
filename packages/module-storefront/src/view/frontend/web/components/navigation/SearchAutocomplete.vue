@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import { ref, computed, onBeforeUnmount, nextTick, useId, watch } from "vue";
 import { onClickOutside } from "@vueuse/core";
+import { list, shape, text as plainText } from "MageObsidian_ModernFrontend::js/payload";
 import Icon from "MageObsidian_ModernFrontend::elements/Icon";
 import events from "MageObsidian_ModernFrontend::js/events";
 import { MutationPhase } from "mage-obsidian/runtime/mutationEvent.ts";
@@ -65,6 +66,8 @@ const text = computed(() => ({
 
 const open = ref(false);
 const term = ref(props.queryValue);
+const searchSuggestions = list(shape({ title: plainText(""), num_results: plainText(undefined) }));
+
 const suggestions = ref<SearchSuggestion[]>([]);
 const activeIndex = ref(-1);
 
@@ -117,8 +120,7 @@ async function fetchSuggestions(query: string): Promise<void> {
         if (!response.ok) {
             failed = true;
         } else {
-            const data = (await response.json()) as SearchSuggestion[];
-            result = Array.isArray(data) ? data.filter((item) => item && item.title) : [];
+            result = searchSuggestions(await response.json()).filter((item) => item.title);
         }
     } catch {
         failed = true;

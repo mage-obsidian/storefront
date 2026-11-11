@@ -23,6 +23,7 @@ import {
     type TaxTotals,
 } from 'MageObsidian_Checkout::js/tax-display';
 import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
+import { bool, int, list, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
 import {
     defaultAddressRules,
     emptyAddress,
@@ -101,11 +102,32 @@ export interface PaymentMethodState {
 
 const emptyMethodState = (): PaymentMethodState => ({ ready: true, reason: '', data: {}, takesOver: false });
 
-export interface SavedAddress extends AddressData {
-    id: number;
-    label: string;
-    isDefaultShipping: boolean;
-}
+const addressFields = {
+    prefix: text(''),
+    firstname: text(''),
+    middlename: text(''),
+    lastname: text(''),
+    suffix: text(''),
+    company: text(''),
+    street: list(text('')),
+    city: text(''),
+    region: text(''),
+    regionId: int(null),
+    postcode: text(''),
+    countryId: text(''),
+    telephone: text(''),
+    fax: text(''),
+    vatId: text(''),
+};
+
+const savedAddress = shape({
+    ...addressFields,
+    id: int(0),
+    label: text(''),
+    isDefaultShipping: bool(false),
+});
+
+export type SavedAddress = NonNullable<Decoded<typeof savedAddress>>;
 
 export interface TotalSegment {
     code: string;
@@ -113,13 +135,17 @@ export interface TotalSegment {
     value: number | null;
 }
 
-export interface Agreement {
-    agreementId: number | string;
-    content: string;
-    checkboxText: string;
-    mode: number;
-    contentHeight?: string;
-}
+const agreement = shape({
+    agreementId: int(0),
+    mode: int(0),
+    content: text(''),
+    checkboxText: text(''),
+    contentHeight: text(''),
+});
+
+export type Agreement = NonNullable<Decoded<typeof agreement>>;
+
+const captchaConfig = shape({ sitekey: text('') });
 
 export const AGREEMENT_MODE_MANUAL = 1;
 
@@ -171,11 +197,13 @@ interface ShippingInformationResult {
     totals?: QuoteTotals;
 }
 
-export interface QuoteShipping {
-    address?: AddressData | null;
-    method?: { carrier_code: string; method_code: string };
-    email?: string;
-}
+const quoteShipping = shape({
+    address: shape(addressFields),
+    method: shape({ carrier_code: text(''), method_code: text('') }),
+    email: text(''),
+});
+
+export type QuoteShipping = NonNullable<Decoded<typeof quoteShipping>>;
 
 export const CheckoutStep = {
     Identification: 'identification',
@@ -343,15 +371,15 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
         }
         const agreementsCfg = cfg.agreements || {};
         agreementsEnabled.value = !!agreementsCfg.enabled;
-        agreements.value = Array.isArray(agreementsCfg.items) ? (agreementsCfg.items as Agreement[]) : [];
+        agreements.value = list(agreement)(agreementsCfg.items);
         paymentRenderers.value = asDescriptorMap(cfg.paymentRenderers);
         shippingRenderers.value = asShippingDescriptorMap(cfg.shippingRenderers);
         withdrawnMethods.value = Array.isArray(cfg.withdrawnMethods) ? (cfg.withdrawnMethods as string[]) : [];
         paymentConfig.value = asRecordMap(cfg.payment);
-        const captcha = cfg.recaptcha || {};
-        reCaptcha.value = captcha.sitekey ? (captcha as Record<string, unknown>) : null;
-        const couponCaptcha = cfg.couponRecaptcha || {};
-        couponReCaptcha.value = couponCaptcha.sitekey ? (couponCaptcha as Record<string, unknown>) : null;
+        const captcha = captchaConfig(cfg.recaptcha);
+        reCaptcha.value = captcha?.sitekey ? captcha : null;
+        const couponCaptcha = captchaConfig(cfg.couponRecaptcha);
+        couponReCaptcha.value = couponCaptcha?.sitekey ? couponCaptcha : null;
     }
 
     /**
@@ -380,8 +408,8 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
             isLoggedIn: isLoggedIn.value,
             maskedCartId: d.maskedCartId || '',
         });
-        savedAddresses.value = Array.isArray(d.addresses) ? (d.addresses as SavedAddress[]) : [];
-        if (!restoreShipping(d.shipping as QuoteShipping | undefined)) {
+        savedAddresses.value = list(savedAddress)(d.addresses);
+        if (!restoreShipping(quoteShipping(d.shipping))) {
             const preferred = savedAddresses.value.find((a) => a.isDefaultShipping) ?? savedAddresses.value[0];
             if (preferred) {
                 selectAddress(preferred.id);

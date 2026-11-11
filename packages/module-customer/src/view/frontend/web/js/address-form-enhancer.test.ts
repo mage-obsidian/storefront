@@ -28,6 +28,12 @@ describe("computeRegionState", () => {
         expect(state.regions).toEqual([]);
     });
 
+    it("skips a region entry that is not an object", () => {
+        const state = computeRegionState({ US: [null, { id: "12", name: "California" }] }, "US");
+
+        expect(state.regions).toEqual([{ id: "12", name: "California" }]);
+    });
+
     it("reads requiredness from the directory config even without region data", () => {
         const state = computeRegionState({ config: { regions_required: ["XX"] } }, "XX");
         expect(state.mode).toBe("text");

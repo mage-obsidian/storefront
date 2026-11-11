@@ -580,6 +580,37 @@ describe("useCheckout — native config parity", () => {
         expect(checkout.allRequiredAccepted).toBe(false);
     });
 
+    it("reads agreements as the database delivers them and drops an entry that is not an object", () => {
+        const checkout = useCheckout();
+        checkout.init({
+            ...GUEST_CONFIG,
+            agreements: {
+                enabled: true,
+                items: [
+                    { agreementId: "7", mode: "1", content: "", checkboxText: "I agree", region: "eu" },
+                    "oops",
+                    { agreementId: "8", mode: "0", content: "", checkboxText: "" },
+                ],
+            },
+        });
+
+        expect(checkout.agreements).toHaveLength(2);
+        expect(checkout.requiredAgreementIds).toEqual([7]);
+        expect(checkout.agreements[0]).toMatchObject({ agreementId: 7, mode: 1, region: "eu" });
+    });
+
+    it("keeps a reCAPTCHA configuration whole and ignores one without a site key", () => {
+        const checkout = useCheckout();
+        checkout.init({
+            ...GUEST_CONFIG,
+            recaptcha: { formKey: "place_order", sitekey: "site-key", size: "invisible" },
+            couponRecaptcha: { formKey: "coupon_code", sitekey: "" },
+        });
+
+        expect(checkout.reCaptcha).toEqual({ formKey: "place_order", sitekey: "site-key", size: "invisible" });
+        expect(checkout.couponReCaptcha).toBeNull();
+    });
+
     it("blocks place-order until required agreements are accepted, then sends the ids", async () => {
         Object.defineProperty(window, "location", { value: { assign: vi.fn() }, writable: true });
         const fetchMock = mockFetch(555);
@@ -826,6 +857,15 @@ describe("useCheckout — the customer's saved addresses", () => {
 
         return checkout;
     }
+
+    it("skips a saved address that is not an object", () => {
+        const checkout = useCheckout();
+        checkout.initPublic(PUBLIC_CONFIG);
+        checkout.applyPrivate({ ...PRIVATE_DATA, addresses: [null, MIAMI, AUSTIN] });
+
+        expect(checkout.savedAddresses.map((address) => address.id)).toEqual([21, 20]);
+        expect(checkout.selectedAddressId).toBe(20);
+    });
 
     it("fills the form from the default shipping address", () => {
         const checkout = seeded();
@@ -1728,6 +1768,22 @@ describe("useCheckout — carrier renderers", () => {
         await nextTick();
 
         expect(checkout.paymentMethods).toEqual([]);
+    });
+
+    it("restores a held address whose region id arrives as text", () => {
+        const checkout = useCheckout();
+        checkout.initPublic({});
+        checkout.applyPrivate({
+            ...GUEST_CONFIG,
+            shipping: {
+                address: { ...COMPLETE, countryId: "US", regionId: "12" },
+                method: { carrier_code: "flatrate", method_code: "flatrate" },
+                email: "ada@shop.test",
+            },
+        });
+
+        expect(checkout.shippingAddress.regionId).toBe(12);
+        expect(checkout.selectedMethod).toEqual({ carrier_code: "flatrate", method_code: "flatrate" });
     });
 
     it("does not restore a quote that was shipping through a carrier renderer", () => {

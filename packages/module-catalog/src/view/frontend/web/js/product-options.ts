@@ -13,15 +13,25 @@
  *
  * The fields POST natively without JS; this only enhances pricing/validation.
  */
+import { map, num, shape, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
 
-interface PriceNode {
-    prices?: { finalPrice?: { amount?: number | string } };
-}
+const priceNode = shape({ prices: shape({ finalPrice: shape({ amount: num(0) }) }) });
+
+const valueNodes = map(priceNode);
+
+type PriceNode = NonNullable<Decoded<typeof priceNode>>;
 
 // config[optionId] is either a value-less price node (text/date/file) or a map
 // of valueId -> price node (drop-down/radio/checkbox/multiselect).
 type OptionConfig = PriceNode & Record<string, PriceNode>;
 type OptionsConfig = Record<string, OptionConfig>;
+
+function optionConfig(value: unknown): OptionConfig | null {
+    const node = priceNode(value);
+    return node && Object.assign(valueNodes(value), { prices: node.prices });
+}
+
+const optionsConfig = map(optionConfig);
 
 const SELECT_TYPES = new Set(["drop_down", "radio", "checkbox", "multiple"]);
 const REQUIRED_MESSAGE_ATTR = "data-err-required";
@@ -46,7 +56,7 @@ function parseConfig(root: HTMLElement): OptionsConfig {
         return {};
     }
     try {
-        return JSON.parse(holder.textContent) as OptionsConfig;
+        return optionsConfig(JSON.parse(holder.textContent));
     } catch {
         return {};
     }

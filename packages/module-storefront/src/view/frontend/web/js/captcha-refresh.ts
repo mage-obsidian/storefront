@@ -2,11 +2,15 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
+import { shape, text } from "MageObsidian_ModernFrontend::js/payload";
+
 const FIELD = "[data-captcha]";
 const IMAGE = "[data-captcha-image]";
 const RELOAD = "[data-captcha-reload]";
 
 const bound = new WeakSet<EventTarget>();
+
+const captchaAnswer = shape({ imgSrc: text("") });
 
 async function refresh(field: HTMLElement, fetcher: typeof fetch): Promise<string | null> {
     const url = field.getAttribute("data-captcha-refresh");
@@ -34,13 +38,13 @@ async function refresh(field: HTMLElement, fetcher: typeof fetch): Promise<strin
         return null;
     }
 
-    const payload = (await response.json()) as { imgSrc?: string };
-    if (!payload?.imgSrc) {
+    const imgSrc = captchaAnswer(await response.json())?.imgSrc ?? "";
+    if (!imgSrc) {
         return null;
     }
 
-    image.src = payload.imgSrc;
-    return payload.imgSrc;
+    image.src = imgSrc;
+    return imgSrc;
 }
 
 export function bindCaptchaReload(root: ParentNode & EventTarget = document, fetcher: typeof fetch = fetch): void {

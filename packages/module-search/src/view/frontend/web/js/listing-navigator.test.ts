@@ -276,6 +276,28 @@ describe("bindListingNavigator", () => {
         teardown();
     });
 
+    it("treats an answer that is not an object as a failure", async () => {
+        harness = mount(jsonResponse(null));
+
+        click("page-two");
+        await settle();
+
+        expect(harness.assign).toHaveBeenCalledWith(`${PAGE}?p=2`);
+        expect(events.recorded(listingEvent(MutationPhase.Failed))).toHaveLength(1);
+        teardown();
+    });
+
+    it("accepts an answer whose sections arrive as the empty list PHP sends", async () => {
+        harness = mount(jsonResponse({ sections: [] }));
+
+        click("page-two");
+        await settle();
+
+        expect(harness.pushState).toHaveBeenCalledWith({}, "", `${PAGE}?p=2`);
+        expect(events.recorded(listingEvent(MutationPhase.Failed))).toHaveLength(0);
+        teardown();
+    });
+
     it("swaps nothing at all when one section has no target in the page", async () => {
         harness = mount(
             jsonResponse({ sections: { ...sections, ghost: "<div>nowhere</div>" } }),

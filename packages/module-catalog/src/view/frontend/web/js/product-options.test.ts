@@ -74,6 +74,20 @@ describe("createProductOptions", () => {
         expect(opts.delta()).toBe(19);
     });
 
+    it("adds prices that arrive as decimal text", () => {
+        const root = setup();
+        root.querySelector("[data-options-config]")!.textContent = JSON.stringify({
+            "1": { "11": { prices: { finalPrice: { amount: "5.0000" } } } },
+            "3": { prices: { finalPrice: { amount: "7.5000" } } },
+        });
+        const opts = createProductOptions(root);
+
+        (root.querySelector("select") as HTMLSelectElement).value = "11";
+        (root.querySelector('input[name="options[3]"]') as HTMLInputElement).value = "hello";
+
+        expect(opts.delta()).toBe(12.5);
+    });
+
     it("validates required options accessibly and passes once filled", () => {
         const root = setup();
         const opts = createProductOptions(root);

@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { bool, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
 import { requireCookies } from "mage-obsidian/runtime/cookies.ts";
 import ensureFormKey from "MageObsidian_Storefront::js/form-key-provider";
 
@@ -43,11 +44,15 @@ export interface LoginResult {
     redirectUrl?: string;
 }
 
-interface AjaxLoginResponse {
-    errors?: boolean;
-    message?: string;
-    redirectUrl?: string;
-}
+const ajaxLoginResponse = shape({
+    errors: bool(false),
+    message: text(undefined),
+    redirectUrl: text(undefined),
+});
+
+type AjaxLoginResponse = NonNullable<Decoded<typeof ajaxLoginResponse>>;
+
+const NO_ANSWER: AjaxLoginResponse = { errors: false, message: undefined, redirectUrl: undefined };
 
 function withContext(url: string, context: string | undefined): string {
     if (!context || context === "default") {
@@ -67,7 +72,7 @@ export function useAuth() {
         // endpoint authenticates on the credentials themselves.
         ensureFormKey();
 
-        let payload: AjaxLoginResponse = {};
+        let payload = NO_ANSWER;
         let ok = false;
         try {
             const response = await fetch(withContext(req.url, req.context), {
@@ -87,8 +92,8 @@ export function useAuth() {
                 }),
                 credentials: "same-origin",
             });
-            payload = (await response.json().catch(() => ({}))) as AjaxLoginResponse;
-            ok = response.ok && payload.errors !== true;
+            payload = ajaxLoginResponse(await response.json().catch(() => null)) ?? NO_ANSWER;
+            ok = response.ok && !payload.errors;
         } catch {
             ok = false;
         }

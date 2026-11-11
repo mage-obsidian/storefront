@@ -13,42 +13,46 @@
  * one that declares otherwise, because a purchase that waits for an interaction
  * is a purchase that is never reported.
  */
-import { hasConsent } from "MageObsidian_Storefront::js/consent";
+import { bool, list, num, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
+import { consentFields, hasConsent } from "MageObsidian_Storefront::js/consent";
 import { whenReady, type DeferUntil } from "MageObsidian_Storefront::js/deferred-scripts";
 
-export interface OrderTracking {
-    transaction_id: string;
-    value: number;
-    tax: number;
-    shipping: number;
-    currency: string;
-    items?: unknown[];
-}
+const orderTracking = shape({
+    transaction_id: text(""),
+    value: num(0),
+    tax: num(0),
+    shipping: num(0),
+    currency: text(""),
+});
 
-export interface AnalyticsConfig {
-    isCookieRestrictionModeEnabled: boolean;
-    currentWebsite: number;
-    cookieName: string;
-    pageTrackingData: { measurementId: string; optPageUrl?: string };
-    ordersTrackingData: { orders?: OrderTracking[]; products?: unknown[] };
-    googleAnalyticsAvailable: boolean;
-}
+const analyticsConfig = shape({
+    ...consentFields,
+    pageTrackingData: shape({ measurementId: text(""), optPageUrl: text(undefined) }),
+    ordersTrackingData: shape({ orders: list(orderTracking), products: list(shape({})) }),
+    googleAnalyticsAvailable: bool(false),
+});
 
-export interface AdsConversion {
-    sendTo: string;
-    value: number;
-    currency: string;
-    transactionId: string;
-}
+const adsConversion = shape({
+    sendTo: text(""),
+    value: num(0),
+    currency: text(""),
+    transactionId: text(""),
+});
 
-export interface AdsConfig {
-    isCookieRestrictionModeEnabled: boolean;
-    currentWebsite: number;
-    cookieName: string;
-    conversionId: string;
-    src: string;
-    conversion?: AdsConversion;
-}
+const adsConfig = shape({
+    ...consentFields,
+    conversionId: text(""),
+    src: text(""),
+    conversion: adsConversion,
+});
+
+export type OrderTracking = NonNullable<Decoded<typeof orderTracking>>;
+
+export type AnalyticsConfig = NonNullable<Decoded<typeof analyticsConfig>>;
+
+export type AdsConversion = NonNullable<Decoded<typeof adsConversion>>;
+
+export type AdsConfig = NonNullable<Decoded<typeof adsConfig>>;
 
 type Gtag = (...args: unknown[]) => void;
 type Holder = Window & { dataLayer?: unknown[]; gtag?: Gtag };
@@ -115,11 +119,11 @@ export function advertise(config: AdsConfig, view: Window = window): void {
 export function report(config: AnalyticsConfig, view: Window = window): void {
     const gtag = queueOf(view);
     startQueue(gtag, view);
-    gtag("config", config.pageTrackingData.measurementId, { anonymize_ip: true });
+    gtag("config", config.pageTrackingData?.measurementId ?? "", { anonymize_ip: true });
 
     const order = config.ordersTrackingData?.orders?.[0];
     if (order) {
-        gtag("event", "purchase", { ...order, items: config.ordersTrackingData.products ?? [] });
+        gtag("event", "purchase", { ...order, items: config.ordersTrackingData?.products ?? [] });
     }
 }
 
@@ -127,13 +131,13 @@ export function startAnalytics(root: ParentNode = document, view: Window = windo
     const doc = (root as Document).defaultView?.document ?? document;
 
     root.querySelectorAll<HTMLElement>(SELECTOR).forEach((element) => {
-        let config: AnalyticsConfig;
+        let config: AnalyticsConfig | null;
         try {
-            config = JSON.parse(element.getAttribute("data-analytics") ?? "") as AnalyticsConfig;
+            config = analyticsConfig(JSON.parse(element.getAttribute("data-analytics") ?? ""));
         } catch {
             return;
         }
-        if (!mayReport(config, doc)) {
+        if (config === null || !mayReport(config, doc)) {
             return;
         }
 
@@ -146,19 +150,19 @@ export function startAnalytics(root: ParentNode = document, view: Window = windo
         const until = (element.getAttribute("data-until") as DeferUntil | null) ?? "interaction";
         whenReady(
             until,
-            () => fetchLibrary(doc, LIBRARY + encodeURIComponent(config.pageTrackingData.measurementId)),
+            () => fetchLibrary(doc, LIBRARY + encodeURIComponent(config.pageTrackingData?.measurementId ?? "")),
             view,
         );
     });
 
     root.querySelectorAll<HTMLElement>(ADS_SELECTOR).forEach((element) => {
-        let config: AdsConfig;
+        let config: AdsConfig | null;
         try {
-            config = JSON.parse(element.getAttribute("data-google-ads") ?? "") as AdsConfig;
+            config = adsConfig(JSON.parse(element.getAttribute("data-google-ads") ?? ""));
         } catch {
             return;
         }
-        if (!mayAdvertise(config, doc)) {
+        if (config === null || !mayAdvertise(config, doc)) {
             return;
         }
 

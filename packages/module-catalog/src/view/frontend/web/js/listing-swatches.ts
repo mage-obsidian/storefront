@@ -2,6 +2,8 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
+import { int, list, map, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
+
 const SWATCH = "a.listing-swatch";
 const CARD = ".product-card";
 const SELECTED = "aria-current";
@@ -62,11 +64,14 @@ function showImage(card: Element, chosen: HTMLElement | null): void {
     }
 }
 
-type Purchase = { attributes: string[]; variants: Record<string, { price: string; id: number }> };
+const purchaseConfig = shape({
+    attributes: list(text("")),
+    variants: map(shape({ price: text(""), id: int(0) })),
+});
 
-function purchaseOf(container: HTMLElement | null): Purchase | null {
+function purchaseOf(container: HTMLElement | null): Decoded<typeof purchaseConfig> {
     try {
-        return container?.dataset.purchase ? (JSON.parse(container.dataset.purchase) as Purchase) : null;
+        return container?.dataset.purchase ? purchaseConfig(JSON.parse(container.dataset.purchase)) : null;
     } catch {
         return null;
     }

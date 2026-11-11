@@ -15,6 +15,7 @@ import { requireCookies } from 'mage-obsidian/runtime/cookies.ts';
 import { computed } from 'vue';
 import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
 import events from 'MageObsidian_ModernFrontend::js/events';
+import { shape, text } from 'MageObsidian_ModernFrontend::js/payload';
 import {
     MutationPhase,
     mutationEvent,
@@ -97,13 +98,15 @@ function sameOriginUrl(url: string): string {
     }
 }
 
+const addAnswer = shape({ backUrl: text(null) });
+
 async function readBackUrl(response: Response): Promise<string> {
     if (typeof response.json !== 'function') {
         return '';
     }
     try {
-        const payload = (await response.json()) as { backUrl?: unknown };
-        return typeof payload?.backUrl === 'string' ? sameOriginUrl(payload.backUrl) : '';
+        const backUrl = addAnswer(await response.json())?.backUrl ?? null;
+        return backUrl === null ? '' : sameOriginUrl(backUrl);
     } catch {
         return '';
     }

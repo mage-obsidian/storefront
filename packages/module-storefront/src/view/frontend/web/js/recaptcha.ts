@@ -2,15 +2,19 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-export interface ReCaptchaSettings {
-    formKey: string;
-    sitekey: string;
-    size: string;
-    theme: string;
-    badge: string;
-    lang: string;
-    invisible: boolean;
-}
+import { bool, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
+
+const reCaptchaSettings = shape({
+    formKey: text(""),
+    sitekey: text(""),
+    size: text(""),
+    theme: text(""),
+    badge: text(""),
+    lang: text(""),
+    invisible: bool(false),
+});
+
+export type ReCaptchaSettings = NonNullable<Decoded<typeof reCaptchaSettings>>;
 
 interface RenderParameters {
     sitekey: string;
@@ -93,8 +97,8 @@ function settingsOf(element: HTMLElement): ReCaptchaSettings | null {
     }
 
     try {
-        const parsed = JSON.parse(raw) as ReCaptchaSettings;
-        return parsed?.sitekey && parsed?.formKey ? parsed : null;
+        const parsed = reCaptchaSettings(JSON.parse(raw));
+        return parsed?.sitekey && parsed.formKey ? parsed : null;
     } catch {
         return null;
     }

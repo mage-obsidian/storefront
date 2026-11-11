@@ -2,11 +2,21 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
+import { bool, int, map, text } from "MageObsidian_ModernFrontend::js/payload";
+
 export interface Consent {
     isCookieRestrictionModeEnabled: boolean;
     currentWebsite: number;
     cookieName: string;
 }
+
+export const consentFields = {
+    isCookieRestrictionModeEnabled: bool(false),
+    currentWebsite: int(0),
+    cookieName: text(""),
+};
+
+const acceptedWebsites = map(int(null));
 
 const cookie = (name: string, doc: Document): string | null => {
     const match = doc.cookie.match(new RegExp(`(?:^|; )${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}=([^;]*)`));
@@ -27,7 +37,7 @@ export function hasConsent(config: Consent, doc: Document = document): boolean {
         return false;
     }
     try {
-        return (JSON.parse(accepted) as Record<string, number>)[config.currentWebsite] === 1;
+        return acceptedWebsites(JSON.parse(accepted))[config.currentWebsite] === 1;
     } catch {
         return false;
     }

@@ -43,6 +43,12 @@ describe("locationsOf", () => {
         expect(locationsOf(document.querySelector("[data-content-type]")!)).toEqual([]);
     });
 
+    it("reads coordinates and a phone that arrive as numbers", () => {
+        expect(locationsOf(build([null, { position: { latitude: -34.6, longitude: -58.38 }, location_name: " Obsidian ", phone: 5555 }]))).toEqual([
+            { latitude: -34.6, longitude: -58.38, name: "Obsidian", address: "", phone: "5555" },
+        ]);
+    });
+
     it("drops a pin with no usable coordinates", () => {
         expect(locationsOf(build([{ position: { latitude: "x", longitude: "y" } }]))).toEqual([]);
     });

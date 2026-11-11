@@ -8,7 +8,11 @@
 import { ref, onMounted } from "vue";
 import events from "MageObsidian_ModernFrontend::js/events";
 import { CatalogEvent } from "MageObsidian_Catalog::js/catalog-events";
-import { createBundlePrice, type BundleConfig } from "MageObsidian_Catalog::js/bundle-price";
+import {
+    createBundlePrice,
+    decodeBundleConfig,
+    type BundleConfig,
+} from "MageObsidian_Catalog::js/bundle-price";
 import { formatCurrency } from "MageObsidian_Storefront::js/currency";
 
 // Live selection total for a bundle. The option controls are server-rendered
@@ -25,9 +29,9 @@ const total = ref("");
 
 function parse(json: string): BundleConfig {
     try {
-        return (JSON.parse(json) as BundleConfig) ?? {};
+        return decodeBundleConfig(JSON.parse(json));
     } catch {
-        return {};
+        return decodeBundleConfig(null);
     }
 }
 

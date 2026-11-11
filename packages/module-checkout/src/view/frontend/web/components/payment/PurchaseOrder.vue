@@ -6,6 +6,9 @@
 -->
 <script setup lang="ts">
 import { computed, ref, useId, watch } from "vue";
+import { map, text } from "MageObsidian_ModernFrontend::js/payload";
+
+const paymentLabels = map(text(null));
 
 const props = defineProps<{
     code: string;
@@ -21,7 +24,7 @@ const emit = defineEmits<{
     (event: "data", data: Record<string, unknown>): void;
 }>();
 
-const labels = computed(() => (props.config.labels ?? {}) as Record<string, string>);
+const labels = computed(() => paymentLabels(props.config.labels));
 const number = ref("");
 const fieldId = `po-${useId()}`;
 const typed = computed(() => number.value.trim());

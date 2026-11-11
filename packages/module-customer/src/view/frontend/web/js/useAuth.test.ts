@@ -45,6 +45,16 @@ describe("useAuth.login", () => {
         expect(reload.calls).toHaveLength(0);
     });
 
+    it("reads a refusal flag that does not arrive as a boolean", async () => {
+        mockFetch({ ok: true, body: { errors: 1, message: "Invalid login or password." } });
+        const { login } = useAuth();
+
+        const result = await login({ url: "/customer/ajax/login", username: "ada@shop.test", password: "wrong" });
+
+        expect(result.ok).toBe(false);
+        expect(reload.calls).toHaveLength(0);
+    });
+
     it("fails closed on a network error", async () => {
         vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("offline"))));
         const { login } = useAuth();

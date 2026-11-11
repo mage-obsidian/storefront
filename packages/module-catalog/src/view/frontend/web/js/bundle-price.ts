@@ -9,21 +9,19 @@
  * and a change subscription. The controls POST natively without JS; this only
  * estimates the total live — the cart computes the authoritative one.
  */
+import { bool, map, num, shape, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
 
-interface SelectionNode {
-    qty?: number | string;
-    prices?: { finalPrice?: { amount?: number | string } };
-}
+const prices = shape({ finalPrice: shape({ amount: num(0) }) });
 
-interface OptionNode {
-    selections?: Record<string, SelectionNode>;
-    isMulti?: boolean;
-}
+const bundleConfig = shape({
+    options: map(shape({ selections: map(shape({ qty: num(0), prices })), isMulti: bool(false) })),
+    prices,
+});
 
-export interface BundleConfig {
-    options?: Record<string, OptionNode>;
-    prices?: { finalPrice?: { amount?: number | string } };
-}
+export type BundleConfig = NonNullable<Decoded<typeof bundleConfig>>;
+
+export const decodeBundleConfig = (value: unknown): BundleConfig =>
+    bundleConfig(value) ?? { options: {}, prices: null };
 
 export interface BundleSelections {
     chosen: Record<string, string[]>;
