@@ -8,6 +8,7 @@
 import { computed, ref, onMounted, nextTick, useId } from "vue";
 import { onClickOutside } from "@vueuse/core";
 import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { shape, text } from "MageObsidian_ModernFrontend::js/payload";
 
 // Before customer-data lands neither branch is true. The last branch renders the
 // pre-paint hint rather than nothing, so the server always has a state to hand
@@ -27,10 +28,7 @@ import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
 // an ARIA menu widget, since the items are navigation links. A <noscript> link in
 // the Twig is the no-JS fallback. Mirrors the Switcher disclosure a11y pattern.
 
-interface CustomerSection {
-    firstname?: string;
-    fullname?: string;
-}
+const customerSection = shape({ firstname: text(""), fullname: text("") });
 
 interface AccountLinks {
     label: string;
@@ -72,7 +70,7 @@ const props = withDefaults(
 );
 
 const customerData = useCustomerData();
-const section = computed(() => customerData.section("customer"));
+const section = computed(() => customerSection(customerData.section("customer")));
 
 // Only flipped after mounting: customer-data is read from localStorage, which
 // the server cannot see, so branching on it during the first render would make
@@ -83,10 +81,9 @@ onMounted(() => {
     hydrated.value = true;
 });
 
-const known = computed(() => hydrated.value && Boolean(section.value));
-const customer = computed<CustomerSection>(() => (section.value ?? {}) as CustomerSection);
-const isLoggedIn = computed(() => Boolean(customer.value.firstname || customer.value.fullname));
-const displayName = computed(() => customer.value.firstname || props.menuLabel);
+const known = computed(() => hydrated.value && section.value !== null);
+const isLoggedIn = computed(() => Boolean(section.value?.firstname || section.value?.fullname));
+const displayName = computed(() => section.value?.firstname || props.menuLabel);
 
 const links = computed<AccountLinks[]>(() => [
     { label: props.myAccountLabel, url: props.accountUrl },

@@ -136,6 +136,36 @@ describe("WishlistSidebar", () => {
         expect(form.get("button").attributes("aria-label")).toBe("Remove Item 5 from wish list");
     });
 
+    it("drops an entry that is not an object and keeps the others", () => {
+        __setSection("wishlist", { counter: "2 items", items: [entry("1"), null, "oops", entry("2")] });
+
+        const wrapper = mount(WishlistSidebar, { props });
+
+        expect(wrapper.findAll("li").map((row) => row.get("a[href$='.html']:not([tabindex])").text())).toEqual([
+            "Item 1",
+            "Item 2",
+        ]);
+    });
+
+    it("reads a saleable flag that arrives as text", () => {
+        __setSection("wishlist", {
+            counter: "1 item",
+            items: [entry("3", { product_is_saleable_and_visible: "0" })],
+        });
+
+        const wrapper = mount(WishlistSidebar, { props });
+
+        expect(wrapper.find("form[data-wishlist-add]").exists()).toBe(false);
+    });
+
+    it("mounts with nothing to show when the section has no list", () => {
+        __setSection("wishlist", { counter: "1 item" });
+
+        const wrapper = mount(WishlistSidebar, { props });
+
+        expect(wrapper.find("[data-wishlist-sidebar]").exists()).toBe(false);
+    });
+
     it("survives post data it cannot read", () => {
         __setSection("wishlist", {
             counter: "1 item",

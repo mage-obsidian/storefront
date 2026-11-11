@@ -21,6 +21,14 @@ describe("WishlistCount", () => {
         expect(live.text()).toContain("2 in your wish list");
     });
 
+    it("counts nothing when the platform sends an empty map as a list", () => {
+        __setSection("wishlist", { saved: [] });
+
+        const wrapper = mount(WishlistCount);
+
+        expect(wrapper.get('[role="status"]').text()).toContain("0 in your wish list");
+    });
+
     it("hides the badge when the wish list is empty", () => {
         const wrapper = mount(WishlistCount);
         expect(wrapper.find(".bg-accent").exists()).toBe(false);

@@ -20,11 +20,11 @@ const labels = {
 const props = { labels, action: "https://shop.test/checkout/cart/addgroup/", viewAllUrl: "https://shop.test/sales/order/history/" };
 
 const line = (id: number, overrides: Record<string, unknown> = {}) => ({
-    id,
+    id: String(id),
     name: `Line ${id}`,
     url: `https://shop.test/line-${id}.html`,
     is_saleable: true,
-    product_id: id + 100,
+    product_id: String(id + 100),
     ...overrides,
 });
 
@@ -72,6 +72,15 @@ describe("ReorderSidebar", () => {
         expect(boxes[0].attributes("disabled")).toBeUndefined();
         expect(boxes[1].attributes("disabled")).toBeDefined();
         expect(boxes[1].attributes("title")).toBe("Product is not salable.");
+    });
+
+    it("reads a salable flag that arrives as text and drops a line that is not an object", () => {
+        __setSection("last-ordered-items", { items: [line(1, { is_saleable: "0" }), null] });
+
+        const wrapper = mount(ReorderSidebar, { props });
+
+        expect(wrapper.findAll("li")).toHaveLength(1);
+        expect(wrapper.find("button[type=submit]").exists()).toBe(false);
     });
 
     it("offers no bag button when nothing can be bought", () => {

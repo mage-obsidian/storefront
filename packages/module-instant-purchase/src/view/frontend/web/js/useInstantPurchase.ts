@@ -16,14 +16,29 @@
  */
 import { computed, type ComputedRef } from 'vue';
 import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
+import { bool, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
 
-export interface InstantPurchaseSection {
-    available?: boolean;
-    paymentToken?: { publicHash: string; summary: string };
-    shippingAddress?: { id: number; summary: string };
-    billingAddress?: { id: number; summary: string };
-    shippingMethod?: { carrier: string; method: string; summary: string };
-}
+const address = shape({ id: text(''), summary: text('') });
+
+const instantPurchaseSection = shape({
+    available: bool(false),
+    paymentToken: shape({ publicHash: text(''), summary: text('') }),
+    shippingAddress: address,
+    billingAddress: address,
+    shippingMethod: shape({ carrier: text(''), method: text(''), summary: text('') }),
+});
+
+const placeOrderResponse = shape({ response: text('') });
+
+export type InstantPurchaseSection = NonNullable<Decoded<typeof instantPurchaseSection>>;
+
+const UNAVAILABLE: InstantPurchaseSection = {
+    available: false,
+    paymentToken: null,
+    shippingAddress: null,
+    billingAddress: null,
+    shippingMethod: null,
+};
 
 export interface PlaceOrderResult {
     ok: boolean;
@@ -47,9 +62,9 @@ export function createInstantPurchase(
     store: SectionStore = useCustomerData() as unknown as SectionStore,
 ): InstantPurchaseController {
     const data = computed<InstantPurchaseSection>(
-        () => (store.section('instant-purchase') as InstantPurchaseSection) || {},
+        () => instantPurchaseSection(store.section('instant-purchase')) ?? UNAVAILABLE,
     );
-    const available = computed(() => data.value.available === true);
+    const available = computed(() => data.value.available);
 
     function buildBody(): FormData {
         const body = new FormData();
@@ -61,8 +76,8 @@ export function createInstantPurchase(
         }
         const d = data.value;
         body.set('instant_purchase_payment_token', d.paymentToken?.publicHash ?? '');
-        body.set('instant_purchase_shipping_address', String(d.shippingAddress?.id ?? ''));
-        body.set('instant_purchase_billing_address', String(d.billingAddress?.id ?? ''));
+        body.set('instant_purchase_shipping_address', d.shippingAddress?.id ?? '');
+        body.set('instant_purchase_billing_address', d.billingAddress?.id ?? '');
         body.set('instant_purchase_carrier', d.shippingMethod?.carrier ?? '');
         body.set('instant_purchase_shipping', d.shippingMethod?.method ?? '');
         return body;
@@ -77,8 +92,7 @@ export function createInstantPurchase(
         });
         let message = '';
         try {
-            const json = (await response.json()) as { response?: string };
-            message = typeof json?.response === 'string' ? json.response : '';
+            message = placeOrderResponse(await response.json())?.response ?? '';
         } catch {
             // Non-JSON response; keep the HTTP status as the only signal.
         }

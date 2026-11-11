@@ -34,6 +34,28 @@ describe("useCompare", () => {
         expect(compare.has(99)).toBe(false);
     });
 
+    it("keeps only the entries that are objects and reads the list url", () => {
+        __setSection("compare-products", {
+            count: 1,
+            countCaption: "1 item",
+            listUrl: "https://shop.test/catalog/product_compare/",
+            items: [{ id: "12", name: "Joust Duffle Bag", product_url: "https://shop.test/joust.html" }, "oops", null],
+        });
+        const compare = useCompare();
+
+        expect(compare.count.value).toBe(1);
+        expect(compare.items.value[0]).toMatchObject({ id: "12", name: "Joust Duffle Bag", remove_url: undefined });
+        expect(compare.listUrl.value).toBe("https://shop.test/catalog/product_compare/");
+    });
+
+    it("treats items that are not a list as an empty compare list", () => {
+        __setSection("compare-products", { items: { 0: { id: "12" } } });
+        const compare = useCompare();
+
+        expect(compare.count.value).toBe(0);
+        expect(compare.has("12")).toBe(false);
+    });
+
     it("adds from a form and reloads the section", async () => {
         const fetchMock = mockFetch();
         const form = document.createElement("form");

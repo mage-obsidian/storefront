@@ -8,15 +8,17 @@
 import { computed } from "vue";
 import Icon from "MageObsidian_ModernFrontend::elements/Icon";
 import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { map, shape, text } from "MageObsidian_ModernFrontend::js/payload";
 import { digitNudge } from "MageObsidian_Storefront::js/digitNudge";
 
 withDefaults(defineProps<{ label?: string }>(), { label: "in your wish list" });
 
+const wishlistSection = shape({ saved: map(text("")) });
+
 const customerData = useCustomerData();
-const count = computed(() => {
-    const saved = customerData.section("wishlist")?.saved as Record<string, unknown> | undefined;
-    return saved ? Object.keys(saved).length : 0;
-});
+const count = computed(
+    () => Object.keys(wishlistSection(customerData.section("wishlist"))?.saved ?? {}).length,
+);
 </script>
 
 <template>

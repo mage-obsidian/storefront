@@ -21,6 +21,14 @@ describe("CompareCount", () => {
         expect(live.text()).toContain("3 in your compare list");
     });
 
+    it("counts only the entries that are objects", () => {
+        __setSection("compare-products", { items: [{ id: "1" }, "x", null] });
+
+        const wrapper = mount(CompareCount);
+
+        expect(wrapper.get('[role="status"]').text()).toContain("1 in your compare list");
+    });
+
     it("hides the badge when nothing is being compared", () => {
         const wrapper = mount(CompareCount);
         expect(wrapper.find(".bg-accent").exists()).toBe(false);

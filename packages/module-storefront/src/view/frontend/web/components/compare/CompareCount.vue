@@ -8,15 +8,17 @@
 import { computed } from "vue";
 import Icon from "MageObsidian_ModernFrontend::elements/Icon";
 import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { list, shape } from "MageObsidian_ModernFrontend::js/payload";
 import { digitNudge } from "MageObsidian_Storefront::js/digitNudge";
 
 withDefaults(defineProps<{ label?: string }>(), { label: "in your compare list" });
 
+const compareSection = shape({ items: list(shape({})) });
+
 const customerData = useCustomerData();
-const count = computed(() => {
-    const items = customerData.section("compare-products")?.items as unknown[] | undefined;
-    return Array.isArray(items) ? items.length : 0;
-});
+const count = computed(
+    () => compareSection(customerData.section("compare-products"))?.items.length ?? 0,
+);
 </script>
 
 <template>

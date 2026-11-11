@@ -6,6 +6,7 @@ import { enhanceValidation, required, email } from "MageObsidian_Storefront::js/
 import { setButtonBusy } from "MageObsidian_Storefront::js/button-state";
 import { useAuth, CAPTCHA_FORM_ID } from "MageObsidian_Customer::js/useAuth";
 import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { bool, map, shape } from "MageObsidian_ModernFrontend::js/payload";
 import { tokenFor, resetToken } from "MageObsidian_Storefront::js/recaptcha";
 import "MageObsidian_Storefront::js/captcha-refresh";
 
@@ -19,6 +20,8 @@ const CAPTCHA_SECTION = "captcha";
 const CAPTCHA_FIELD = "[data-captcha]";
 const RECAPTCHA_FORM = "customer_login";
 
+const captchaSection = map(shape({ isRequired: bool(false) }));
+
 function captchaAnswer(form: HTMLFormElement): string {
     return form.querySelector<HTMLInputElement>(`input[name="captcha[${CAPTCHA_FORM_ID}]"]`)?.value ?? "";
 }
@@ -26,8 +29,8 @@ function captchaAnswer(form: HTMLFormElement): string {
 async function challengeRequired(): Promise<boolean> {
     const customerData = useCustomerData();
     await customerData.reload([CAPTCHA_SECTION]);
-    const section = customerData.section(CAPTCHA_SECTION) as Record<string, { isRequired?: boolean }> | null;
-    return section?.[CAPTCHA_FORM_ID]?.isRequired === true;
+    const section = captchaSection(customerData.section(CAPTCHA_SECTION));
+    return section[CAPTCHA_FORM_ID]?.isRequired ?? false;
 }
 
 async function revealChallenge(form: HTMLFormElement): Promise<void> {

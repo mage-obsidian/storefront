@@ -179,6 +179,27 @@ describe("MiniCart", () => {
         expect(text).toContain("Episode 1, Episode 2");
     });
 
+    it("shows a quantity that arrives as decimal text as a whole number", async () => {
+        __setSection("cart", { summary_count: 2, subtotal: "$104.00", items: [{ ...ITEM, qty: "2.0000" }] });
+        const trigger = addTrigger();
+        const wrapper = mount(MiniCart, { props: PROPS, attachTo: document.body });
+        trigger.dispatchEvent(new Event("click", { bubbles: true, cancelable: true }));
+        await nextTick();
+
+        expect(wrapper.findAll("input")[0].element.value).toBe("2");
+    });
+
+    it("drops a line that is not an object and keeps the others", async () => {
+        __setSection("cart", { summary_count: 2, subtotal: "$104.00", items: [null, ITEM, "oops"] });
+        const trigger = addTrigger();
+        mount(MiniCart, { props: PROPS, attachTo: document.body });
+        trigger.dispatchEvent(new Event("click", { bubbles: true, cancelable: true }));
+        await nextTick();
+
+        expect(document.body.textContent).toContain("Chaz Hoodie");
+        expect(document.querySelectorAll(".minicart-options")).toHaveLength(1);
+    });
+
     it("increments quantity via useCart with the sidebar update URL", async () => {
         __setSection("cart", { summary_count: 2, subtotal: "$104.00", items: [ITEM] });
         const trigger = addTrigger();

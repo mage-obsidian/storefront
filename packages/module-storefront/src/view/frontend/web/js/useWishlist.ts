@@ -12,6 +12,7 @@ import { requireCookies } from 'mage-obsidian/runtime/cookies.ts';
 import { computed } from 'vue';
 import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
 import events from 'MageObsidian_ModernFrontend::js/events';
+import { map, shape, text } from 'MageObsidian_ModernFrontend::js/payload';
 import { getFormKey } from 'MageObsidian_Storefront::js/useCart';
 import {
     MutationPhase,
@@ -40,11 +41,13 @@ declare module 'mage-obsidian/runtime/eventManager.ts' {
 const WISHLIST_SECTION = 'wishlist';
 const CUSTOMER_SECTION = 'customer';
 
+const wishlistSection = shape({ saved: map(text('')) });
+
 export function useWishlist() {
     const customerData = useCustomerData();
 
-    const saved = computed<Record<string, string>>(
-        () => (customerData.section(WISHLIST_SECTION)?.saved as Record<string, string>) ?? {},
+    const saved = computed(
+        () => wishlistSection(customerData.section(WISHLIST_SECTION))?.saved ?? {},
     );
     const count = computed(() => Object.keys(saved.value).length);
     const isLoggedIn = computed(() => Boolean(customerData.section(CUSTOMER_SECTION)?.firstname));

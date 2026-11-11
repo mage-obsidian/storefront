@@ -3,22 +3,20 @@
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { bool, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
 
-export interface GateCartSection {
-    isGuestCheckoutAllowed?: boolean;
-}
+const gateCart = shape({ isGuestCheckoutAllowed: bool(true) });
 
-export interface GateCustomerSection {
-    firstname?: string;
-}
+const gateCustomer = shape({ firstname: text("") });
+
+export type GateCartSection = NonNullable<Decoded<typeof gateCart>>;
+
+export type GateCustomerSection = NonNullable<Decoded<typeof gateCustomer>>;
 
 const REFERER_ALPHABET: Record<string, string> = { "+": "-", "/": "_", "=": "~" };
 
-export function requiresSignIn(
-    cart: GateCartSection | null | undefined,
-    customer: GateCustomerSection | null | undefined,
-): boolean {
-    return cart?.isGuestCheckoutAllowed === false && !customer?.firstname;
+export function requiresSignIn(cart: unknown, customer: unknown): boolean {
+    return gateCart(cart)?.isGuestCheckoutAllowed === false && !gateCustomer(customer)?.firstname;
 }
 
 export function encodeReferer(url: string): string {
@@ -34,7 +32,7 @@ export function checkoutDestination(checkoutUrl: string, loginUrl: string | unde
         return checkoutUrl;
     }
     const customerData = useCustomerData();
-    const cart = customerData.section("cart") as GateCartSection | null;
-    const customer = customerData.section("customer") as GateCustomerSection | null;
-    return requiresSignIn(cart, customer) ? signInUrl(loginUrl, checkoutUrl) : checkoutUrl;
+    return requiresSignIn(customerData.section("cart"), customerData.section("customer"))
+        ? signInUrl(loginUrl, checkoutUrl)
+        : checkoutUrl;
 }

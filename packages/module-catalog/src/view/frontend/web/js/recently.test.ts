@@ -121,6 +121,13 @@ describe("server entries", () => {
         expect(entries).toEqual([{ id: "3", at: 1_800_000_000_000 }]);
     });
 
+    it("reads the empty list PHP sends and skips an entry that is not an object", () => {
+        expect(serverEntries([])).toEqual([]);
+        expect(serverEntries({ "5": null, "6": { added_at: "1800000000", product_id: "6" } })).toEqual([
+            { id: "6", at: 1_800_000_000_000 },
+        ]);
+    });
+
     it("ignores a section that carries nothing usable", () => {
         expect(serverEntries(undefined)).toEqual([]);
         expect(serverEntries({ "3": {} as never })).toEqual([]);

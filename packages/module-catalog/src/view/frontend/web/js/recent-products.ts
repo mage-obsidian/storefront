@@ -79,7 +79,7 @@ function start(): void {
     }
     const customerData = useCustomerData();
     const remote = (kind: RecentKind): Entry[] =>
-        serverEntries(customerData.section(SECTIONS[kind])?.items as Record<string, never> | undefined);
+        serverEntries(customerData.section(SECTIONS[kind])?.items);
     void fillWidgets({ remote });
     watch(
         () => [customerData.section(SECTIONS.viewed), customerData.section(SECTIONS.compared)],

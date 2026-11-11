@@ -16,12 +16,14 @@
  * and stays hidden until the sections say otherwise.
  */
 import events from "MageObsidian_ModernFrontend::js/events";
+import { shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
 import { LifecycleEvent } from "mage-obsidian/runtime/lifecycleEvents.ts";
 
-export interface AssistedSession {
-    adminUserId?: number | string;
-    websiteName?: string;
-}
+const assistedSession = shape({ adminUserId: text(undefined), websiteName: text(undefined) });
+
+const customerSection = shape({ fullname: text(undefined) });
+
+export type AssistedSession = NonNullable<Decoded<typeof assistedSession>>;
 
 const BANNER = "[data-assisted-session]";
 const SECTION = "loggedAsCustomer";
@@ -32,8 +34,8 @@ export function noticeFor(session: AssistedSession, fullname: string, template: 
     return template.replace("%1", fullname).replace("%2", session.websiteName ?? "");
 }
 
-const isAssisted = (session: AssistedSession | undefined): boolean =>
-    Boolean(session && session.adminUserId !== undefined && session.adminUserId !== null && session.adminUserId !== "");
+const isAssisted = (session: AssistedSession | null): session is AssistedSession =>
+    session !== null && session.adminUserId !== undefined && session.adminUserId !== "";
 
 /**
  * @returns whether the banner was shown, so a caller can tell "nobody is
@@ -41,19 +43,20 @@ const isAssisted = (session: AssistedSession | undefined): boolean =>
  */
 export function renderNotice(
     banner: HTMLElement,
-    session: AssistedSession | undefined,
-    customer: { fullname?: string } | undefined,
+    rawSession: unknown,
+    rawCustomer: unknown,
 ): boolean {
+    const session = assistedSession(rawSession);
     if (!isAssisted(session)) {
         banner.hidden = true;
         return false;
     }
 
-    const text = banner.querySelector("[data-assisted-session-text]");
-    if (text) {
-        text.textContent = noticeFor(
-            session as AssistedSession,
-            customer?.fullname ?? "",
+    const notice = banner.querySelector("[data-assisted-session-text]");
+    if (notice) {
+        notice.textContent = noticeFor(
+            session,
+            customerSection(rawCustomer)?.fullname ?? "",
             banner.getAttribute("data-assisted-session") || "You are connected as %1 on %2",
         );
     }
@@ -90,11 +93,7 @@ export async function watchAssistedSession(root: ParentNode = document): Promise
     const customerData = useCustomerData();
 
     const paint = (): void => {
-        renderNotice(
-            banner,
-            customerData.section(SECTION) as AssistedSession | undefined,
-            customerData.section(CUSTOMER_SECTION) as { fullname?: string } | undefined,
-        );
+        renderNotice(banner, customerData.section(SECTION), customerData.section(CUSTOMER_SECTION));
         syncPinnedOffset(banner);
     };
 

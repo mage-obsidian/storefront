@@ -51,6 +51,14 @@ describe("AccountMenu.vue", () => {
         expect(wrapper.find("a[href='/customer/account/create']").exists()).toBe(false);
     });
 
+    it("greets a customer by the first name the customer section carries", async () => {
+        __setSection("customer", { fullname: "Ada Lovelace", firstname: "Ada", websiteId: "1" });
+        const wrapper = mount(AccountMenu, { props: URLS });
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.get("button").text()).toContain("Ada");
+    });
+
     it("offers no registration link when the page names no address for it", async () => {
         __setSection("customer", {});
         const wrapper = mount(AccountMenu, { props: { ...URLS, signInLabel: "Sign In" } });

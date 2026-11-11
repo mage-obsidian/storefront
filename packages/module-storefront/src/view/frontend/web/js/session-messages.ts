@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import events from 'MageObsidian_ModernFrontend::js/events';
+import { list, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
 import { readCookie } from 'mage-obsidian/runtime/sectionStoreCore.ts';
 import { deleteCookie } from 'mage-obsidian/runtime/cookies.ts';
 import { LifecycleEvent } from 'mage-obsidian/runtime/lifecycleEvents.ts';
@@ -22,10 +23,13 @@ const TONES: Record<string, NotificationTone> = {
     notice: NotificationTone.Notice,
 };
 
-export interface SessionMessage {
-    type?: string;
-    text?: string;
-}
+const sessionMessage = shape({ type: text(undefined), text: text(undefined) });
+
+const sessionMessages = list(sessionMessage);
+
+const messagesSection = shape({ messages: sessionMessages });
+
+export type SessionMessage = NonNullable<Decoded<typeof sessionMessage>>;
 
 export interface DrainedMessage {
     tone: NotificationTone;
@@ -108,17 +112,17 @@ export function readCookieMessages(): SessionMessage[] {
     }
     expireCookie();
 
-    let parsed: unknown;
+    let parsed: SessionMessage[];
     try {
-        parsed = JSON.parse(raw);
+        parsed = sessionMessages(JSON.parse(raw));
     } catch {
         return [];
     }
-    if (!Array.isArray(parsed) || parsed.length === 0) {
+    if (parsed.length === 0) {
         return [];
     }
 
-    const messages = parsed.slice(-BATCH_LIMIT) as SessionMessage[];
+    const messages = parsed.slice(-BATCH_LIMIT);
     const mark = fingerprint(messages);
     const leftover = wasAlreadyShown(mark);
     if (readCookie(document.cookie, MESSAGES_COOKIE)) {
@@ -132,12 +136,12 @@ export function readCookieMessages(): SessionMessage[] {
 export async function drainSectionMessages(): Promise<SessionMessage[]> {
     const { useCustomerData } = await import('MageObsidian_ModernFrontend::js/customer-data');
     const customerData = useCustomerData();
-    const items = customerData.section(MESSAGES_SECTION)?.messages;
-    if (!Array.isArray(items) || items.length === 0) {
+    const items = messagesSection(customerData.section(MESSAGES_SECTION))?.messages ?? [];
+    if (items.length === 0) {
         return [];
     }
     customerData.patch(MESSAGES_SECTION, { messages: [] });
-    return items.slice(-BATCH_LIMIT) as SessionMessage[];
+    return items.slice(-BATCH_LIMIT);
 }
 
 export function prepare(messages: SessionMessage[]): DrainedMessage[] {

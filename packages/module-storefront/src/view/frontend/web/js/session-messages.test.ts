@@ -7,6 +7,7 @@ import {
     MESSAGES_COOKIE,
     announce,
     consumeLastBatch,
+    drainSectionMessages,
     firstErrorText,
     normalize,
     observeSectionMessages,
@@ -83,6 +84,12 @@ describe("cookie channel", () => {
         expect(readCookie(document.cookie, MESSAGES_COOKIE)).toBe("");
     });
 
+    it("keeps only the messages that are objects", () => {
+        setCookie([{ type: "success", text: "Saved." }, "junk", null]);
+
+        expect(readCookieMessages()).toEqual([{ type: "success", text: "Saved." }]);
+    });
+
     it("returns nothing when the payload is valid JSON but not an array", () => {
         setCookie({ type: "success", text: "Saved." });
 
@@ -131,6 +138,12 @@ describe("section channel", () => {
 
         expect(shown.map((s) => s.message)).toEqual(["Added."]);
         expect(useCustomerData().section("messages")).toEqual({ messages: [] });
+    });
+
+    it("drains only the messages that are objects", async () => {
+        __setSection("messages", { messages: [null, "junk", { type: "error", text: "Out of stock." }] });
+
+        expect(await drainSectionMessages()).toEqual([{ type: "error", text: "Out of stock." }]);
     });
 
     it("stays quiet when the reload did not carry the messages section", async () => {

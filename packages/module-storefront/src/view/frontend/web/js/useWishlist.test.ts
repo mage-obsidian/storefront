@@ -35,6 +35,14 @@ describe("useWishlist", () => {
         expect(wishlist.has(99)).toBe(false);
     });
 
+    it("treats saved products that are not a map as an empty wish list", () => {
+        __setSection("wishlist", { saved: "unexpected" });
+        const wishlist = useWishlist();
+
+        expect(wishlist.count.value).toBe(0);
+        expect(wishlist.has(0)).toBe(false);
+    });
+
     it("reports the logged-in state from the customer section", () => {
         const wishlist = useWishlist();
         expect(wishlist.isLoggedIn.value).toBe(false);

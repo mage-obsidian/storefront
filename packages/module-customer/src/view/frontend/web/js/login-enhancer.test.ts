@@ -193,7 +193,7 @@ describe("login-enhancer", () => {
                     : { ok: true, text: async () => CHALLENGE_PAGE },
             );
 
-        const prepare = async (required: boolean | null, withChallenge = false) => {
+        const prepare = async (required: unknown, withChallenge = false) => {
             const customerData = await import("MageObsidian_ModernFrontend::js/customer-data");
             customerData.__reset();
             if (required !== null) {
@@ -217,6 +217,14 @@ describe("login-enhancer", () => {
             const field = form.querySelector('[data-captcha="user_login"]');
             expect(field).not.toBeNull();
             expect(field!.nextElementSibling?.tagName).toBe("BUTTON");
+        });
+
+        it("shows the field when the challenge state arrives as text", async () => {
+            const { form } = await prepare("1");
+
+            await signIn(form);
+
+            expect(form.querySelector('[data-captcha="user_login"]')).not.toBeNull();
         });
 
         it("leaves the form alone while the platform does not ask for a challenge", async () => {

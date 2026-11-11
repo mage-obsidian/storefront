@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import { computed, ref, useId } from "vue";
 import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { bool, list, shape, text } from "MageObsidian_ModernFrontend::js/payload";
 import { getFormKey } from "MageObsidian_Storefront::js/form-key-provider";
 
 interface Labels {
@@ -18,12 +19,9 @@ interface Labels {
     choose: string;
 }
 
-interface OrderedLine {
-    id: number | string;
-    name: string;
-    url?: string | null;
-    is_saleable?: boolean;
-}
+const lastOrderedItems = shape({
+    items: list(shape({ id: text(""), name: text(""), url: text(null), is_saleable: bool(false) })),
+});
 
 const props = defineProps<{ labels: Labels; action: string; viewAllUrl: string }>();
 
@@ -32,10 +30,9 @@ const headingId = useId();
 const fieldId = useId();
 const missing = ref(false);
 
-const lines = computed<OrderedLine[]>(() => {
-    const items = customerData.section("last-ordered-items")?.items;
-    return Array.isArray(items) ? (items as OrderedLine[]) : [];
-});
+const lines = computed(
+    () => lastOrderedItems(customerData.section("last-ordered-items"))?.items ?? [],
+);
 const canAdd = computed(() => lines.value.some((line) => line.is_saleable));
 
 function check(event: Event): void {

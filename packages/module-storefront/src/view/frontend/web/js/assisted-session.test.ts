@@ -70,6 +70,20 @@ describe("renderNotice", () => {
     it("does not take an empty administrator for a real one", () => {
         expect(renderNotice(banner(), { adminUserId: "", websiteName: "Main" }, { fullname: "Ada" })).toBe(false);
     });
+
+    it("reads the sections as the platform sends them", () => {
+        const element = banner();
+
+        expect(
+            renderNotice(element, { adminUserId: "3", websiteName: "Main Website" }, { fullname: "Ada Lovelace", firstname: "Ada" }),
+        ).toBe(true);
+        expect(text()).toBe("You are connected as Ada Lovelace on Main Website");
+        expect(renderNotice(banner(), { adminUserId: null, websiteName: "Main Website" }, { fullname: "Ada" })).toBe(false);
+    });
+
+    it("stays hidden when a section is not an object", () => {
+        expect(renderNotice(banner(), "3", "Ada")).toBe(false);
+    });
 });
 
 describe("syncPinnedOffset", () => {

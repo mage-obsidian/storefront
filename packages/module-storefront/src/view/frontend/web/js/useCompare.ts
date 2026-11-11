@@ -12,6 +12,7 @@ import { requireCookies } from 'mage-obsidian/runtime/cookies.ts';
 import { computed } from 'vue';
 import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
 import events from 'MageObsidian_ModernFrontend::js/events';
+import { list, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
 import { getFormKey } from 'MageObsidian_Storefront::js/useCart';
 import {
     MutationPhase,
@@ -20,12 +21,16 @@ import {
     type MutationEventName,
 } from 'mage-obsidian/runtime/mutationEvent.ts';
 
-export interface CompareItem {
-    id: number | string;
-    name?: string;
-    product_url?: string;
-    remove_url?: string;
-}
+const compareItem = shape({
+    id: text(''),
+    name: text(undefined),
+    product_url: text(undefined),
+    remove_url: text(undefined),
+});
+
+const compareSection = shape({ items: list(compareItem), listUrl: text('') });
+
+export type CompareItem = NonNullable<Decoded<typeof compareItem>>;
 
 export const COMPARE_DOMAIN = 'compare';
 
@@ -49,11 +54,10 @@ const COMPARE_SECTION = 'compare-products';
 export function useCompare() {
     const customerData = useCustomerData();
 
-    const items = computed<CompareItem[]>(
-        () => (customerData.section(COMPARE_SECTION)?.items as CompareItem[]) ?? [],
-    );
+    const section = computed(() => compareSection(customerData.section(COMPARE_SECTION)));
+    const items = computed<CompareItem[]>(() => section.value?.items ?? []);
     const count = computed(() => items.value.length);
-    const listUrl = computed(() => String(customerData.section(COMPARE_SECTION)?.listUrl ?? ''));
+    const listUrl = computed(() => section.value?.listUrl ?? '');
 
     function has(productId: number | string): boolean {
         return items.value.some((item) => String(item.id) === String(productId));

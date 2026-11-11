@@ -10,6 +10,7 @@ import Drawer from "MageObsidian_Storefront::elements/Drawer";
 import Icon from "MageObsidian_ModernFrontend::elements/Icon";
 import events from "MageObsidian_ModernFrontend::js/events";
 import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { list, num, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
 import { CART_DOMAIN, CartOperation, useCart, type CartEvent } from "MageObsidian_Storefront::js/useCart";
 import { MutationPhase, mutationEvent } from "mage-obsidian/runtime/mutationEvent.ts";
 import { useValueFlash } from "MageObsidian_Storefront::js/useValueFlash";
@@ -23,30 +24,26 @@ import { checkoutDestination } from "MageObsidian_Checkout::js/guest-checkout-ga
 // and quantity/removal delegate to useCart's native sidebar endpoints. The trigger
 // is the header's [data-minicart-trigger] link: with no JS it navigates to the
 // cart page; here we intercept it to open the drawer instead.
-interface CartItemOption {
-    label: string;
-    // Magento's cart section emits a plain string for configurable/custom options
-    // but an array (one entry per selection) for bundle/downloadable, and bundle
-    // values carry trusted price markup.
-    value: string | string[];
-}
+// Magento's cart section emits a plain string for configurable/custom options
+// but an array (one entry per selection) for bundle/downloadable, and bundle
+// values carry trusted price markup.
+const optionValue = (value: unknown): string | string[] =>
+    Array.isArray(value) ? list(text(""))(value) : text("")(value);
 
-interface CartItem {
-    item_id: number | string;
-    qty: number | string;
-    product_name?: string;
-    product_url?: string;
-    product_price?: string;
-    product_image?: { src?: string; alt?: string };
-    configure_url?: string;
-    options?: CartItemOption[];
-}
+const cartItem = shape({
+    item_id: text(""),
+    qty: num(0),
+    product_name: text(undefined),
+    product_url: text(undefined),
+    product_price: text(undefined),
+    product_image: shape({ src: text(undefined), alt: text(undefined) }),
+    configure_url: text(undefined),
+    options: list(shape({ label: text(""), value: optionValue })),
+});
 
-interface CartSection {
-    items?: CartItem[];
-    summary_count?: number | string;
-    subtotal?: string;
-}
+const cartSection = shape({ items: list(cartItem), summary_count: num(0), subtotal: text("") });
+
+type CartItem = NonNullable<Decoded<typeof cartItem>>;
 
 const CART_SECTION = "cart";
 const CART_PAGE_ROOT = "[data-cart-root]";
@@ -74,15 +71,15 @@ const customerData = useCustomerData();
 const cart = useCart();
 const ux = readUxRuntimeConfig();
 
-const section = computed<CartSection>(() => (customerData.section(CART_SECTION) ?? {}) as CartSection);
-const allItems = computed(() => section.value.items ?? []);
+const section = computed(() => cartSection(customerData.section(CART_SECTION)));
+const allItems = computed(() => section.value?.items ?? []);
 const items = computed(() => (props.maxItems > 0 ? allItems.value.slice(0, props.maxItems) : allItems.value));
 const hiddenLines = computed(() => allItems.value.length - items.value.length);
 const shownOfTotal = computed(() =>
     (props.labels.showing ?? "%1 of %2").replace("%1", String(items.value.length)).replace("%2", String(allItems.value.length)),
 );
-const count = computed(() => Number(section.value.summary_count ?? 0));
-const subtotal = computed(() => section.value.subtotal ?? "");
+const count = computed(() => section.value?.summary_count ?? 0);
+const subtotal = computed(() => section.value?.subtotal ?? "");
 const isEmpty = computed(() => allItems.value.length === 0);
 const checkoutHref = computed(() => checkoutDestination(props.checkoutUrl, props.signInUrl));
 

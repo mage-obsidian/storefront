@@ -30,6 +30,11 @@ describe("requiresSignIn", () => {
         expect(requiresSignIn(null, null)).toBe(false);
         expect(requiresSignIn({}, null)).toBe(false);
     });
+
+    it("reads a refusal that arrives as text", () => {
+        expect(requiresSignIn({ isGuestCheckoutAllowed: "0" }, { firstname: "" })).toBe(true);
+        expect(requiresSignIn({ isGuestCheckoutAllowed: "1" }, { firstname: "" })).toBe(false);
+    });
 });
 
 describe("encodeReferer", () => {

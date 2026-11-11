@@ -5,7 +5,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createInstantPurchase, type InstantPurchaseSection } from "./useInstantPurchase";
 
-function fakeStore(section: InstantPurchaseSection | null) {
+function fakeStore(section: unknown) {
     return {
         section: vi.fn(() => section),
         reload: vi.fn(async () => {}),
@@ -77,6 +77,15 @@ describe("createInstantPurchase", () => {
 
         expect(result.ok).toBe(false);
         expect(store.reload).not.toHaveBeenCalled();
+    });
+
+    it("stays usable when the section is missing parts or is not an object", () => {
+        const partial = createInstantPurchase("/buy", document, fakeStore({ available: true, paymentToken: "oops" }));
+
+        expect(partial.available.value).toBe(true);
+        expect(partial.data.value.paymentToken).toBeNull();
+        expect(partial.data.value.shippingAddress).toBeNull();
+        expect(createInstantPurchase("/buy", document, fakeStore("oops")).available.value).toBe(false);
     });
 
     it("still sends the instant-purchase params when no pdp form is present", async () => {
