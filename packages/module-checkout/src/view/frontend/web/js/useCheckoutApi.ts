@@ -2,6 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
+import { i18n, interpolate } from 'mage-obsidian/runtime/i18nCore.ts';
 /**
  * `createCheckoutApi` — a thin wrapper over Magento's native checkout REST
  * endpoints, the same ones the Knockout one-page uses. It resolves the cart path
@@ -20,6 +21,11 @@ export interface CheckoutApiConfig {
     isLoggedIn?: boolean;
     /** guest cart id (ignored when logged in) */
     maskedCartId?: string;
+    labels?: CheckoutApiLabels;
+}
+
+export interface CheckoutApiLabels {
+    requestFailed?: string;
 }
 
 interface MagentoError {
@@ -41,8 +47,12 @@ const JSON_HEADERS = {
 };
 
 export function createCheckoutApi(config: CheckoutApiConfig) {
-    const { restBaseUrl = '', isLoggedIn = false, maskedCartId = '' } = config || {};
+    const { restBaseUrl = '', isLoggedIn = false, maskedCartId = '', labels = {} } = config || {};
     const cartPath = isLoggedIn ? 'carts/mine' : `guest-carts/${maskedCartId}`;
+    const requestFailed = (status: number): string =>
+        labels.requestFailed === undefined
+            ? i18n.$t('Checkout request failed (%1)', status)
+            : interpolate(labels.requestFailed, [status]);
 
     /** Issue a same-origin JSON request against a cart-scoped endpoint. */
     async function request(
@@ -60,7 +70,7 @@ export function createCheckoutApi(config: CheckoutApiConfig) {
 
         const payload = await response.json().catch(() => null);
         if (!response.ok) {
-            throw new Error(formatError(payload) || `Checkout request failed (${response.status})`);
+            throw new Error(formatError(payload) || requestFailed(response.status));
         }
         return payload;
     }
@@ -75,7 +85,7 @@ export function createCheckoutApi(config: CheckoutApiConfig) {
         });
         const payload = await response.json().catch(() => null);
         if (!response.ok) {
-            throw new Error(formatError(payload as MagentoError | null) || `Checkout request failed (${response.status})`);
+            throw new Error(formatError(payload as MagentoError | null) || requestFailed(response.status));
         }
         return payload;
     }

@@ -5,19 +5,20 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import CancelOrder from "./CancelOrder.vue";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { STUB_FORM_KEY } from "../../../../../Test/Js/stubs/form-key-provider";
 
 const REASONS = { reason1: "No longer needed", reason2: "Placed by mistake" };
 const CANCEL_URL = "https://shop.test/mageobsidian-sales/order/cancel/";
 
-function mountCancel(urls: Record<string, string> = { cancelUrl: CANCEL_URL }) {
+function mountCancel(urls: Record<string, string> = { cancelUrl: CANCEL_URL }, labels: Record<string, string> = {}) {
     return mount(CancelOrder, {
         props: {
             orderId: 42,
             realOrderId: "000000042",
             reasons: REASONS,
             ...urls,
-            labels: { cancel: "Cancel Order", confirm: "Confirm", close: "Close" },
+            labels: { cancel: "Cancel Order", confirm: "Confirm", close: "Close", ...labels },
         },
         attachTo: document.body,
     });
@@ -117,5 +118,24 @@ describe("CancelOrder", () => {
 
         expect(wrapper.find(".form-banner").text()).toBe("Unable to cancel the order.");
         expect(reload).not.toHaveBeenCalled();
+    });
+
+    it("translates the generic failure message", async () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string) => `[es] ${phrase}`);
+        vi.stubGlobal("fetch", answer({ success: false }, false));
+
+        const wrapper = mountCancel();
+        await confirm(wrapper);
+
+        expect(wrapper.find(".form-banner").text()).toBe("[es] Unable to cancel the order.");
+    });
+
+    it("shows the failure label the theme passes", async () => {
+        vi.stubGlobal("fetch", answer({ success: false }, false));
+
+        const wrapper = mountCancel({ cancelUrl: CANCEL_URL }, { failure: "No se pudo cancelar el pedido." });
+        await confirm(wrapper);
+
+        expect(wrapper.find(".form-banner").text()).toBe("No se pudo cancelar el pedido.");
     });
 });

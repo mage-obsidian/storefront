@@ -1,0 +1,46 @@
+// This file is part of the MageObsidian - Vault project.
+//
+// SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+// SPDX-License-Identifier: MIT
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mount } from "@vue/test-utils";
+import SavedCards from "./SavedCards.vue";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
+
+function mountCards(config: Record<string, unknown> = {}, tokens: unknown[] = []) {
+    return mount(SavedCards, {
+        props: { code: "vault", title: "Saved cards", selected: true, config, customerData: { tokens } },
+    });
+}
+
+function lastReady(wrapper: ReturnType<typeof mountCards>): unknown[] {
+    const events = wrapper.emitted("ready") ?? [];
+    return events[events.length - 1] ?? [];
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("SavedCards", () => {
+    it("asks for a saved card through the translation layer when there is none to choose", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string) => `[es] ${phrase}`);
+
+        expect(lastReady(mountCards())).toEqual([false, "[es] Choose a saved card."]);
+    });
+
+    it("falls back to the English reason without a dictionary", () => {
+        expect(lastReady(mountCards())).toEqual([false, "Choose a saved card."]);
+    });
+
+    it("uses the label the theme passes", () => {
+        expect(lastReady(mountCards({ chooseCard: "Elige una tarjeta guardada." }))).toEqual([
+            false,
+            "Elige una tarjeta guardada.",
+        ]);
+    });
+
+    it("is ready without a reason once a card is chosen", () => {
+        const card = { publicHash: "h1", methodCode: "braintree", last4: "4242", type: "VI", typeLabel: "Visa", expiration: "12/30" };
+
+        expect(lastReady(mountCards({}, [card]))).toEqual([true, ""]);
+    });
+});

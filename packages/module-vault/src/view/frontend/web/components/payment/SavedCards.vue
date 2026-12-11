@@ -6,6 +6,7 @@
 -->
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 interface SavedCard {
     publicHash: string;
@@ -34,6 +35,7 @@ const cards = computed<SavedCard[]>(() =>
     Array.isArray(props.customerData.tokens) ? (props.customerData.tokens as SavedCard[]) : [],
 );
 const endingIn = computed(() => String(props.config.endingIn ?? "ending"));
+const chooseCard = computed(() => String(props.config.chooseCard ?? i18n.$t("Choose a saved card.")));
 
 const chosen = ref("");
 
@@ -50,7 +52,7 @@ function publish(): void {
         chosen.value = cards.value[0].publicHash;
     }
     emit("data", { public_hash: chosen.value });
-    emit("ready", chosen.value !== "", chosen.value === "" ? "Choose a saved card." : "");
+    emit("ready", chosen.value !== "", chosen.value === "" ? chooseCard.value : "");
 }
 
 watch(() => [props.selected, chosen.value, cards.value.length], publish, { immediate: true });
