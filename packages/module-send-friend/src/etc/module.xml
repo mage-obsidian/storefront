@@ -11,6 +11,7 @@
         <sequence>
             <module name="MageObsidian_Storefront"/>
             <module name="MageObsidian_ModernFrontend"/>
+            <module name="MageObsidian_ModernFrontendTwig"/>
             <module name="MageObsidian_Catalog"/>
             <module name="Magento_SendFriend"/>
         </sequence>

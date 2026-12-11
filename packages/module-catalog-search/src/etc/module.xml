@@ -13,6 +13,7 @@
                  results reuse its add-to-cart enhancer and toast. -->
             <module name="MageObsidian_Storefront"/>
             <module name="MageObsidian_ModernFrontend"/>
+            <module name="MageObsidian_ModernFrontendTwig"/>
             <!-- Reuses the catalog ProductCard ViewModel and the grid/card/toolbar
                  Twig templates for the results listing. -->
             <module name="MageObsidian_Catalog"/>

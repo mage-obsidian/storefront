@@ -13,6 +13,7 @@
                  form-key-provider, and it inherits the legacy-layout neutralization. -->
             <module name="MageObsidian_Storefront"/>
             <module name="MageObsidian_ModernFrontend"/>
+            <module name="MageObsidian_ModernFrontendTwig"/>
             <!-- Load after the core customer module whose frontend this adapts, so
                  our re-declared layout wins the merge. -->
             <module name="Magento_Customer"/>

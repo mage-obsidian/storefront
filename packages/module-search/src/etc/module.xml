@@ -10,6 +10,8 @@
     <module name="MageObsidian_Search">
         <sequence>
             <module name="MageObsidian_ModernFrontend"/>
+            <module name="MageObsidian_Storefront"/>
+            <module name="MageObsidian_ModernFrontendTwig"/>
             <!-- The listing structure this serves fragments of is declared by the
                  catalog module (and, when installed, its search sibling). -->
             <module name="MageObsidian_Catalog"/>
