@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "41c03506e0844c62b08f5c26dda8673d",
+    "content-hash": "3c432db5c350623c1294922a0ce3d869",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -4828,6 +4828,39 @@
                 ],
                 "psr-4": {
                     "Magento\\Newsletter\\": ""
+                }
+            },
+            "license": [
+                "OSL-3.0",
+                "AFL-3.0"
+            ],
+            "description": "N/A"
+        },
+        {
+            "name": "mage-os/module-order-cancellation",
+            "version": "4.1.0",
+            "dist": {
+                "type": "zip",
+                "url": "https://repo.mage-os.org/packages/mage-os/module-order-cancellation-4.1.0.zip",
+                "shasum": "e4f2555b409acceefa1b148a8343d1b683610d78"
+            },
+            "require": {
+                "mage-os/framework": "4.1.0",
+                "mage-os/module-config": "4.1.0",
+                "mage-os/module-sales": "4.1.0",
+                "mage-os/module-store": "4.1.0",
+                "php": "~8.3.0||~8.4.0||~8.5.0"
+            },
+            "replace": {
+                "magento/module-order-cancellation": "100.4.2"
+            },
+            "type": "magento2-module",
+            "autoload": {
+                "files": [
+                    "registration.php"
+                ],
+                "psr-4": {
+                    "Magento\\OrderCancellation\\": ""
                 }
             },
             "license": [
