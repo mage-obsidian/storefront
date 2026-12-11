@@ -13,6 +13,7 @@ interface Labels {
     confirm?: string;
     cancel?: string;
     paying?: string;
+    placing?: string;
     shipping?: string;
     method?: string;
 }
@@ -82,7 +83,7 @@ async function confirm(): Promise<void> {
                     class="btn btn--solid btn--sm flex-1"
                     @click="confirm"
                 >
-                    {{ placing ? t("paying", "Placing order…") : t("confirm", "Place order now") }}
+                    {{ placing ? t("placing", "Placing order…") : t("confirm", "Place order now") }}
                 </button>
                 <button
                     type="button"
