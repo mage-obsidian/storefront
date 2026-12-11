@@ -37,7 +37,7 @@ class ProfileTest extends TestCase
         unset($_GET[Profile::REQUEST_PARAMETER]);
     }
 
-    private function profile(string $cookie, bool $enabled = true): Profile
+    private function profile(mixed $cookie, bool $enabled = true, array $features = self::FEATURES): Profile
     {
         $deployment = $this->createMock(DeploymentConfig::class);
         $deployment->method('get')->willReturn($enabled);
@@ -50,7 +50,7 @@ class ProfileTest extends TestCase
 
         return new Profile(
             new Config($deployment),
-            new FeaturePool($moduleList, self::FEATURES),
+            new FeaturePool($moduleList, $features),
             new ProfileCodec(),
             $cookies
         );
@@ -125,5 +125,18 @@ class ProfileTest extends TestCase
         $profile = $this->profile('payment_free/active=1~listing_fragments=0');
 
         $this->assertSame(['mage_obsidian/listing/fragments_enabled' => '0'], $profile->overrides());
+    }
+
+    public function testASharedLinkCannotMakeTheCheckoutCacheable(): void
+    {
+        $_GET[Profile::REQUEST_PARAMETER] = 'cacheable_checkout=1';
+        $features = self::FEATURES + [
+            'cacheable_checkout' => ['path' => 'mage_obsidian/checkout/cacheable_shell'],
+        ];
+
+        $profile = $this->profile('', features: $features);
+
+        $this->assertSame([], $profile->selections());
+        $this->assertSame([], $profile->overrides());
     }
 }
