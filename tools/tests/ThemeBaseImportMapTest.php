@@ -16,21 +16,45 @@ final class ThemeBaseImportMapTest extends TestCase
 {
     private const TEMPLATE = '/packages/theme-base/Magento_Theme/templates/html/head/head_additional.phtml';
 
-    private function render(array $importMap): string
+    private function render(array $importMap, ?string $stylesheet = null): string
     {
-        $block = new class ($importMap) {
-            public function __construct(private readonly array $importMap)
+        $block = new class ($importMap, $stylesheet) {
+            public function __construct(private readonly array $importMap, private readonly ?string $stylesheet)
             {
             }
 
             public function getConfigProvider(): object
             {
-                return new class {
+                return new class ($this->stylesheet === null) {
+                    public function __construct(private readonly bool $hmr)
+                    {
+                    }
+
                     public function isHmrEnabled(): bool
                     {
-                        return true;
+                        return $this->hmr;
+                    }
+
+                    public function getViteGeneratedPath(): string
+                    {
+                        return 'vite';
                     }
                 };
+            }
+
+            public function getViewFileUrl(string $fileId): string
+            {
+                return (string) $this->stylesheet;
+            }
+
+            public function getCriticalCss(): ?object
+            {
+                return null;
+            }
+
+            public function escapeUrl(string $url): string
+            {
+                return htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE);
             }
 
             public function getImportMap(): array
@@ -88,6 +112,16 @@ final class ThemeBaseImportMapTest extends TestCase
         self::assertSame(
             '{"imports":{"x":"/static/\u003C/script\u003E\u003Cscript\u003Ealert(1)\u003C/script\u003E.js"}}',
             $this->importMapOf($html)
+        );
+    }
+
+    public function testTheStylesheetUrlIsEscapedOnceWhereItIsPrinted(): void
+    {
+        $html = $this->render(['imports' => []], 'https://cdn.test/style.css?a=1&b="2"');
+
+        self::assertStringContainsString(
+            '<link href="https://cdn.test/style.css?a=1&amp;b=&quot;2&quot;" rel="stylesheet"/>',
+            $html
         );
     }
 
