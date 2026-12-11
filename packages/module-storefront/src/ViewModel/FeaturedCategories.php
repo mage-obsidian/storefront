@@ -64,7 +64,7 @@ class FeaturedCategories implements ArgumentInterface
         $collection = $this->categoryCollectionFactory->create();
         $collection->addAttributeToSelect(['name', 'url_key', 'url_path', 'image'])
             ->addAttributeToFilter('parent_id', (int)$store->getRootCategoryId())
-            ->addAttributeToFilter('is_active', 1)
+            ->addIsActiveFilter()
             ->addAttributeToFilter('include_in_menu', 1)
             ->setOrder('position', 'ASC')
             ->setPageSize($this->limit);

@@ -13,9 +13,12 @@ use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\ResourceModel\Category\Collection;
 use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory;
 use Magento\Framework\App\Cache\Type\Block as BlockCache;
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
+use MageObsidian\Storefront\Model\Category\PermissionScope;
 use MageObsidian\Storefront\Model\Category\RequestPathResolver;
 use MageObsidian\Storefront\Model\Navigation\MenuTree;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,6 +38,7 @@ class MenuTreeTest extends TestCase
     private RequestPathResolver&MockObject $requestPathResolver;
     private BlockCache&MockObject $cache;
     private Json $serializer;
+    private PermissionScope&MockObject $permissionScope;
 
     protected function setUp(): void
     {
@@ -46,6 +50,7 @@ class MenuTreeTest extends TestCase
         $this->requestPathResolver = $this->createMock(RequestPathResolver::class);
         $this->cache = $this->createMock(BlockCache::class);
         $this->serializer = new Json();
+        $this->permissionScope = $this->createMock(PermissionScope::class);
 
         $this->store();
     }
@@ -73,6 +78,7 @@ class MenuTreeTest extends TestCase
             $collection = $this->createMock(Collection::class);
             $collection->method('addAttributeToSelect')->willReturnSelf();
             $collection->method('addAttributeToFilter')->willReturnSelf();
+            $collection->method('addIsActiveFilter')->willReturnSelf();
             $collection->method('setOrder')->willReturnSelf();
             $collection->method('getIterator')->willReturn(new \ArrayIterator($categories));
             $collections[] = $collection;
@@ -99,7 +105,8 @@ class MenuTreeTest extends TestCase
             $this->requestPathResolver,
             $this->cache,
             $this->serializer,
-            $cacheLifetime
+            $cacheLifetime,
+            $this->permissionScope
         );
     }
 
@@ -300,5 +307,81 @@ class MenuTreeTest extends TestCase
             ->with($this->anything(), $this->anything(), ['cat_c'], 3600);
 
         $this->assertSame([], $this->subject()->get(1));
+    }
+
+    public function testFiltersActiveCategoriesThroughThePermissionAwareFilter(): void
+    {
+        $collection = $this->createMock(Collection::class);
+        $collection->method('addAttributeToSelect')->willReturnSelf();
+        $collection->method('addAttributeToFilter')->willReturnCallback(
+            function (string $attribute) use ($collection): Collection {
+                $this->assertNotSame('is_active', $attribute);
+
+                return $collection;
+            }
+        );
+        $collection->expects($this->once())->method('addIsActiveFilter')->willReturnSelf();
+        $collection->method('setOrder')->willReturnSelf();
+        $collection->method('getIterator')->willReturn(new \ArrayIterator([]));
+        $this->collectionFactory->method('create')->willReturn($collection);
+
+        $this->subject()->get(1);
+    }
+
+    public function testKeepsTheKeyOfAStoreWithoutCatalogPermissions(): void
+    {
+        $this->permissionScope->method('customerGroupKey')->willReturn(null);
+        $this->collectionsReturning([[]]);
+
+        $this->cache->expects($this->once())
+            ->method('load')
+            ->with('mageobsidian_nav_' . sha1('default|https://shop.test/|1'));
+
+        $this->subject()->get(1);
+    }
+
+    public function testKeysTheTreeByCustomerGroupUnderCatalogPermissions(): void
+    {
+        $keys = [];
+        $this->cache->method('load')->willReturnCallback(static function (string $key) use (&$keys): bool {
+            $keys[] = $key;
+
+            return false;
+        });
+        $this->permissionScope->method('customerGroupKey')->willReturnOnConsecutiveCalls('0', '1', '0');
+        $this->collectionsReturning(array_fill(0, 3, []));
+
+        $this->subject()->get(1);
+        $this->subject()->get(1);
+        $this->subject()->get(1);
+
+        $this->assertCount(3, $keys);
+        $this->assertNotSame($keys[0], $keys[1]);
+        $this->assertSame($keys[0], $keys[2]);
+        $this->assertNotContains('mageobsidian_nav_' . sha1('default|https://shop.test/|1'), $keys);
+    }
+
+    public function testResolvesThePermissionScopeItselfWhenAnOlderCallerOmitsIt(): void
+    {
+        $this->permissionScope->method('customerGroupKey')->willReturn('2');
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        $objectManager->expects($this->once())
+            ->method('get')
+            ->with(PermissionScope::class)
+            ->willReturn($this->permissionScope);
+        ObjectManager::setInstance($objectManager);
+        $this->collectionsReturning([[]]);
+
+        $this->cache->expects($this->once())
+            ->method('load')
+            ->with('mageobsidian_nav_' . sha1('default|https://shop.test/|1|customer_group=2'));
+
+        (new MenuTree(
+            $this->collectionFactory,
+            $this->storeManager,
+            $this->requestPathResolver,
+            $this->cache,
+            $this->serializer
+        ))->get(1);
     }
 }

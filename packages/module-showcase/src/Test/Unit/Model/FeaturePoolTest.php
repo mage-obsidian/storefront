@@ -12,6 +12,7 @@ namespace MageObsidian\Showcase\Test\Unit\Model;
 use Magento\Framework\Module\ModuleListInterface;
 use MageObsidian\Showcase\Model\FeaturePool;
 use MageObsidian\Showcase\Model\FeatureType;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class FeaturePoolTest extends TestCase
@@ -101,5 +102,41 @@ class FeaturePoolTest extends TestCase
     public function testUnknownKeyIsNull(): void
     {
         $this->assertNull($this->pool([])->get('nope'));
+    }
+
+    #[DataProvider('cacheAndPrivacyPaths')]
+    public function testRefusesAFeatureOnACacheOrPrivacyPath(string $path): void
+    {
+        $pool = $this->pool(['sensitive' => ['path' => $path]]);
+
+        $this->assertSame([], $pool->available());
+        $this->assertNull($pool->get('sensitive'));
+    }
+
+    public static function cacheAndPrivacyPaths(): array
+    {
+        return [
+            'cacheable checkout shell' => ['mage_obsidian/checkout/cacheable_shell'],
+            'full page cache ttl' => ['system/full_page_cache/ttl'],
+            'full page cache application' => ['system/full_page_cache/caching_application'],
+            'cookie lifetime' => ['web/cookie/cookie_lifetime'],
+            'session validation' => ['web/session/use_remote_addr'],
+        ];
+    }
+
+    public function testTheRegistryDeclaresNoCacheOrPrivacyPath(): void
+    {
+        $di = simplexml_load_file(__DIR__ . '/../../../etc/di.xml');
+        $paths = array_map(
+            static fn (\SimpleXMLElement $item): string => (string)$item,
+            $di->xpath('//argument[@name="features"]/item/item[@name="path"]')
+        );
+
+        $this->assertNotEmpty($paths);
+        foreach ($paths as $path) {
+            foreach (FeaturePool::PROTECTED_PATH_PREFIXES as $prefix) {
+                $this->assertStringStartsNotWith($prefix, $path);
+            }
+        }
     }
 }

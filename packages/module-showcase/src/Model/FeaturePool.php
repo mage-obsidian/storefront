@@ -22,6 +22,13 @@ use Magento\Framework\Module\ModuleListInterface;
  */
 class FeaturePool
 {
+    public const array PROTECTED_PATH_PREFIXES = [
+        'mage_obsidian/checkout/cacheable_shell',
+        'system/full_page_cache/',
+        'web/cookie/',
+        'web/session/',
+    ];
+
     /** @var array<string, Feature>|null */
     private ?array $resolved = null;
 
@@ -49,7 +56,10 @@ class FeaturePool
         $available = [];
         foreach ($this->features as $key => $definition) {
             $module = isset($definition['module']) ? (string)$definition['module'] : null;
-            if (empty($definition['path']) || ($module !== null && $this->moduleList->getOne($module) === null)) {
+            if (empty($definition['path']) || $this->isProtected((string)$definition['path'])) {
+                continue;
+            }
+            if ($module !== null && $this->moduleList->getOne($module) === null) {
                 continue;
             }
             $available[$key] = new Feature(
@@ -69,5 +79,16 @@ class FeaturePool
     public function get(string $key): ?Feature
     {
         return $this->available()[$key] ?? null;
+    }
+
+    private function isProtected(string $path): bool
+    {
+        foreach (self::PROTECTED_PATH_PREFIXES as $prefix) {
+            if (str_starts_with($path, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

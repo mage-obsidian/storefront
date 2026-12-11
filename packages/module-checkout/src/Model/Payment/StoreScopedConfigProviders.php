@@ -11,23 +11,31 @@ namespace MageObsidian\Checkout\Model\Payment;
 
 use Magento\Checkout\Model\CompositeConfigProvider;
 use Magento\Checkout\Model\ConfigProviderInterface;
+use Magento\Framework\App\ObjectManager;
+use MageObsidian\Checkout\Model\Shell\Gate;
 use Throwable;
 
 class StoreScopedConfigProviders extends CompositeConfigProvider
 {
+    private readonly Gate $gate;
+
     public function __construct(
         private readonly array $configProviders,
-        private readonly array $excluded = []
+        private readonly array $excluded = [],
+        private readonly array $storeScoped = [],
+        ?Gate $gate = null
     ) {
         parent::__construct($configProviders);
+        $this->gate = $gate ?? ObjectManager::getInstance()->get(Gate::class);
     }
 
     public function getConfig(): array
     {
         $config = [];
+        $cacheable = $this->gate->isCacheable();
 
         foreach ($this->configProviders as $name => $provider) {
-            if (!$provider instanceof ConfigProviderInterface || in_array((string)$name, $this->excluded, true)) {
+            if (!$provider instanceof ConfigProviderInterface || !$this->includes((string)$name, $cacheable)) {
                 continue;
             }
             try {
@@ -38,5 +46,14 @@ class StoreScopedConfigProviders extends CompositeConfigProvider
         }
 
         return $config;
+    }
+
+    private function includes(string $name, bool $cacheable): bool
+    {
+        if ($cacheable) {
+            return in_array($name, $this->storeScoped, true);
+        }
+
+        return !in_array($name, $this->excluded, true);
     }
 }

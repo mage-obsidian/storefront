@@ -132,7 +132,7 @@ class CategoryLanding implements ArgumentInterface
         $children = $this->categoryCollectionFactory->create();
         $children->addAttributeToSelect(['name', 'url_key', 'url_path', 'is_anchor'])
             ->addAttributeToFilter('parent_id', $parentId)
-            ->addAttributeToFilter('is_active', 1)
+            ->addIsActiveFilter()
             ->addAttributeToFilter('include_in_menu', 1)
             ->setOrder('position', 'ASC');
 

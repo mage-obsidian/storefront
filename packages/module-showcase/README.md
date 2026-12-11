@@ -110,3 +110,7 @@ someone the exact configuration being discussed.
   and on a public demo, its compiled JS and CSS are served to anyone.
 - A cookie can only move what the registry declares. That is the security
   boundary, and it is the reason the registry is not open-ended.
+- Nothing that decides what is cached or what stays private can be declared:
+  `FeaturePool::PROTECTED_PATH_PREFIXES` drops any entry under the cacheable
+  checkout shell, the full page cache, cookies or sessions, wherever it is
+  declared.
