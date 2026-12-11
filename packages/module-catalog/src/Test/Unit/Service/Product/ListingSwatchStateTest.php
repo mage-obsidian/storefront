@@ -114,6 +114,14 @@ class ListingSwatchStateTest extends TestCase
         $this->assertSame(['text', 'text'], array_column($groups[1]['options'], 'kind'));
     }
 
+    public function testOptionsCarryTheSwatchTypeForTheTemplate(): void
+    {
+        $groups = $this->state->build($this->config(), $this->swatches(), $this->noImages(), 16);
+
+        $this->assertSame([1, 2], array_column($groups[0]['options'], 'type'));
+        $this->assertSame([0, 0], array_column($groups[1]['options'], 'type'));
+    }
+
     public function testAnOptionTakesTheImageOfTheFirstVariantThatCarriesIt(): void
     {
         $asked = [];

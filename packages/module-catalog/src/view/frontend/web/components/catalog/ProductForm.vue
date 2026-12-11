@@ -200,17 +200,21 @@ watch(variantId, (id) => {
     });
 });
 
-/** Classify a swatch by its value: hex → color, path → image, else text. */
+const KIND_BY_TYPE = { 1: "color", 2: "image" };
+
+function kindOfValue(value) {
+    if (value.startsWith("#")) {
+        return "color";
+    }
+    return value.includes("/") ? "image" : "text";
+}
+
 function swatchOf(attrId, optionId) {
     const swatch = swatches?.[attrId]?.[optionId];
     const value = swatch && swatch.value ? String(swatch.value) : "";
-    if (value.startsWith("#")) {
-        return { kind: "color", value };
-    }
-    if (value.includes("/")) {
-        return { kind: "image", value };
-    }
-    return { kind: "text" };
+    const type = swatch && swatch.type !== undefined && swatch.type !== null && swatch.type !== "" ? Number(swatch.type) : null;
+    const kind = type === null || Number.isNaN(type) ? kindOfValue(value) : (KIND_BY_TYPE[type] ?? "text");
+    return kind === "text" || value === "" ? { kind: "text" } : { kind, value };
 }
 
 function labelFor(attr) {

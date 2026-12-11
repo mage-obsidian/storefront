@@ -110,6 +110,56 @@ class ConfigurableInitialStateTest extends TestCase
         $this->assertSame('', $groups[0]['options'][0]['value']);
     }
 
+    public function testATextSwatchStaysTextWhateverItsValueLooksLike(): void
+    {
+        $swatches = (string)json_encode(['93' => [
+            '50' => ['type' => '0', 'value' => '#1'],
+            '51' => ['type' => '0', 'value' => 'S/M'],
+        ]]);
+
+        $options = $this->state->build($this->config(), $swatches)[1]['options'];
+
+        $this->assertSame(['text', 'text'], array_column($options, 'kind'));
+        $this->assertSame(['', ''], array_column($options, 'value'));
+        $this->assertSame([0, 0], array_column($options, 'type'));
+    }
+
+    public function testTheSwatchTypeDecidesBetweenColourAndImage(): void
+    {
+        $swatches = (string)json_encode(['93' => [
+            '50' => ['type' => '1', 'value' => '#1f4ed8'],
+            '51' => ['type' => 2, 'value' => 'https://shop.test/media/attribute/swatch/red.png'],
+        ]]);
+
+        $options = $this->state->build($this->config(), $swatches)[1]['options'];
+
+        $this->assertSame(['color', 'image'], array_column($options, 'kind'));
+        $this->assertSame([1, 2], array_column($options, 'type'));
+        $this->assertSame('https://shop.test/media/attribute/swatch/red.png', $options[1]['value']);
+    }
+
+    public function testAVisualSwatchWithoutAValueRendersItsLabel(): void
+    {
+        $swatches = (string)json_encode(['93' => ['50' => ['type' => '2', 'value' => '']]]);
+
+        $option = $this->state->build($this->config(), $swatches)[1]['options'][0];
+
+        $this->assertSame('text', $option['kind']);
+        $this->assertSame(2, $option['type']);
+    }
+
+    public function testAnEmptySwatchTypeRendersItsLabel(): void
+    {
+        $swatches = (string)json_encode(['93' => ['50' => ['type' => '3', 'value' => '#fff']]]);
+
+        $this->assertSame('text', $this->state->build($this->config(), $swatches)[1]['options'][0]['kind']);
+    }
+
+    public function testAnOptionWithoutSwatchDataHasNoType(): void
+    {
+        $this->assertNull($this->state->build($this->config())[0]['options'][0]['type']);
+    }
+
     public function testMalformedJsonYieldsNoGroupsInsteadOfFailing(): void
     {
         // A broken config must leave the island to mount client-side, not break
