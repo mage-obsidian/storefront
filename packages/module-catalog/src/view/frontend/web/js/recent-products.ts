@@ -8,6 +8,7 @@ import { readConfig, recentIds, serverEntries, type Entry, type RecentKind } fro
 
 const WIDGET = "[data-recent-products]";
 const LIST = "[data-recent-products-list]";
+const MOST_CARDS = 20;
 const SECTIONS: Record<RecentKind, string> = {
     viewed: "recently_viewed_product",
     compared: "recently_compared_product",
@@ -50,7 +51,7 @@ async function fillOne(widget: HTMLElement, options: FillOptions): Promise<void>
     if (!kind || !config || !list || !url || !sameOrigin(url, options.origin ?? window.location.origin)) {
         return;
     }
-    const count = Math.max(1, Number.parseInt(widget.dataset.count ?? "", 10) || 5);
+    const count = Math.min(MOST_CARDS, Math.max(1, Number.parseInt(widget.dataset.count ?? "", 10) || 5));
     const exclude = document.querySelector<HTMLElement>("[data-recently-viewed]")?.dataset.recentlyViewed;
     const ids = recentIds(kind, config, {
         now: options.now,

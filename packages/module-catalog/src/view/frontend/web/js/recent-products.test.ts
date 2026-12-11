@@ -103,6 +103,18 @@ describe("filling the recently viewed and compared widgets", () => {
         expect(fetcher).toHaveBeenCalledWith(expect.stringContaining("ids=3%2C2&count=2"));
     });
 
+    it("never asks for more products than the endpoint serves", async () => {
+        document.body.innerHTML = CONFIG + widget("viewed", 50);
+        remember("viewed", ...Array.from({ length: 25 }, (_, index) => String(index + 1)));
+        const fetcher = vi.fn(async (_url: string) => "<article>Card</article>");
+
+        await fill({ now: NOW + 30_000, fetcher });
+
+        const query = new URL(fetcher.mock.calls[0][0]).searchParams;
+        expect(query.get("count")).toBe("20");
+        expect(query.get("ids")!.split(",")).toHaveLength(20);
+    });
+
     it("never fetches cards from another origin", async () => {
         document.body.innerHTML =
             CONFIG +
