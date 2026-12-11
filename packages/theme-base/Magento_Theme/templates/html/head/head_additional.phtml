@@ -35,7 +35,7 @@ $importMap = json_encode(
 if ($configViewModel->isHmrEnabled()): ?>
     <script type="module" src="/@vite/client"></script>
 <?php else:
-    $styleHref = $block->escapeUrl($block->getViewFileUrl($configViewModel->getViteGeneratedPath() . '/css/style.css'));
+    $styleHref = $block->getViewFileUrl($configViewModel->getViteGeneratedPath() . '/css/style.css');
     $criticalCss = $block->getCriticalCss();
     // Defer the sheet only when critical was inlined this request; pages with no
     // critical keep it render-blocking so there is never a FOUC.
@@ -56,11 +56,11 @@ if ($configViewModel->isHmrEnabled()): ?>
     document.addEventListener('DOMContentLoaded', apply, { once: true });
 })();
 JS; ?>
-        <link rel="preload" as="style" href="<?= $styleHref ?>" data-obsidian-sheet/>
-        <noscript><link rel="stylesheet" href="<?= $styleHref ?>"/></noscript>
+        <link rel="preload" as="style" href="<?= $block->escapeUrl($styleHref) ?>" data-obsidian-sheet/>
+        <noscript><link rel="stylesheet" href="<?= $block->escapeUrl($styleHref) ?>"/></noscript>
         <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $swapJs, false) ?>
     <?php else: ?>
-        <link href="<?= $styleHref ?>" rel="stylesheet"/>
+        <link href="<?= $block->escapeUrl($styleHref) ?>" rel="stylesheet"/>
     <?php endif; ?>
 <?php endif; ?>
 

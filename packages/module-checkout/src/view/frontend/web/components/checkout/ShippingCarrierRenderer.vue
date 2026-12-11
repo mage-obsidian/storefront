@@ -6,6 +6,7 @@
 -->
 <script setup lang="ts">
 import { defineAsyncComponent, markRaw, onErrorCaptured, ref } from "vue";
+import { rendererSource } from "MageObsidian_Checkout::js/renderer-source";
 import type { CarrierDestination, ShippingMethod } from "MageObsidian_Checkout::js/useCheckout";
 import type { AddressData } from "MageObsidian_Storefront::js/address";
 
@@ -28,8 +29,14 @@ const emit = defineEmits<{
 
 const broken = ref(false);
 
+const source = rendererSource(props.component, import.meta.url);
+
 const renderer = markRaw(
-    defineAsyncComponent(() => import(/* @vite-ignore */ props.component)),
+    defineAsyncComponent(() =>
+        source === null
+            ? Promise.reject(new Error(`Refusing a renderer outside the static base: ${props.component}`))
+            : import(/* @vite-ignore */ source),
+    ),
 );
 
 onErrorCaptured(() => {

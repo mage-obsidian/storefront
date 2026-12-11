@@ -63,4 +63,11 @@ describe("ShippingCarrierRenderer", () => {
 
         expect(wrapper.emitted("failed")?.[0]).toEqual(["instore"]);
     });
+
+    it("refuses a component served from outside the static base", async () => {
+        const wrapper = render("data:text/javascript,export default { render: () => null }");
+        await settle();
+
+        expect(wrapper.emitted("failed")?.[0]).toEqual(["instore"]);
+    });
 });

@@ -14,6 +14,17 @@ export type ConversionConfig = NonNullable<Decoded<typeof conversionConfig>>;
 
 const SELECTOR = "[data-google-conversion]";
 
+export const CONVERSION_HOST = "www.googleadservices.com";
+
+export function isGoogleConversionSource(src: string): boolean {
+    try {
+        const url = new URL(src);
+        return url.protocol === "https:" && url.host === CONVERSION_HOST;
+    } catch {
+        return false;
+    }
+}
+
 export function startConversion(root: ParentNode = document, view: Window = window): void {
     const doc = (root as Document).defaultView?.document ?? document;
 
@@ -24,7 +35,7 @@ export function startConversion(root: ParentNode = document, view: Window = wind
         } catch {
             return;
         }
-        if (config === null || !hasConsent(config, doc)) {
+        if (config === null || !isGoogleConversionSource(config.src) || !hasConsent(config, doc)) {
             return;
         }
         if (Array.from(doc.querySelectorAll("script")).some((script) => script.getAttribute("src") === config.src)) {

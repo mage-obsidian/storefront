@@ -27,8 +27,18 @@ const armed = new WeakSet<Element>();
 
 const isEventHandler = (name: string): boolean => name.trim().toLowerCase().startsWith("on");
 
+export function permittedScriptSource(src: string, doc: Document = document): string | null {
+    try {
+        const url = new URL(src, doc.baseURI);
+        return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+    } catch {
+        return null;
+    }
+}
+
 export function loadDeferredScript(element: HTMLElement, doc: Document = document): HTMLScriptElement | null {
-    const src = element.getAttribute("data-src");
+    const declared = element.getAttribute("data-src");
+    const src = declared ? permittedScriptSource(declared, doc) : null;
     if (!src || element.dataset.deferredLoaded === "1") {
         return null;
     }

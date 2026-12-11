@@ -5,8 +5,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { armDeferredScripts, loadDeferredScript, whenReady } from "./deferred-scripts.ts";
 
-const declare = (attributes: string): HTMLElement => {
-    document.body.innerHTML = `<div data-deferred-script data-src="https://cdn.test/tag.js" ${attributes} hidden></div>`;
+const declare = (attributes: string, src = "https://cdn.test/tag.js"): HTMLElement => {
+    document.body.innerHTML = `<div data-deferred-script data-src="${src}" ${attributes} hidden></div>`;
     return document.querySelector("[data-deferred-script]") as HTMLElement;
 };
 
@@ -14,6 +14,7 @@ const loaded = (): string[] =>
     Array.from(document.head.querySelectorAll("script")).map((script) => script.getAttribute("src") ?? "");
 
 beforeEach(() => {
+    window.happyDOM?.setURL("https://shop.test/women.html");
     document.body.innerHTML = "";
     document.head.querySelectorAll("script").forEach((script) => script.remove());
 });
@@ -62,6 +63,33 @@ describe("loadDeferredScript", () => {
         document.body.innerHTML = "<div data-deferred-script></div>";
 
         expect(loadDeferredScript(document.querySelector("[data-deferred-script]") as HTMLElement)).toBeNull();
+        expect(loaded()).toHaveLength(0);
+    });
+
+    it("loads a script from the store's own origin", () => {
+        loadDeferredScript(declare("", "/static/frontend/tag.js"));
+
+        expect(loaded()).toEqual(["https://shop.test/static/frontend/tag.js"]);
+    });
+
+    it.each(["https://tags.example/gtm.js", "http://tags.example/gtm.js", "//tags.example/gtm.js"])(
+        "loads %s, a script the store declared on another host",
+        (src) => {
+            loadDeferredScript(declare("", src));
+
+            expect(loaded()).toEqual([new URL(src, "https://shop.test/").href]);
+        },
+    );
+
+    it.each([
+        "javascript:alert(1)",
+        "JavaScript:alert(1)",
+        "data:text/javascript,alert(1)",
+        "blob:https://shop.test/1234",
+        "file:///etc/passwd",
+        "vbscript:msgbox(1)",
+    ])("refuses %s", (src) => {
+        expect(loadDeferredScript(declare("", src))).toBeNull();
         expect(loaded()).toHaveLength(0);
     });
 

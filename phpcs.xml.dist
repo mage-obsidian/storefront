@@ -26,8 +26,4 @@
         <exclude-pattern>packages/module-showcase/src/Model/Profile.php</exclude-pattern>
         <exclude-pattern>packages/module-showcase/src/Model/Telemetry/Attributes.php</exclude-pattern>
     </rule>
-
-    <rule ref="Magento2.Security.XssTemplate.FoundUnescaped">
-        <exclude-pattern>packages/theme-base/Magento_Theme/templates/html/head/head_additional.phtml</exclude-pattern>
-    </rule>
 </ruleset>

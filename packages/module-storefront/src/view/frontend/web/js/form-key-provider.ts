@@ -36,7 +36,7 @@ function decodeTolerantly(raw: string): string {
     try {
         return decodeURIComponent(raw);
     } catch {
-        return '';
+        return raw;
     }
 }
 

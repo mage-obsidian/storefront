@@ -79,6 +79,9 @@ export default defineConfig({
             // The checkout REST wrapper is the real file (the store drives it
             // through a mocked fetch); the foundation's address helper + form are
             // stubbed so this repo tests itself without the sibling.
+            "MageObsidian_Checkout::js/renderer-source": fileURLToPath(
+                new URL("./src/view/frontend/web/js/renderer-source.ts", import.meta.url),
+            ),
             "MageObsidian_Checkout::js/useCheckoutApi": fileURLToPath(
                 new URL("./src/view/frontend/web/js/useCheckoutApi.ts", import.meta.url),
             ),

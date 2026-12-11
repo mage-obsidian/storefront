@@ -10,9 +10,11 @@ declare(strict_types=1);
 namespace MageObsidian\Catalog\Test\Unit\Controller\Recent;
 
 use Magento\Catalog\Model\Product;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Raw;
 use Magento\Framework\Controller\Result\RawFactory;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Framework\View\Result\Page;
 use Magento\Framework\View\Result\PageFactory;
@@ -227,5 +229,37 @@ class CardsTest extends TestCase
         $this->selection->expects($this->once())->method('load')->with([1], Cards::DEFAULT_COUNT)->willReturn([]);
 
         $controller->execute();
+    }
+
+    public function testResolvesTheThemeDetectorItselfWhenAnOlderCallerOmitsIt(): void
+    {
+        $detector = $this->createStub(ObsidianThemeDetector::class);
+        $detector->method('isActive')->willReturn(false);
+        $this->objectManagerResolving($detector);
+        $request = $this->createStub(RequestInterface::class);
+        $rawFactory = $this->createStub(RawFactory::class);
+        $rawFactory->method('create')->willReturn($this->raw());
+        $selection = $this->createMock(ProductSelection::class);
+        $selection->expects($this->never())->method('load');
+
+        (new Cards(
+            $request,
+            $rawFactory,
+            $this->createStub(PageFactory::class),
+            $selection,
+            $this->createStub(PageCacheConfig::class)
+        ))->execute();
+
+        $this->assertSame(404, $this->code);
+    }
+
+    private function objectManagerResolving(ObsidianThemeDetector $detector): void
+    {
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        $objectManager->expects($this->once())
+            ->method('get')
+            ->with(ObsidianThemeDetector::class)
+            ->willReturn($detector);
+        ObjectManager::setInstance($objectManager);
     }
 }
