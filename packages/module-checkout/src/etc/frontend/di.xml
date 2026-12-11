@@ -20,6 +20,13 @@
             </argument>
         </arguments>
     </type>
+    <type name="MageObsidian\ModernFrontend\ViewModel\SectionDataConfig">
+        <arguments>
+            <argument name="sessionSections" xsi:type="array">
+                <item name="obsidian-checkout" xsi:type="string">obsidian-checkout</item>
+            </argument>
+        </arguments>
+    </type>
     <!--
       Keeps the checkout out of the page cache on the uncached paths (flag off,
       or ?obsidian_shell=0). See the plugin for why this is not a layout handle.
