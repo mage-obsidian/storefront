@@ -1,0 +1,8 @@
+"Filtering, sorting and paging a category or search listing fetch only the
+                        listing and the sidebar instead of re-assembling the page. Turning this off leaves the
+                        links working as plain navigations. A single visit can opt out with
+                        <code>?obsidian_data=0</code>.","Al filtrar, ordenar o paginar un listado de categoría o de búsqueda, solo se piden el listado y la barra lateral en lugar de volver a armar la página. Si lo desactivas, los enlaces siguen funcionando como navegaciones normales. Una visita puede desactivarlo con <code>?obsidian_data=0</code>."
+"Listing fragment section ""%1"" expects block ""%2"", which the layout did not produce.","La sección de fragmento de listado ""%1"" espera el bloque ""%2"", que el layout no generó."
+"No listing fragment sections are configured for ""%1"".","No hay secciones de fragmento de listado configuradas para ""%1""."
+"Product Listing","Listado de productos"
+"Serve Filters and Pagination as Fragments","Servir los filtros y la paginación como fragmentos"
