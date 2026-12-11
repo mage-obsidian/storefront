@@ -68,6 +68,11 @@ describe("ReviewStep", () => {
         expect(mounted).toHaveLength(0);
     });
 
+    it("heads the recap as the order review, not a product review", () => {
+        const wrapper = render();
+        expect(wrapper.find("#recap-heading").text()).toBe("Order review");
+    });
+
     it("recaps the email and chosen payment", () => {
         const wrapper = render();
         expect(wrapper.text()).toContain("guest@shop.test");

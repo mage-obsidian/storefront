@@ -171,6 +171,11 @@ describe("Checkout.vue", () => {
         expect(current.text()).toContain("Shipping");
     });
 
+    it("names the last step after the order review, not a product review", () => {
+        const wrapper = render();
+        expect(wrapper.findAll(".step-rail__item")[3].text()).toContain("Order review");
+    });
+
     it("uses provided i18n labels", () => {
         const wrapper = render(CONFIG, { stepShipping: "Envío", summary: "Resumen" });
         expect(wrapper.text()).toContain("Envío");

@@ -199,7 +199,7 @@ const steps = computed(() => {
         { key: CheckoutStep.Identification, label: t("stepIdentification", "Identification") },
         { key: CheckoutStep.Shipping, label: t("stepShipping", "Shipping") },
         { key: CheckoutStep.Payment, label: t("stepPayment", "Payment") },
-        { key: CheckoutStep.Review, label: t("stepReview", "Review") },
+        { key: CheckoutStep.Review, label: t("stepReview", "Order review") },
     ];
     const current = checkout.stepIndex;
     const furthest = checkout.furthestStepIndex;
