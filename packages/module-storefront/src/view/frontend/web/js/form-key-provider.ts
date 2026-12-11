@@ -29,7 +29,15 @@ function readCookie(): string {
     const match = typeof document !== 'undefined'
         ? document.cookie.match(/(?:^|;\s*)form_key=([^;]+)/)
         : null;
-    return match ? decodeURIComponent(match[1]) : '';
+    return match ? decodeTolerantly(match[1]) : '';
+}
+
+function decodeTolerantly(raw: string): string {
+    try {
+        return decodeURIComponent(raw);
+    } catch {
+        return '';
+    }
 }
 
 function generate(): string {
