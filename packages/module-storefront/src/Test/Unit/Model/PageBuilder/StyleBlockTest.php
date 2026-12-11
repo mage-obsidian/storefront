@@ -174,6 +174,53 @@ class StyleBlockTest extends TestCase
         $this->assertSame(1, substr_count($rewritten, '<style nonce="rendered">'));
     }
 
+    public function testHandsPageBuilderUnquotedScopeAndItsDescendantsToThePlatform(): void
+    {
+        $css = '#html-body [data-pb-style=FB0LC0I]{justify-content:flex-start}'
+            . '#html-body [data-pb-style=FB0LC0I] .pagebuilder-slide-wrapper:hover{min-height:300px}'
+            . '@media only screen and (max-width: 768px){#html-body [data-pb-style=FB0LC0I]{display:block}}';
+
+        $rewritten = $this->styleBlock()->rewrite('<style>' . $css . '</style>');
+
+        $this->assertSame('<style nonce="rendered">' . $css . '</style>', $rewritten);
+    }
+
+    public function testLeavesABlockAloneWhenOnlyACommentCarriesTheMarker(): void
+    {
+        $pasted = '<style>/* [data-pb-style */ .promo{color:red}</style>';
+
+        $this->assertSame($pasted, $this->styleBlock()->rewrite($pasted));
+    }
+
+    public function testLeavesABlockAloneWhenAnyRuleInItIsNotGenerated(): void
+    {
+        $mixed = '<style>#html-body [data-pb-style=ABC]{text-align:center} body{background:red}</style>';
+
+        $this->assertSame($mixed, $this->styleBlock()->rewrite($mixed));
+    }
+
+    public function testLeavesABlockAloneWhenASelectorListEscapesTheGeneratedScope(): void
+    {
+        $widened = '<style>#html-body [data-pb-style=ABC], input[value^="a"]{background:url(https://evil.test/a)}</style>';
+
+        $this->assertSame($widened, $this->styleBlock()->rewrite($widened));
+    }
+
+    public function testLeavesABlockAloneWhenItImportsAnotherSheet(): void
+    {
+        $import = '<style>@import url(https://evil.test/x.css);#html-body [data-pb-style=ABC]{color:red}</style>';
+
+        $this->assertSame($import, $this->styleBlock()->rewrite($import));
+    }
+
+    public function testLeavesABackgroundClassInAPastedBlockWithItsOriginalName(): void
+    {
+        $pasted = '<style>.background-image-6a9638acef592{color:red} .promo{color:blue}</style>'
+            . '<div class="background-image-6a9638acef592">x</div>';
+
+        $this->assertSame($pasted, $this->styleBlock()->rewrite($pasted));
+    }
+
     private function classIn(string $html): string
     {
         return preg_match('/background-image-[0-9a-f]{13,}/', $html, $match) ? $match[0] : '';
