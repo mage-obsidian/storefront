@@ -36,6 +36,12 @@
                 <item name="vault_cards_config_provider" xsi:type="string">vault_cards_config_provider</item>
                 <item name="persistent_checkout_config_provider" xsi:type="string">persistent_checkout_config_provider</item>
             </argument>
+            <argument name="storeScoped" xsi:type="array">
+                <item name="ccform" xsi:type="string">ccform</item>
+                <item name="cc_card_config_provider" xsi:type="string">cc_card_config_provider</item>
+                <item name="offline_payment_instructions_config_provider" xsi:type="string">offline_payment_instructions_config_provider</item>
+                <item name="offline_payment_checkmo_config_provider" xsi:type="string">offline_payment_checkmo_config_provider</item>
+            </argument>
         </arguments>
     </type>
     <type name="MageObsidian\Checkout\Model\Payment\MethodConfig">

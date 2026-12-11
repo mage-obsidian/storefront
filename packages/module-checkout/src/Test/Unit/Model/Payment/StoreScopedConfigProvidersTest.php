@@ -11,6 +11,7 @@ namespace MageObsidian\Checkout\Test\Unit\Model\Payment;
 
 use Magento\Checkout\Model\ConfigProviderInterface;
 use MageObsidian\Checkout\Model\Payment\StoreScopedConfigProviders;
+use MageObsidian\Checkout\Model\Shell\Gate;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -24,16 +25,30 @@ class StoreScopedConfigProvidersTest extends TestCase
         return $provider;
     }
 
+    private function gate(bool $cacheable): Gate
+    {
+        $gate = $this->createStub(Gate::class);
+        $gate->method('isCacheable')->willReturn($cacheable);
+
+        return $gate;
+    }
+
+    private function untouchable(): ConfigProviderInterface
+    {
+        $provider = $this->createMock(ConfigProviderInterface::class);
+        $provider->expects($this->never())->method('getConfig');
+
+        return $provider;
+    }
+
     public function testAnExcludedProviderIsNeverAsked(): void
     {
-        $quoteDependent = $this->createMock(ConfigProviderInterface::class);
-        $quoteDependent->expects($this->never())->method('getConfig');
-
         $providers = new StoreScopedConfigProviders(
             [
-                'checkout_default_config_provider' => $quoteDependent,
+                'checkout_default_config_provider' => $this->untouchable(),
                 'offline_payment_checkmo_config_provider' => $this->provider(['payment' => ['checkmo' => ['x' => 1]]]),
             ],
+            $this->gate(false),
             ['checkout_default_config_provider']
         );
 
@@ -45,24 +60,92 @@ class StoreScopedConfigProvidersTest extends TestCase
         $broken = $this->createStub(ConfigProviderInterface::class);
         $broken->method('getConfig')->willThrowException(new RuntimeException('gateway is down'));
 
-        $providers = new StoreScopedConfigProviders([
-            'broken' => $broken,
-            'offline_payment_checkmo_config_provider' => $this->provider(['payment' => ['checkmo' => ['x' => 1]]]),
-        ]);
+        $providers = new StoreScopedConfigProviders(
+            [
+                'broken' => $broken,
+                'offline_payment_checkmo_config_provider' => $this->provider(['payment' => ['checkmo' => ['x' => 1]]]),
+            ],
+            $this->gate(false)
+        );
 
         $this->assertSame(['payment' => ['checkmo' => ['x' => 1]]], $providers->getConfig());
     }
 
     public function testEveryProviderIsMergedWhenNoneIsExcluded(): void
     {
-        $providers = new StoreScopedConfigProviders([
-            'a' => $this->provider(['payment' => ['checkmo' => ['x' => 1]]]),
-            'b' => $this->provider(['payment' => ['free' => ['y' => 2]]]),
-        ]);
+        $providers = new StoreScopedConfigProviders(
+            [
+                'a' => $this->provider(['payment' => ['checkmo' => ['x' => 1]]]),
+                'b' => $this->provider(['payment' => ['free' => ['y' => 2]]]),
+            ],
+            $this->gate(false)
+        );
 
         $this->assertSame(
             ['payment' => ['checkmo' => ['x' => 1], 'free' => ['y' => 2]]],
             $providers->getConfig()
+        );
+    }
+
+    public function testACacheableShellOnlyAsksTheProvidersDeclaredStoreScoped(): void
+    {
+        $providers = new StoreScopedConfigProviders(
+            [
+                'paypal_billing_agreement_config_provider' => $this->untouchable(),
+                'offline_payment_checkmo_config_provider' => $this->provider(['payment' => ['checkmo' => ['x' => 1]]]),
+            ],
+            $this->gate(true),
+            [],
+            ['offline_payment_checkmo_config_provider']
+        );
+
+        $this->assertSame(['payment' => ['checkmo' => ['x' => 1]]], $providers->getConfig());
+    }
+
+    public function testACacheableShellAsksNoProviderWhenNoneIsDeclaredStoreScoped(): void
+    {
+        $providers = new StoreScopedConfigProviders(
+            ['offline_payment_checkmo_config_provider' => $this->untouchable()],
+            $this->gate(true)
+        );
+
+        $this->assertSame([], $providers->getConfig());
+    }
+
+    public function testAnUncachedCheckoutStillAsksTheProvidersNotDeclaredStoreScoped(): void
+    {
+        $providers = new StoreScopedConfigProviders(
+            [
+                'paypal_billing_agreement_config_provider' => $this->provider(
+                    ['payment' => ['paypalBillingAgreement' => ['agreements' => [7 => 'ref']]]]
+                ),
+            ],
+            $this->gate(false),
+            [],
+            ['offline_payment_checkmo_config_provider']
+        );
+
+        $this->assertSame(
+            ['payment' => ['paypalBillingAgreement' => ['agreements' => [7 => 'ref']]]],
+            $providers->getConfig()
+        );
+    }
+
+    public function testTheFrontendDeclaresOnlyStoreScopedProvidersForTheCacheableShell(): void
+    {
+        $di = simplexml_load_file(__DIR__ . '/../../../../etc/frontend/di.xml');
+        $items = $di->xpath(
+            '//type[@name="' . StoreScopedConfigProviders::class . '"]/arguments/argument[@name="storeScoped"]/item'
+        );
+
+        $this->assertSame(
+            [
+                'ccform',
+                'cc_card_config_provider',
+                'offline_payment_instructions_config_provider',
+                'offline_payment_checkmo_config_provider',
+            ],
+            array_map(static fn (\SimpleXMLElement $item): string => (string)$item, $items)
         );
     }
 }
