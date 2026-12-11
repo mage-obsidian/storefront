@@ -22,6 +22,15 @@ const RECAPTCHA_FORM = "customer_login";
 
 const captchaSection = map(shape({ isRequired: bool(false) }));
 
+function sameOriginUrl(url: string, current: string = window.location.href): string {
+    try {
+        const target = new URL(url, current);
+        return target.origin === new URL(current).origin ? target.href : "";
+    } catch {
+        return "";
+    }
+}
+
 function captchaAnswer(form: HTMLFormElement): string {
     return form.querySelector<HTMLInputElement>(`input[name="captcha[${CAPTCHA_FORM_ID}]"]`)?.value ?? "";
 }
@@ -106,7 +115,7 @@ function init(): void {
                 });
 
                 if (result.ok) {
-                    window.location.assign(result.redirectUrl || form.dataset.redirect || form.action);
+                    window.location.assign(sameOriginUrl(result.redirectUrl ?? "") || form.dataset.redirect || form.action);
                     return;
                 }
 

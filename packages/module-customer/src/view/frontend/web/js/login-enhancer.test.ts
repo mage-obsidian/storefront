@@ -102,6 +102,29 @@ describe("login-enhancer", () => {
         expect(submit).toHaveBeenCalledOnce();
     });
 
+    describe("the redirect after signing in", () => {
+        const signInRedirectedTo = async (redirectUrl: string): Promise<unknown> => {
+            globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ errors: false, redirectUrl }) });
+            const form = render(false);
+            await import("./login-enhancer.ts");
+
+            await signIn(form);
+
+            return (window.location.assign as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
+        };
+
+        it("follows a redirect inside the store", async () => {
+            expect(await signInRedirectedTo("/checkout/")).toBe("https://shop.test/checkout/");
+        });
+
+        it.each(["https://evil.test/phish", "//evil.test/phish", "javascript:alert(1)"])(
+            "falls back to the form's own redirect instead of %s",
+            async (redirectUrl) => {
+                expect(await signInRedirectedTo(redirectUrl)).toBe("/customer/account");
+            },
+        );
+    });
+
     describe("the checkout context", () => {
         it("is carried to the ajax endpoint when the form says the shopper came from the checkout", async () => {
             const form = render(false);
