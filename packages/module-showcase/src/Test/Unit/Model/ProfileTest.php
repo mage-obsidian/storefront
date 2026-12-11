@@ -16,6 +16,7 @@ use MageObsidian\Showcase\Model\Config;
 use MageObsidian\Showcase\Model\FeaturePool;
 use MageObsidian\Showcase\Model\Profile;
 use MageObsidian\Showcase\Model\ProfileCodec;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class ProfileTest extends TestCase
@@ -138,5 +139,24 @@ class ProfileTest extends TestCase
 
         $this->assertSame([], $profile->selections());
         $this->assertSame([], $profile->overrides());
+    }
+
+    #[DataProvider('cookiesThatAreNotAString')]
+    public function testACookieThatIsNotAStringCountsAsAbsent(mixed $cookie): void
+    {
+        $profile = $this->profile($cookie);
+
+        $this->assertSame([], $profile->selections());
+        $this->assertSame([], $profile->overrides());
+        $this->assertSame('', $profile->signature());
+    }
+
+    public static function cookiesThatAreNotAString(): array
+    {
+        return [
+            'array from obsidian_showcase[]=1' => [['1']],
+            'nested array' => [['listing_fragments' => ['0']]],
+            'null' => [null],
+        ];
     }
 }

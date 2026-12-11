@@ -109,6 +109,8 @@ class Profile
             return $shared;
         }
 
-        return (string)$this->cookies->getCookie(self::COOKIE_NAME, '');
+        $cookie = $this->cookies->getCookie(self::COOKIE_NAME, '');
+
+        return is_string($cookie) ? $cookie : '';
     }
 }
