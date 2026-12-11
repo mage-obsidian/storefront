@@ -14,6 +14,7 @@ use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory;
 use Magento\Framework\App\Cache\Type\Block as BlockCache;
 use Magento\Framework\Serialize\SerializerInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use MageObsidian\Storefront\Model\Category\PermissionScope;
 use MageObsidian\Storefront\Model\Category\RequestPathResolver;
 
 /**
@@ -51,6 +52,7 @@ class MenuTree
      * @param RequestPathResolver $requestPathResolver
      * @param BlockCache $cache
      * @param SerializerInterface $serializer
+     * @param PermissionScope $permissionScope
      * @param int $cacheLifetime Seconds; defaults to what Topmenu gives the native menu.
      */
     public function __construct(
@@ -59,6 +61,7 @@ class MenuTree
         private readonly RequestPathResolver $requestPathResolver,
         private readonly BlockCache $cache,
         private readonly SerializerInterface $serializer,
+        private readonly PermissionScope $permissionScope,
         private readonly int $cacheLifetime = 3600
     ) {
     }
@@ -147,7 +150,13 @@ class MenuTree
      */
     private function cacheKey(string $storeCode, string $baseUrl, int $depth): string
     {
-        return self::CACHE_PREFIX . '_' . sha1(implode('|', [$storeCode, $baseUrl, $depth]));
+        $parts = [$storeCode, $baseUrl, $depth];
+        $customerGroup = $this->permissionScope->customerGroupKey();
+        if ($customerGroup !== null) {
+            $parts[] = 'customer_group=' . $customerGroup;
+        }
+
+        return self::CACHE_PREFIX . '_' . sha1(implode('|', $parts));
     }
 
     /**
@@ -190,7 +199,7 @@ class MenuTree
             $collection = $this->categoryCollectionFactory->create();
             $collection->addAttributeToSelect(['name', 'url_key', 'url_path'])
                 ->addAttributeToFilter('parent_id', ['in' => $parentIds])
-                ->addAttributeToFilter('is_active', 1)
+                ->addIsActiveFilter()
                 ->addAttributeToFilter('include_in_menu', 1)
                 ->setOrder('position', 'ASC');
 

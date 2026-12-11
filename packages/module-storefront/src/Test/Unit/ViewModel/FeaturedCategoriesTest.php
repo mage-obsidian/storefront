@@ -54,6 +54,7 @@ class FeaturedCategoriesTest extends TestCase
         $collection = $this->createMock(Collection::class);
         $collection->method('addAttributeToSelect')->willReturnSelf();
         $collection->method('addAttributeToFilter')->willReturnSelf();
+        $collection->method('addIsActiveFilter')->willReturnSelf();
         $collection->method('setOrder')->willReturnSelf();
         $collection->method('setPageSize')->willReturnSelf();
         $collection->method('getIterator')->willReturn(new \ArrayIterator($categories));
@@ -123,5 +124,25 @@ class FeaturedCategoriesTest extends TestCase
             );
 
         $this->subject()->getItems();
+    }
+
+    public function testFiltersActiveCategoriesThroughThePermissionAwareFilter(): void
+    {
+        $collection = $this->createMock(Collection::class);
+        $collection->method('addAttributeToSelect')->willReturnSelf();
+        $collection->method('addAttributeToFilter')->willReturnCallback(
+            function (string $attribute) use ($collection): Collection {
+                $this->assertNotSame('is_active', $attribute);
+
+                return $collection;
+            }
+        );
+        $collection->expects($this->once())->method('addIsActiveFilter')->willReturnSelf();
+        $collection->method('setOrder')->willReturnSelf();
+        $collection->method('setPageSize')->willReturnSelf();
+        $collection->method('getIterator')->willReturn(new \ArrayIterator([]));
+        $this->collectionFactory->method('create')->willReturn($collection);
+
+        $this->assertSame([], $this->subject()->getItems());
     }
 }

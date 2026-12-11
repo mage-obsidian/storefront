@@ -23,6 +23,7 @@
             <directory>src/Test/Unit</directory>
             <exclude>src/Test/Unit/Model/Template/Extension/PriceExtensionTest.php</exclude>
             <exclude>src/Test/Unit/Model/Category/RequestPathResolverTest.php</exclude>
+            <exclude>src/Test/Unit/Model/Category/PermissionScopeTest.php</exclude>
             <exclude>src/Test/Unit/Model/Navigation/MenuTreeTest.php</exclude>
             <exclude>src/Test/Unit/Block/NavigationTest.php</exclude>
             <exclude>src/Test/Unit/Block/FormKeyProviderTest.php</exclude>

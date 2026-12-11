@@ -109,6 +109,7 @@ class CategoryLandingTest extends TestCase
         $childrenCollection = $this->createMock(CategoryCollection::class);
         $childrenCollection->method('addAttributeToSelect')->willReturnSelf();
         $childrenCollection->method('addAttributeToFilter')->willReturnSelf();
+        $childrenCollection->method('addIsActiveFilter')->willReturnSelf();
         $childrenCollection->method('setOrder')->willReturnSelf();
         $childrenCollection->method('getIterator')->willReturn(new \ArrayIterator([$child]));
 
@@ -156,6 +157,7 @@ class CategoryLandingTest extends TestCase
         $childrenCollection = $this->createMock(CategoryCollection::class);
         $childrenCollection->method('addAttributeToSelect')->willReturnSelf();
         $childrenCollection->method('addAttributeToFilter')->willReturnSelf();
+        $childrenCollection->method('addIsActiveFilter')->willReturnSelf();
         $childrenCollection->method('setOrder')->willReturnSelf();
         $childrenCollection->method('getIterator')->willReturn(new \ArrayIterator([$child]));
 
@@ -207,5 +209,29 @@ class CategoryLandingTest extends TestCase
         $category = $this->categoryDescribedAs(null);
 
         $this->assertSame('', $this->viewModel($category)->getDescriptionHtml());
+    }
+
+    public function testFiltersActiveChildrenThroughThePermissionAwareFilter(): void
+    {
+        $parent = $this->createMock(Category::class);
+        $parent->method('getId')->willReturn(20);
+
+        $childrenCollection = $this->createMock(CategoryCollection::class);
+        $childrenCollection->method('addAttributeToSelect')->willReturnSelf();
+        $childrenCollection->method('addAttributeToFilter')->willReturnCallback(
+            function (string $attribute) use ($childrenCollection): CategoryCollection {
+                $this->assertNotSame('is_active', $attribute);
+
+                return $childrenCollection;
+            }
+        );
+        $childrenCollection->expects($this->once())->method('addIsActiveFilter')->willReturnSelf();
+        $childrenCollection->method('setOrder')->willReturnSelf();
+        $childrenCollection->method('getIterator')->willReturn(new \ArrayIterator([]));
+
+        $childrenFactory = $this->createMock(CategoryCollectionFactory::class);
+        $childrenFactory->method('create')->willReturn($childrenCollection);
+
+        $this->assertSame([], $this->viewModel($parent, $childrenFactory)->getItems());
     }
 }
