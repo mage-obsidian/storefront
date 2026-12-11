@@ -13,6 +13,8 @@ use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\ResourceModel\Category\Collection;
 use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory;
 use Magento\Framework\App\Cache\Type\Block as BlockCache;
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
@@ -103,8 +105,8 @@ class MenuTreeTest extends TestCase
             $this->requestPathResolver,
             $this->cache,
             $this->serializer,
-            $this->permissionScope,
-            $cacheLifetime
+            $cacheLifetime,
+            $this->permissionScope
         );
     }
 
@@ -357,5 +359,29 @@ class MenuTreeTest extends TestCase
         $this->assertNotSame($keys[0], $keys[1]);
         $this->assertSame($keys[0], $keys[2]);
         $this->assertNotContains('mageobsidian_nav_' . sha1('default|https://shop.test/|1'), $keys);
+    }
+
+    public function testResolvesThePermissionScopeItselfWhenAnOlderCallerOmitsIt(): void
+    {
+        $this->permissionScope->method('customerGroupKey')->willReturn('2');
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        $objectManager->expects($this->once())
+            ->method('get')
+            ->with(PermissionScope::class)
+            ->willReturn($this->permissionScope);
+        ObjectManager::setInstance($objectManager);
+        $this->collectionsReturning([[]]);
+
+        $this->cache->expects($this->once())
+            ->method('load')
+            ->with('mageobsidian_nav_' . sha1('default|https://shop.test/|1|customer_group=2'));
+
+        (new MenuTree(
+            $this->collectionFactory,
+            $this->storeManager,
+            $this->requestPathResolver,
+            $this->cache,
+            $this->serializer
+        ))->get(1);
     }
 }

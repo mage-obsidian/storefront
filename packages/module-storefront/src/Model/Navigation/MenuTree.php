@@ -12,6 +12,7 @@ namespace MageObsidian\Storefront\Model\Navigation;
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory;
 use Magento\Framework\App\Cache\Type\Block as BlockCache;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Serialize\SerializerInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use MageObsidian\Storefront\Model\Category\PermissionScope;
@@ -46,14 +47,16 @@ class MenuTree
      */
     private array $resolved = [];
 
+    private readonly PermissionScope $permissionScope;
+
     /**
      * @param CollectionFactory $categoryCollectionFactory
      * @param StoreManagerInterface $storeManager
      * @param RequestPathResolver $requestPathResolver
      * @param BlockCache $cache
      * @param SerializerInterface $serializer
-     * @param PermissionScope $permissionScope
      * @param int $cacheLifetime Seconds; defaults to what Topmenu gives the native menu.
+     * @param PermissionScope|null $permissionScope
      */
     public function __construct(
         private readonly CollectionFactory $categoryCollectionFactory,
@@ -61,9 +64,10 @@ class MenuTree
         private readonly RequestPathResolver $requestPathResolver,
         private readonly BlockCache $cache,
         private readonly SerializerInterface $serializer,
-        private readonly PermissionScope $permissionScope,
-        private readonly int $cacheLifetime = 3600
+        private readonly int $cacheLifetime = 3600,
+        ?PermissionScope $permissionScope = null
     ) {
+        $this->permissionScope = $permissionScope ?? ObjectManager::getInstance()->get(PermissionScope::class);
     }
 
     /**

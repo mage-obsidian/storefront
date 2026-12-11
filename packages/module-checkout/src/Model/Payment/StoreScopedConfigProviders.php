@@ -11,18 +11,22 @@ namespace MageObsidian\Checkout\Model\Payment;
 
 use Magento\Checkout\Model\CompositeConfigProvider;
 use Magento\Checkout\Model\ConfigProviderInterface;
+use Magento\Framework\App\ObjectManager;
 use MageObsidian\Checkout\Model\Shell\Gate;
 use Throwable;
 
 class StoreScopedConfigProviders extends CompositeConfigProvider
 {
+    private readonly Gate $gate;
+
     public function __construct(
         private readonly array $configProviders,
-        private readonly Gate $gate,
         private readonly array $excluded = [],
-        private readonly array $storeScoped = []
+        private readonly array $storeScoped = [],
+        ?Gate $gate = null
     ) {
         parent::__construct($configProviders);
+        $this->gate = $gate ?? ObjectManager::getInstance()->get(Gate::class);
     }
 
     public function getConfig(): array

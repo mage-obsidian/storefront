@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace MageObsidian\Checkout\Test\Unit\Model\Payment;
 
 use Magento\Checkout\Model\ConfigProviderInterface;
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\ObjectManagerInterface;
 use MageObsidian\Checkout\Model\Payment\StoreScopedConfigProviders;
 use MageObsidian\Checkout\Model\Shell\Gate;
 use PHPUnit\Framework\TestCase;
@@ -48,8 +50,8 @@ class StoreScopedConfigProvidersTest extends TestCase
                 'checkout_default_config_provider' => $this->untouchable(),
                 'offline_payment_checkmo_config_provider' => $this->provider(['payment' => ['checkmo' => ['x' => 1]]]),
             ],
-            $this->gate(false),
-            ['checkout_default_config_provider']
+            ['checkout_default_config_provider'],
+            gate: $this->gate(false)
         );
 
         $this->assertSame(['payment' => ['checkmo' => ['x' => 1]]], $providers->getConfig());
@@ -65,7 +67,7 @@ class StoreScopedConfigProvidersTest extends TestCase
                 'broken' => $broken,
                 'offline_payment_checkmo_config_provider' => $this->provider(['payment' => ['checkmo' => ['x' => 1]]]),
             ],
-            $this->gate(false)
+            gate: $this->gate(false)
         );
 
         $this->assertSame(['payment' => ['checkmo' => ['x' => 1]]], $providers->getConfig());
@@ -78,7 +80,7 @@ class StoreScopedConfigProvidersTest extends TestCase
                 'a' => $this->provider(['payment' => ['checkmo' => ['x' => 1]]]),
                 'b' => $this->provider(['payment' => ['free' => ['y' => 2]]]),
             ],
-            $this->gate(false)
+            gate: $this->gate(false)
         );
 
         $this->assertSame(
@@ -94,9 +96,8 @@ class StoreScopedConfigProvidersTest extends TestCase
                 'paypal_billing_agreement_config_provider' => $this->untouchable(),
                 'offline_payment_checkmo_config_provider' => $this->provider(['payment' => ['checkmo' => ['x' => 1]]]),
             ],
-            $this->gate(true),
-            [],
-            ['offline_payment_checkmo_config_provider']
+            storeScoped: ['offline_payment_checkmo_config_provider'],
+            gate: $this->gate(true)
         );
 
         $this->assertSame(['payment' => ['checkmo' => ['x' => 1]]], $providers->getConfig());
@@ -106,7 +107,7 @@ class StoreScopedConfigProvidersTest extends TestCase
     {
         $providers = new StoreScopedConfigProviders(
             ['offline_payment_checkmo_config_provider' => $this->untouchable()],
-            $this->gate(true)
+            gate: $this->gate(true)
         );
 
         $this->assertSame([], $providers->getConfig());
@@ -120,9 +121,8 @@ class StoreScopedConfigProvidersTest extends TestCase
                     ['payment' => ['paypalBillingAgreement' => ['agreements' => [7 => 'ref']]]]
                 ),
             ],
-            $this->gate(false),
-            [],
-            ['offline_payment_checkmo_config_provider']
+            storeScoped: ['offline_payment_checkmo_config_provider'],
+            gate: $this->gate(false)
         );
 
         $this->assertSame(
@@ -147,5 +147,22 @@ class StoreScopedConfigProvidersTest extends TestCase
             ],
             array_map(static fn (\SimpleXMLElement $item): string => (string)$item, $items)
         );
+    }
+
+    public function testResolvesTheGateItselfWhenAnOlderCallerOmitsIt(): void
+    {
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        $objectManager->expects($this->once())
+            ->method('get')
+            ->with(Gate::class)
+            ->willReturn($this->gate(true));
+        ObjectManager::setInstance($objectManager);
+
+        $providers = new StoreScopedConfigProviders(
+            ['paypal_billing_agreement_config_provider' => $this->untouchable()],
+            ['checkout_default_config_provider']
+        );
+
+        $this->assertSame([], $providers->getConfig());
     }
 }
