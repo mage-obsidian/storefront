@@ -1,0 +1,30 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use MageObsidian\Monorepo\FrameworkRefResolver;
+
+require __DIR__ . '/../tools/src/FrameworkRefResolver.php';
+
+$root = dirname(__DIR__);
+$explicit = trim((string) (getenv('FRAMEWORK_REF') ?: ''));
+if ($explicit !== '') {
+    echo $explicit . "\n";
+    exit(0);
+}
+
+$branch = trim((string) (getenv('GITHUB_HEAD_REF') ?: getenv('GITHUB_REF_NAME') ?: ''));
+$repo = trim((string) (getenv('FRAMEWORK_REPO_URL') ?: 'https://github.com/mage-obsidian/framework.git'));
+$constraint = FrameworkRefResolver::readConstraint($root);
+
+$command = sprintf('git ls-remote --heads --tags %s 2>/dev/null', escapeshellarg($repo));
+$lines = [];
+$code = 0;
+exec($command, $lines, $code);
+
+$parsed = $code === 0
+    ? FrameworkRefResolver::parseLsRemote(implode("\n", $lines))
+    : ['heads' => [], 'tags' => []];
+
+echo FrameworkRefResolver::resolve($explicit, $branch, $constraint, $parsed['heads'], $parsed['tags']) . "\n";

@@ -4,11 +4,29 @@ on:
   push:
     branches: [master]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      framework_ref:
+        description: Ref of mage-obsidian/framework to test against
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 jobs:
+  framework-ref:
+    name: Resolve framework ref
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.resolve.outputs.ref }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - id: resolve
+        env:
+          FRAMEWORK_REF: ${{ inputs.framework_ref || vars.FRAMEWORK_REF || '' }}
+        run: echo "ref=$(bin/resolve-framework-ref)" >> "$GITHUB_OUTPUT"
+
   monorepo:
     name: Monorepo consistency
     runs-on: ubuntu-latest
@@ -43,6 +61,7 @@ jobs:
 
   islands:
     name: Island harnesses
+    needs: framework-ref
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -51,6 +70,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: mage-obsidian/framework
+          ref: ${{ needs.framework-ref.outputs.ref }}
           path: framework
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
         with:
