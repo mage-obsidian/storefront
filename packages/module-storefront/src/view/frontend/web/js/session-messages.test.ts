@@ -202,7 +202,7 @@ describe("sanitising", () => {
             '<a href="/account/" onclick="steal()" data-track="x" style="color:red" target="_blank">Here</a>',
         );
 
-        expect(html).toBe('<a href="/account/" data-track="x" target="_blank">Here</a>');
+        expect(html).toBe('<a href="/account/" target="_blank">Here</a>');
     });
 
     it("removes a javascript: href but keeps the text", () => {
