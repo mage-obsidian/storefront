@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="tools/ci-php/vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tools/ci-php/bootstrap.php"
+         colors="true"
+         cacheDirectory=".phpunit.packages.cache"
+         failOnWarning="true"
+         failOnRisky="true">
+    <testsuites>
+        <testsuite name="Storefront packages">
+            <directory>packages/module-catalog/src/Test/Unit</directory>
+            <directory>packages/module-checkout/src/Test/Unit</directory>
+            <directory>packages/module-customer/src/Test/Unit</directory>
+            <directory>packages/module-downloadable/src/Test/Unit</directory>
+            <directory>packages/module-gift-message/src/Test/Unit</directory>
+            <directory>packages/module-instant-purchase/src/Test/Unit</directory>
+            <directory>packages/module-inventory-in-store-pickup/src/Test/Unit</directory>
+            <directory>packages/module-multishipping/src/Test/Unit</directory>
+            <directory>packages/module-persistent/src/Test/Unit</directory>
+            <directory>packages/module-product-alert/src/Test/Unit</directory>
+            <directory>packages/module-review/src/Test/Unit</directory>
+            <directory>packages/module-sales/src/Test/Unit</directory>
+            <directory>packages/module-search/src/Test/Unit</directory>
+            <directory>packages/module-send-friend/src/Test/Unit</directory>
+            <directory>packages/module-showcase/src/Test/Unit</directory>
+            <directory>packages/module-storefront/src/Test/Unit</directory>
+            <directory>packages/module-vault/src/Test/Unit</directory>
+            <directory>packages/module-wishlist/src/Test/Unit</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>

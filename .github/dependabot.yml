@@ -8,6 +8,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: composer
+    directory: /tools/ci-php
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /tools/typecheck
+    schedule:
+      interval: weekly
   - package-ecosystem: npm
     directory: /packages/module-catalog
     schedule:

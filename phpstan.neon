@@ -1,0 +1,14 @@
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    bootstrapFiles:
+        - tools/ci-php/bootstrap.php
+    paths:
+        - packages
+        - tools/src
+    excludePaths:
+        - packages/*/src/Test/*
+        - packages/*/node_modules/*
+        - packages/*/vendor/*

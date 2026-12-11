@@ -44,23 +44,98 @@ jobs:
         run: for manifest in packages/*/composer.json; do composer validate --no-check-publish --no-check-lock "$manifest"; done
 
   php:
-    name: PHP lint (PHP ${{ matrix.php }})
+    name: PHP packages (PHP ${{ matrix.php }})
+    needs: framework-ref
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php: ['8.3', '8.4']
+        php: ['8.3', '8.4', '8.5']
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: storefront
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: mage-obsidian/framework
+          ref: ${{ needs.framework-ref.outputs.ref }}
+          path: framework
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
         with:
           php-version: ${{ matrix.php }}
-          extensions: ctype, dom, json, libxml, mbstring, tokenizer, xml, xmlwriter
+          extensions: ctype, dom, gd, intl, json, libxml, mbstring, tokenizer, xml, xmlwriter
           coverage: none
       - name: Lint PHP sources and templates
+        working-directory: storefront
         run: find packages \( -name vendor -o -name node_modules \) -prune -o \( -name '*.php' -o -name '*.phtml' \) -type f -print0 | xargs -0 -n1 -P4 php -l
+      - name: Install PHP test toolchain
+        working-directory: storefront
+        run: composer -d tools/ci-php install --no-interaction --no-progress --prefer-dist
+      - name: PHPUnit package suites
+        working-directory: storefront
+        run: tools/ci-php/vendor/bin/phpunit -c phpunit.packages.xml
+
+  php-static:
+    name: PHP static analysis
+    needs: framework-ref
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: storefront
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: mage-obsidian/framework
+          ref: ${{ needs.framework-ref.outputs.ref }}
+          path: framework
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          extensions: ctype, dom, gd, intl, json, libxml, mbstring, tokenizer, xml, xmlwriter
+          coverage: none
+      - name: Install PHP static-analysis toolchain
+        working-directory: storefront
+        run: composer -d tools/ci-php install --no-interaction --no-progress --prefer-dist
+      - name: PHPStan
+        working-directory: storefront
+        run: tools/ci-php/vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+      - name: PHPCS (Magento2)
+        working-directory: storefront
+        run: tools/ci-php/vendor/bin/phpcs
 
   islands:
-    name: Island harnesses
+    name: Island harnesses (Node ${{ matrix.node }})
+    needs: framework-ref
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['22', '24']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: storefront
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: mage-obsidian/framework
+          ref: ${{ needs.framework-ref.outputs.ref }}
+          path: framework
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+        with:
+          version: 11
+          run_install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+        working-directory: framework/packages/js-package-utils
+      - name: Vitest per package
+        working-directory: storefront
+        run: |
+          for config in packages/*/vitest.config.js; do
+            (cd "$(dirname "$config")" && pnpm install --frozen-lockfile && pnpm exec vitest run)
+          done
+
+  vue-typecheck:
+    name: Vue TypeScript check
     needs: framework-ref
     runs-on: ubuntu-latest
     steps:
@@ -78,12 +153,13 @@ jobs:
           run_install: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
-      - run: npm ci
-        working-directory: framework/packages/js-package-utils
-      - name: Vitest per package
-        working-directory: storefront
-        run: |
-          for config in packages/*/vitest.config.js; do
-            (cd "$(dirname "$config")" && pnpm install --frozen-lockfile && pnpm exec vitest run)
-          done
+          node-version: '24'
+      - name: Install Vue typecheck toolchain
+        working-directory: storefront/tools/typecheck
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck runner unit tests
+        working-directory: storefront/tools/typecheck
+        run: pnpm test
+      - name: Vue TypeScript check (lang="ts")
+        working-directory: storefront/tools/typecheck
+        run: pnpm run typecheck

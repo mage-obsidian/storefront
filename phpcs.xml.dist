@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<ruleset name="MageObsidianStorefront">
+    <arg name="extensions" value="php,phtml"/>
+    <arg name="error-severity" value="8"/>
+    <arg name="warning-severity" value="0"/>
+    <arg value="sp"/>
+
+    <file>packages</file>
+
+    <exclude-pattern>*/Test/*</exclude-pattern>
+    <exclude-pattern>*/node_modules/*</exclude-pattern>
+    <exclude-pattern>*/vendor/*</exclude-pattern>
+
+    <rule ref="Magento2">
+        <exclude name="Magento2.GraphQL"/>
+        <exclude name="Magento2.Html"/>
+        <exclude name="Magento2.Less"/>
+        <exclude name="Squiz.CSS"/>
+    </rule>
+
+    <rule ref="Generic.PHP.NoSilencedErrors.Discouraged">
+        <exclude-pattern>packages/module-checkout/src/Model/Payment/NeedsOwnUi.php</exclude-pattern>
+    </rule>
+
+    <rule ref="Magento2.Security.Superglobal.SuperglobalUsageError">
+        <exclude-pattern>packages/module-showcase/src/Model/Profile.php</exclude-pattern>
+        <exclude-pattern>packages/module-showcase/src/Model/Telemetry/Attributes.php</exclude-pattern>
+    </rule>
+
+    <rule ref="Magento2.Security.XssTemplate.FoundUnescaped">
+        <exclude-pattern>packages/theme-base/Magento_Theme/templates/html/head/head_additional.phtml</exclude-pattern>
+    </rule>
+</ruleset>
