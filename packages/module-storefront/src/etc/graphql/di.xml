@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!--
+ This file is part of the MageObsidian - Storefront project.
+
+ SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+ SPDX-License-Identifier: MIT
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\GraphQl\Controller\GraphQl">
+        <plugin name="mage_obsidian_require_json_content_type"
+                type="MageObsidian\Storefront\Plugin\GraphQl\RequireJsonContentType"
+                sortOrder="10"/>
+    </type>
+</config>
