@@ -1,3 +1,6 @@
 /vendor/
 /.phpunit.cache/
+/.phpunit.packages.cache/
+/tools/ci-php/vendor/
+/tools/typecheck/node_modules/
 node_modules/

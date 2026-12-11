@@ -250,7 +250,7 @@ export function toRestAddress(
     if (address.company.trim() !== '') {
         rest.company = address.company;
     }
-    const optionalFields: Array<[keyof RestAddress, string]> = [
+    const optionalFields: Array<['prefix' | 'middlename' | 'suffix' | 'fax' | 'vat_id', string]> = [
         ['prefix', address.prefix],
         ['middlename', address.middlename],
         ['suffix', address.suffix],
@@ -259,7 +259,7 @@ export function toRestAddress(
     ];
     for (const [key, value] of optionalFields) {
         if ((value ?? '').trim() !== '') {
-            (rest as Record<string, unknown>)[key] = value;
+            rest[key] = value;
         }
     }
     if (extra.regionCode) {

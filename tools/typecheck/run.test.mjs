@@ -1,0 +1,57 @@
+// This file is part of the MageObsidian - Storefront project.
+//
+// SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+// SPDX-License-Identifier: MIT
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { buildResolvedConfig, findVueTsFiles, moduleAliases } from "./run.mjs";
+
+describe("vue-tsc runner helpers", () => {
+    it("discovers only production Vue files with lang=ts", () => {
+        const root = mkdtempSync(join(tmpdir(), "obsidian-typecheck-"));
+        try {
+            const web = join(root, "packages/module-demo/src/view/frontend/web/components");
+            const testDir = join(root, "packages/module-demo/src/Test/Js/stubs");
+            mkdirSync(web, { recursive: true });
+            mkdirSync(testDir, { recursive: true });
+
+            const tsVue = join(web, "Typed.vue");
+            writeFileSync(tsVue, '<script setup lang="ts">\nconst x: number = 1;\n</script>\n');
+            writeFileSync(join(web, "Plain.vue"), "<script setup>\nconst x = 1;\n</script>\n");
+            writeFileSync(join(testDir, "Stub.vue"), '<script setup lang="ts">\nconst y = 1;\n</script>\n');
+
+            assert.deepEqual(findVueTsFiles(root), [tsVue]);
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    it("maps module aliases from module.xml and framework paths", () => {
+        const root = mkdtempSync(join(tmpdir(), "obsidian-aliases-"));
+        try {
+            const etcDir = join(root, "packages/module-demo/src/etc");
+            mkdirSync(etcDir, { recursive: true });
+            writeFileSync(
+                join(etcDir, "module.xml"),
+                '<config><module name="MageObsidian_Demo"/></config>',
+            );
+
+            const aliases = moduleAliases(root, "/opt/framework");
+            assert.deepEqual(aliases["MageObsidian_Demo::js/*"], [
+                join(root, "packages/module-demo/src/view/frontend/web/js/*"),
+            ]);
+            assert.deepEqual(aliases["mage-obsidian/runtime/*"], [
+                "/opt/framework/packages/js-package-utils/src/runtime/*",
+            ]);
+
+            const cfg = buildResolvedConfig(root, "/opt/framework", ["/a.vue"]);
+            assert.deepEqual(cfg.files, ["/a.vue"]);
+            assert.equal(cfg.compilerOptions.baseUrl, root);
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+});

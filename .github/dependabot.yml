@@ -1,0 +1,62 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: composer
+    directory: /tools/ci-php
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /tools/typecheck
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /packages/module-catalog
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /packages/module-checkout
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /packages/module-customer
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /packages/module-gift-message
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /packages/module-instant-purchase
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /packages/module-inventory-in-store-pickup
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /packages/module-review
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /packages/module-sales
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /packages/module-search
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /packages/module-showcase
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /packages/module-storefront
+    schedule:
+      interval: weekly

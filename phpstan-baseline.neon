@@ -1,0 +1,547 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getBaseUrl\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/Block/Breadcrumbs.php
+
+		-
+			message: '#^PHPDoc tag @SuppressWarnings has invalid value \(\(PHPMD\.CamelCaseMethodName\) Magento framework hook name\.\)\: Unexpected token "\.CamelCaseMethodName\)", expected ''\)'' at offset 60 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: packages/module-catalog/src/Block/Breadcrumbs.php
+
+		-
+			message: '#^PHPDoc tag @SuppressWarnings has invalid value \(\(PHPMD\.CamelCaseMethodName\) Magento framework hook name\.\)\: Unexpected token "\.CamelCaseMethodName\)", expected ''\)'' at offset 60 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: packages/module-catalog/src/Block/CategoryTitle.php
+
+		-
+			message: '#^PHPDoc tag @SuppressWarnings has invalid value \(\(PHPMD\.UnusedFormalParameter\)\)\: Unexpected token "\.UnusedFormalParameter\)", expected ''\)'' at offset 134 on line 6$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: packages/module-catalog/src/Plugin/Catalog/ExpectWeeeTaxForCollection.php
+
+		-
+			message: '#^PHPDoc tag @SuppressWarnings has invalid value \(\(PHPMD\.ExcessiveParameterList\)\)\: Unexpected token "\.ExcessiveParameterList\)", expected ''\)'' at offset 276 on line 11$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: packages/module-catalog/src/Plugin/Weee/BatchTaxByEntity.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\CategoryInterface\:\:getDescription\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: packages/module-catalog/src/ViewModel/CategoryLanding.php
+
+		-
+			message: '#^PHPDoc tag @SuppressWarnings has invalid value \(\(PHPMD\.LongVariable\) Magento DI factory names are descriptive by convention\.\)\: Unexpected token "\.LongVariable\)", expected ''\)'' at offset 323 on line 9$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: packages/module-catalog/src/ViewModel/CategoryLanding.php
+
+		-
+			message: '#^Parameter \#1 \$category of method Magento\\Catalog\\Helper\\Output\:\:categoryAttribute\(\) expects Magento\\Catalog\\Model\\Category, Magento\\Catalog\\Api\\Data\\CategoryInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/module-catalog/src/ViewModel/CategoryLanding.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\CategoryInterface\:\:getUrlKey\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/ViewModel/CategoryShowcase.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Model\\Product\\Type\\AbstractType\:\:getUsedProducts\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ListingSwatches.php
+
+		-
+			message: '#^Parameter \#1 \$product of method Magento\\Catalog\\Helper\\Output\:\:productAttribute\(\) expects Magento\\Catalog\\Model\\Product, Magento\\Catalog\\Api\\Data\\ProductInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductAttributeOutput.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:getData\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductCard.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:getTypeInstance\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductCard.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:isSaleable\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductCard.php
+
+		-
+			message: '#^Parameter \#1 \$product of method Magento\\Catalog\\Helper\\Image\:\:init\(\) expects Magento\\Catalog\\Model\\Product, Magento\\Catalog\\Api\\Data\\ProductInterface given\.$#'
+			identifier: argument.type
+			count: 2
+			path: packages/module-catalog/src/ViewModel/ProductCard.php
+
+		-
+			message: '#^Parameter \#1 \$product of method Magento\\Checkout\\Helper\\Cart\:\:getAddUrl\(\) expects Magento\\Catalog\\Model\\Product, Magento\\Catalog\\Api\\Data\\ProductInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductCard.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:getData\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductGallery.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:getMediaGalleryImages\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductGallery.php
+
+		-
+			message: '#^Parameter \#1 \$product of method Magento\\Catalog\\Helper\\Image\:\:init\(\) expects Magento\\Catalog\\Model\\Product, Magento\\Catalog\\Api\\Data\\ProductInterface given\.$#'
+			identifier: argument.type
+			count: 4
+			path: packages/module-catalog/src/ViewModel/ProductGallery.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getCurrentCurrencyCode\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductOpenGraph.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between float and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductOpenGraph.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:getStore\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: packages/module-catalog/src/ViewModel/ProductStock.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:isAvailable\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductStock.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:getData\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductView.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:getPreconfiguredValues\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: packages/module-catalog/src/ViewModel/ProductView.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:getPriceInfo\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: packages/module-catalog/src/ViewModel/ProductView.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:getTypeInstance\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductView.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:isSaleable\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductView.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Framework\\Model\\AbstractModel\:\:getOutputFormat\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductView.php
+
+		-
+			message: '#^Parameter \#1 \$product of method Magento\\Catalog\\Helper\\Output\:\:productAttribute\(\) expects Magento\\Catalog\\Model\\Product, Magento\\Catalog\\Api\\Data\\ProductInterface given\.$#'
+			identifier: argument.type
+			count: 2
+			path: packages/module-catalog/src/ViewModel/ProductView.php
+
+		-
+			message: '#^Parameter \#2 \$saleableItem of method Magento\\Framework\\Pricing\\Render\:\:render\(\) expects Magento\\Framework\\Pricing\\SaleableInterface, Magento\\Catalog\\Api\\Data\\ProductInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/module-catalog/src/ViewModel/ProductView.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: packages/module-checkout/src/Model/Payment/NeedsOwnUi.php
+
+		-
+			message: '#^Instanceof between Magento\\Checkout\\Model\\ConfigProviderInterface and Magento\\Checkout\\Model\\ConfigProviderInterface will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: packages/module-checkout/src/Model/Payment/StoreScopedConfigProviders.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Checkout\\Model\\Session\:\:setMageObsidianPlaceRedirect\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-checkout/src/Model/PlaceRedirect.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Checkout\\Model\\Session\:\:getContinueShoppingUrl\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-checkout/src/ViewModel/CartItems.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 2
+			path: packages/module-checkout/src/ViewModel/CartItems.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: packages/module-checkout/src/ViewModel/CartItems.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Quote\\Model\\Quote\:\:getHasError\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-checkout/src/ViewModel/CartValidation.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Framework\\Model\\AbstractModel\:\:getOutputFormat\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-checkout/src/ViewModel/CheckoutConfig.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getBaseUrl\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-checkout/src/ViewModel/CheckoutConfig.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getCurrentCurrencyCode\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-checkout/src/ViewModel/CheckoutConfig.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Magento\\Customer\\Api\\Data\\CustomerInterface and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: packages/module-checkout/src/ViewModel/CheckoutConfig.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Magento\\Quote\\Model\\Quote\\Address\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: packages/module-checkout/src/ViewModel/CheckoutConfig.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{label\: string, amount\: float\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: packages/module-checkout/src/ViewModel/TaxDisplay.php
+
+		-
+			message: '#^PHPDoc tag @SuppressWarnings has invalid value \(\(PHPMD\.CamelCaseMethodName\) Magento framework hook name\.\)\: Unexpected token "\.CamelCaseMethodName\)", expected ''\)'' at offset 60 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: packages/module-downloadable/src/Block/Customer/Products/ListProducts.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Downloadable\\Model\\Link\\Purchased\:\:getPurchasedItems\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-downloadable/src/ViewModel/OrderItemLinks.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Framework\\DataObject\:\:getGiftMessageId\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: packages/module-gift-message/src/ViewModel/OrderGiftMessage.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getBaseUrl\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-inventory-in-store-pickup/src/ViewModel/InStorePickupRenderer.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Quote\\Model\\Quote\\Address\\Item\:\:getQuoteItem\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: packages/module-multishipping/src/ViewModel/LineOptions.php
+
+		-
+			message: '#^PHPDoc tag @SuppressWarnings has invalid value \(\(PHPMD\.CamelCaseMethodName\) Magento framework hook name\.\)\: Unexpected token "\.CamelCaseMethodName\)", expected ''\)'' at offset 60 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: packages/module-review/src/Block/Customer/ListCustomer.php
+
+		-
+			message: '#^Parameter \#1 \$size of method Magento\\Framework\\Data\\Collection\:\:setPageSize\(\) expects int, false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/module-review/src/Block/Customer/ListCustomer.php
+
+		-
+			message: '#^PHPDoc tag @SuppressWarnings has invalid value \(\(PHPMD\.CamelCaseMethodName\) Magento framework hook name\.\)\: Unexpected token "\.CamelCaseMethodName\)", expected ''\)'' at offset 60 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: packages/module-sales/src/Block/Order/History.php
+
+		-
+			message: '#^PHPDoc tag @SuppressWarnings has invalid value \(\(PHPMD\.CamelCaseMethodName\) Magento framework hook name\.\)\: Unexpected token "\.CamelCaseMethodName\)", expected ''\)'' at offset 60 on line 4$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: packages/module-sales/src/Block/OrderTitle.php
+
+		-
+			message: '#^Parameter \#1 \$title of method Magento\\Framework\\View\\Page\\Title\:\:set\(\) expects string, Magento\\Framework\\Phrase given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/module-sales/src/Block/OrderTitle.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Framework\\DataObject\:\:getChildrenItems\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-sales/src/ViewModel/ItemOptions.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Framework\\DataObject\:\:getHasChildren\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-sales/src/ViewModel/ItemOptions.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Framework\\DataObject\:\:getProductOptions\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: packages/module-sales/src/ViewModel/ItemOptions.php
+
+		-
+			message: '#^Method MageObsidian\\Sales\\ViewModel\\ItemOptions\:\:orderItem\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: packages/module-sales/src/ViewModel/ItemOptions.php
+
+		-
+			message: '#^Parameter \#1 \$product of method Magento\\Catalog\\Helper\\Image\:\:init\(\) expects Magento\\Catalog\\Model\\Product, Magento\\Catalog\\Api\\Data\\ProductInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/module-sales/src/ViewModel/OrderPresentation.php
+
+		-
+			message: '#^Parameter \#1 \$source of method Magento\\Tax\\Helper\\Data\:\:getCalculatedTaxes\(\) expects Magento\\Sales\\Model\\Order\|Magento\\Sales\\Model\\Order\\Creditmemo\|Magento\\Sales\\Model\\Order\\Invoice, Magento\\Framework\\DataObject given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/module-sales/src/ViewModel/TaxBreakdown.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Framework\\DataObject\\IdentityInterface\:\:getTtl\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-search/src/Model/Fragment/CacheTags.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getBaseUrl\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/Model/Navigation/MenuTree.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getRootCategoryId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/Model/Navigation/MenuTree.php
+
+		-
+			message: '#^Instanceof between MageObsidian\\Storefront\\Model\\PageBuilder\\Detector\\DetectorInterface and MageObsidian\\Storefront\\Model\\PageBuilder\\Detector\\DetectorInterface will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: packages/module-storefront/src/Model/PageBuilder/Enhancer.php
+
+		-
+			message: '#^Offset 0 on array\{0\: int\<0, max\>, 1\: int\<0, max\>, 2\: int, 3\: string, mime\: string, channels\?\: int, bits\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: packages/module-storefront/src/Model/PageBuilder/ImageDimensions.php
+
+		-
+			message: '#^Offset 1 on array\{0\: int\<0, max\>, 1\: int\<0, max\>, 2\: int, 3\: string, mime\: string, channels\?\: int, bits\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: packages/module-storefront/src/Model/PageBuilder/ImageDimensions.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getBaseUrl\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/Model/Seo/CanonicalUrlBuilder.php
+
+		-
+			message: '#^Cannot call method getData\(\) on Magento\\Framework\\View\\Element\\BlockInterface\|true\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: packages/module-storefront/src/Model/Seo/ClaimedSocialProperties.php
+
+		-
+			message: '#^Instanceof between Magento\\Framework\\View\\Asset\\AssetInterface and Magento\\Framework\\View\\Asset\\AssetInterface will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: packages/module-storefront/src/Model/Seo/EmittedCanonical.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getFrontendName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/Model/Seo/SocialMetaBuilder.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getBaseUrl\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/Model/Seo/StoreMediaUrl.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getBaseUrl\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/Model/Seo/WebManifestBuilder.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getFrontendName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/Model/Seo/WebManifestBuilder.php
+
+		-
+			message: '#^PHPDoc tag @SuppressWarnings has invalid value \(\(PHPMD\.UnusedFormalParameter\)\)\: Unexpected token "\.UnusedFormalParameter\)", expected ''\)'' at offset 124 on line 6$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: packages/module-storefront/src/Plugin/PageBuilder/SecureAuthoredStyles.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getAvailableCurrencyCodes\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/ViewModel/CurrencySwitcher.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getCurrentCurrencyCode\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: packages/module-storefront/src/ViewModel/CurrencySwitcher.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getRootCategoryId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/ViewModel/FeaturedCategories.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Search\\Model\\QueryFactory\:\:get\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/ViewModel/SearchForm.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getCurrentCurrencyCode\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/ViewModel/SiteConfig.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getGroupId\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: packages/module-storefront/src/ViewModel/StoreSwitcher.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:isActive\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/ViewModel/StoreSwitcher.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Model\\ResourceModel\\Store\\Collection\:\:getId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/ViewModel/StoreSwitcher.php
+
+		-
+			message: '#^Method MageObsidian\\Storefront\\ViewModel\\StoreSwitcher\:\:targetStore\(\) never returns Magento\\Store\\Model\\Store so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: packages/module-storefront/src/ViewModel/StoreSwitcher.php
+
+		-
+			message: '#^Method MageObsidian\\Storefront\\ViewModel\\StoreSwitcher\:\:targetStore\(\) should return Magento\\Store\\Model\\Store\|null but returns Magento\\Store\\Model\\ResourceModel\\Store\\Collection\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/module-storefront/src/ViewModel/StoreSwitcher.php
+
+		-
+			message: '#^Method MageObsidian\\Storefront\\ViewModel\\StoreSwitcher\:\:targetStore\(\) should return Magento\\Store\\Model\\Store\|null but returns Magento\\Store\\Model\\ResourceModel\\Store\\Collection\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: packages/module-storefront/src/ViewModel/StoreSwitcher.php
+
+		-
+			message: '#^Parameter \#1 \$group of method MageObsidian\\Storefront\\ViewModel\\StoreSwitcher\:\:targetStore\(\) expects Magento\\Store\\Model\\Group, Magento\\Store\\Api\\Data\\GroupInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/module-storefront/src/ViewModel/StoreSwitcher.php
+
+		-
+			message: '#^Parameter \#1 \$store of method Magento\\Store\\ViewModel\\SwitcherUrlProvider\:\:getTargetStoreRedirectUrl\(\) expects Magento\\Store\\Model\\Store, Magento\\Store\\Api\\Data\\StoreInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/module-storefront/src/ViewModel/StoreSwitcher.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(Magento\\Store\\Model\\ResourceModel\\Store\\Collection\)\: bool\)\|null, Closure\(Magento\\Store\\Model\\Store\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/module-storefront/src/ViewModel/StoreSwitcher.php
+
+		-
+			message: '#^Parameter \#1 \$size of method Magento\\Framework\\Data\\Collection\:\:setPageSize\(\) expects int, false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/module-wishlist/src/Plugin/CustomerData/WishlistSection.php
+
+		-
+			message: '#^Parameter \#1 \$product of method Magento\\Catalog\\Helper\\Image\:\:init\(\) expects Magento\\Catalog\\Model\\Product, Magento\\Catalog\\Api\\Data\\ProductInterface given\.$#'
+			identifier: argument.type
+			count: 1
+			path: packages/module-wishlist/src/ViewModel/ProductThumbnail.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: packages/module-wishlist/src/ViewModel/SharingTarget.php
