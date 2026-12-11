@@ -57,4 +57,12 @@ final class ThemeBaseHygieneTest extends TestCase
         self::assertFileDoesNotExist($themeBase . '/Magento_Store/layout/default.xml');
         self::assertFileDoesNotExist($themeBase . '/Magento_Search/templates/form.mini.phtml');
     }
+
+    public function testThemeBaseEnablesVueRuntimeOnly(): void
+    {
+        $configPath = dirname(__DIR__, 2) . '/packages/theme-base/web/theme.config.js';
+        $source = (string) file_get_contents($configPath);
+
+        self::assertMatchesRegularExpression('/\bvue\s*:\s*\{[^}]*\bruntimeOnly\s*:\s*true\b/s', $source);
+    }
 }
