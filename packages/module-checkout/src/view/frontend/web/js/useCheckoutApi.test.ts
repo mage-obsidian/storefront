@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createCheckoutApi } from "./useCheckoutApi.ts";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 const REST = "https://shop.test/rest/default/V1/";
 
@@ -150,5 +151,32 @@ describe("createCheckoutApi — errors", () => {
         const api = createCheckoutApi({ restBaseUrl: REST, isLoggedIn: true });
 
         await expect(api.getPaymentMethods()).rejects.toThrow("Checkout request failed (500)");
+    });
+
+    it("translates the status message of a failed cart request", async () => {
+        mockFetch(null, false, 503);
+        vi.spyOn(i18n, "$t").mockImplementation((phrase, ...args) => `[es] ${phrase} ${args.join(",")}`);
+        const api = createCheckoutApi({ restBaseUrl: REST, isLoggedIn: true });
+
+        await expect(api.getPaymentMethods()).rejects.toThrow("[es] Checkout request failed (%1) 503");
+    });
+
+    it("translates the status message of a failed root request", async () => {
+        mockFetch(null, false, 429);
+        vi.spyOn(i18n, "$t").mockImplementation((phrase, ...args) => `[es] ${phrase} ${args.join(",")}`);
+        const api = createCheckoutApi({ restBaseUrl: REST, isLoggedIn: false, maskedCartId: "m" });
+
+        await expect(api.isEmailAvailable("a@shop.test")).rejects.toThrow("[es] Checkout request failed (%1) 429");
+    });
+
+    it("uses the label the theme passes for a failed request", async () => {
+        mockFetch(null, false, 500);
+        const api = createCheckoutApi({
+            restBaseUrl: REST,
+            isLoggedIn: true,
+            labels: { requestFailed: "Falló el pago (%1)" },
+        });
+
+        await expect(api.getPaymentMethods()).rejects.toThrow("Falló el pago (500)");
     });
 });

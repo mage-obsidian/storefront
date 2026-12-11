@@ -43,6 +43,7 @@ class ListingSwatchState
                     'id' => $option['id'],
                     'label' => $option['label'],
                     'kind' => $option['kind'],
+                    'type' => $option['type'],
                     'value' => $option['value'],
                     'image' => $position === $pictured
                         ? $this->imageOf($variants, $group['source']['id'], $option['id'], $variantImage)

@@ -137,11 +137,6 @@ class StyleBlock
         return $stable === [] ? $html : strtr($html, $stable);
     }
 
-    /**
-     * @param string $css
-     *
-     * @return bool
-     */
     private function mentionsMarker(string $html): bool
     {
         foreach (self::MARKERS as $marker) {
@@ -167,7 +162,7 @@ class StyleBlock
             }
             $offset += strlen($match[0]);
 
-            $valid = isset($match['media']) && $match['media'] !== ''
+            $valid = $match['media'] !== ''
                 ? $this->isGeneratedMediaBody($match['body'])
                 : $this->isGeneratedSelectorList($match['selectors']);
             if (!$valid) {

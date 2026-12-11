@@ -2,6 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
+import { i18n, interpolate } from 'mage-obsidian/runtime/i18nCore.ts';
 /**
  * `useGiftMessage` — thin wrapper over Magento's native gift-message REST
  * endpoints (the same ones the Knockout cart used). It resolves the cart path by
@@ -16,6 +17,11 @@ export interface GiftMessageEndpoint {
     restBaseUrl: string;
     isLoggedIn: boolean;
     maskedCartId: string;
+    labels?: GiftMessageLabels;
+}
+
+export interface GiftMessageLabels {
+    requestFailed?: string;
 }
 
 export interface GiftMessageData {
@@ -39,8 +45,12 @@ const JSON_HEADERS = {
 };
 
 export function useGiftMessage(endpoint: GiftMessageEndpoint) {
-    const { restBaseUrl = '', isLoggedIn = false, maskedCartId = '' } = endpoint || {};
+    const { restBaseUrl = '', isLoggedIn = false, maskedCartId = '', labels = {} } = endpoint || {};
     const cartPath = isLoggedIn ? 'carts/mine' : `guest-carts/${maskedCartId}`;
+    const requestFailed = (status: number): string =>
+        labels.requestFailed === undefined
+            ? i18n.$t('Gift message request failed (%1)', status)
+            : interpolate(labels.requestFailed, [status]);
 
     async function post(path: string, data: GiftMessageData): Promise<boolean> {
         const response = await fetch(`${restBaseUrl}${cartPath}/${path}`, {
@@ -51,7 +61,7 @@ export function useGiftMessage(endpoint: GiftMessageEndpoint) {
         });
         const payload = await response.json().catch(() => null);
         if (!response.ok) {
-            throw new Error(formatError(payload) || `Gift message request failed (${response.status})`);
+            throw new Error(formatError(payload) || requestFailed(response.status));
         }
         return true;
     }

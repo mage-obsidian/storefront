@@ -378,3 +378,52 @@ describe("ProductForm — quantity increments", () => {
         expect(field.attributes("step")).toBe("1");
     });
 });
+
+describe("ProductForm swatch types", () => {
+    function withSwatches(entries) {
+        return mount(ProductForm, {
+            props: {
+                config: config(),
+                swatches: JSON.stringify({ 93: entries }),
+                productId: 7,
+                action: "/checkout/cart/add",
+                labels: LABELS,
+            },
+        });
+    }
+
+    it("renders a text swatch as its label even when its value looks like a colour or a path", () => {
+        const wrapper = withSwatches({
+            5: { type: "0", value: "#ff0000", label: "Red" },
+            6: { type: "0", value: "S/M", label: "Blue" },
+        });
+
+        expect(wrapper.find('[data-option-id="5"]').classes()).toContain("pdp__swatch--text");
+        expect(wrapper.find('[data-option-id="5"]').text()).toBe("Red");
+        expect(wrapper.find('[data-option-id="6"]').text()).toBe("Blue");
+        expect(wrapper.find('[data-option-id="6"] .pdp__swatch-chip').exists()).toBe(false);
+    });
+
+    it("renders colour and image swatches by their type", () => {
+        const wrapper = withSwatches({
+            5: { type: 1, value: "#ff0000", label: "Red" },
+            6: { type: "2", value: "https://shop.test/media/attribute/swatch/blue.png", label: "Blue" },
+        });
+
+        expect(wrapper.find('[data-option-id="5"] .pdp__swatch-chip').exists()).toBe(true);
+        expect(wrapper.find('[data-option-id="6"] .pdp__swatch-chip').exists()).toBe(true);
+        expect(wrapper.find('[data-option-id="6"]').classes()).not.toContain("pdp__swatch--text");
+    });
+
+    it("falls back to the label for a visual swatch with no value", () => {
+        const wrapper = withSwatches({ 5: { type: "2", value: "", label: "Red" } });
+
+        expect(wrapper.find('[data-option-id="5"]').text()).toBe("Red");
+    });
+
+    it("still reads the value when the swatch carries no type", () => {
+        const wrapper = withSwatches({ 5: { value: "#ff0000" } });
+
+        expect(wrapper.find('[data-option-id="5"] .pdp__swatch-chip').exists()).toBe(true);
+    });
+});

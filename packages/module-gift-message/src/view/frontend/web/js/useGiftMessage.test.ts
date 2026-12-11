@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { useGiftMessage } from "./useGiftMessage.js";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 const BASE = "https://shop.test/rest/default/V1/";
 
@@ -16,7 +17,16 @@ beforeEach(() => {
 });
 afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
+
+function unreadableFailure(status) {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+        ok: false,
+        status,
+        json: () => Promise.reject(new Error("not json")),
+    }));
+}
 
 describe("useGiftMessage", () => {
     it("posts the order message to carts/mine for a logged-in shopper, XHR-flagged", async () => {
@@ -57,5 +67,35 @@ describe("useGiftMessage", () => {
 
         await expect(api.saveOrderMessage({ sender: "", recipient: "", message: "x" }))
             .rejects.toThrow("The gift message is invalid.");
+    });
+
+    it("translates the status message of an unreadable failure", async () => {
+        unreadableFailure(503);
+        vi.spyOn(i18n, "$t").mockImplementation((phrase, ...args) => `[es] ${phrase} ${args.join(",")}`);
+        const api = useGiftMessage({ restBaseUrl: BASE, isLoggedIn: true, maskedCartId: "" });
+
+        await expect(api.saveOrderMessage({ sender: "", recipient: "", message: "x" }))
+            .rejects.toThrow("[es] Gift message request failed (%1) 503");
+    });
+
+    it("falls back to the English status message without a dictionary", async () => {
+        unreadableFailure(503);
+        const api = useGiftMessage({ restBaseUrl: BASE, isLoggedIn: true, maskedCartId: "" });
+
+        await expect(api.saveOrderMessage({ sender: "", recipient: "", message: "x" }))
+            .rejects.toThrow("Gift message request failed (503)");
+    });
+
+    it("uses the label the theme passes for an unreadable failure", async () => {
+        unreadableFailure(502);
+        const api = useGiftMessage({
+            restBaseUrl: BASE,
+            isLoggedIn: true,
+            maskedCartId: "",
+            labels: { requestFailed: "No pudimos guardar el mensaje (%1)" },
+        });
+
+        await expect(api.saveItemMessage(1, { sender: "", recipient: "", message: "x" }))
+            .rejects.toThrow("No pudimos guardar el mensaje (502)");
     });
 });

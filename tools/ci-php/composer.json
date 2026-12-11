@@ -37,6 +37,7 @@
         "magento/module-layered-navigation": "*",
         "magento/module-login-as-customer-api": "*",
         "magento/module-multishipping": "*",
+        "magento/module-order-cancellation": "*",
         "magento/module-page-cache": "*",
         "magento/module-payment": "*",
         "magento/module-persistent": "*",

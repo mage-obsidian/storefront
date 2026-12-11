@@ -5,6 +5,7 @@
 import { defineConfig } from "vitest/config";
 import vue from "@vitejs/plugin-vue";
 import { fileURLToPath } from "node:url";
+import { frameworkPath } from "../../tools/vitest/framework.js";
 
 // Unit tests for the gift-message island. The `Vendor_Module::path` specifier is
 // resolved by the engine's Vite plugins at build time; for tests we alias the
@@ -17,6 +18,7 @@ export default defineConfig({
     },
     resolve: {
         alias: {
+            "mage-obsidian/runtime": frameworkPath("packages/js-package-utils/src/runtime"),
             "MageObsidian_GiftMessage::js/useGiftMessage": fileURLToPath(
                 new URL("./src/view/frontend/web/js/useGiftMessage.ts", import.meta.url),
             ),

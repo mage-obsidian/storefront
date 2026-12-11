@@ -71,6 +71,24 @@ describe("recording", () => {
 
         expect(recentIds("viewed", config(), { now: NOW })).toEqual(["9"]);
     });
+
+    it("keeps only the declared fields of what it finds in storage", () => {
+        window.localStorage.setItem(
+            STORAGE_KEYS.viewed,
+            JSON.stringify([
+                { id: "5", at: NOW, scope: "website-1", injected: "<img src=x>" },
+                { id: "6", scope: "website-1" },
+                "junk",
+            ]),
+        );
+
+        record("viewed", "9", config(), { now: NOW + 1000 });
+
+        expect(JSON.parse(window.localStorage.getItem(STORAGE_KEYS.viewed) ?? "[]")).toEqual([
+            { id: "9", at: NOW + 1000, scope: "website-1" },
+            { id: "5", at: NOW, scope: "website-1" },
+        ]);
+    });
 });
 
 describe("reading", () => {

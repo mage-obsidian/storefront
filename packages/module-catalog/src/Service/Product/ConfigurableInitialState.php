@@ -23,6 +23,8 @@ namespace MageObsidian\Catalog\Service\Product;
  */
 class ConfigurableInitialState
 {
+    private const KIND_BY_TYPE = [1 => 'color', 2 => 'image'];
+
     /**
      * Build the groups from core's assembled configurable + swatch JSON.
      *
@@ -30,7 +32,7 @@ class ConfigurableInitialState
      * @param string $swatchJson Output of getJsonSwatchConfig(), or an empty map.
      *
      * @return array<int, array{id: string, code: string, label: string, options: array<int, array{
-     *     id: string, label: string, kind: string, value: string, available: bool
+     *     id: string, label: string, kind: string, type: int|null, value: string, available: bool
      * }>}>
      */
     public function build(string $configJson, string $swatchJson = '{}'): array
@@ -53,6 +55,7 @@ class ConfigurableInitialState
                     'id' => $optionId,
                     'label' => (string)($option['label'] ?? ''),
                     'kind' => $swatch['kind'],
+                    'type' => $swatch['type'],
                     'value' => $swatch['value'],
                     'available' => $this->isAvailable($index, $attributeId, $optionId),
                 ];
@@ -90,28 +93,37 @@ class ConfigurableInitialState
     }
 
     /**
-     * Classify a swatch the way the component does: a value starting with "#" is
-     * a colour, one containing "/" is an image path, anything else renders as
-     * its text label.
+     * Classify a swatch the way the component does: by the swatch type Magento
+     * stores (1 colour, 2 image, anything else text), and only by its value
+     * ("#" colour, "/" image) when the config carries no type.
      *
      * @param array $swatches
      * @param string $attributeId
      * @param string $optionId
      *
-     * @return array{kind: string, value: string}
+     * @return array{kind: string, type: int|null, value: string}
      */
     private function swatchOf(array $swatches, string $attributeId, string $optionId): array
     {
-        $value = (string)($swatches[$attributeId][$optionId]['value'] ?? '');
+        $swatch = $swatches[$attributeId][$optionId] ?? [];
+        $value = (string)($swatch['value'] ?? '');
+        $type = is_numeric($swatch['type'] ?? null) ? (int)$swatch['type'] : null;
+        $kind = $type === null ? $this->kindOfValue($value) : (self::KIND_BY_TYPE[$type] ?? 'text');
 
+        if ($kind === 'text' || $value === '') {
+            return ['kind' => 'text', 'type' => $type, 'value' => ''];
+        }
+
+        return ['kind' => $kind, 'type' => $type, 'value' => $value];
+    }
+
+    private function kindOfValue(string $value): string
+    {
         if (str_starts_with($value, '#')) {
-            return ['kind' => 'color', 'value' => $value];
-        }
-        if (str_contains($value, '/')) {
-            return ['kind' => 'image', 'value' => $value];
+            return 'color';
         }
 
-        return ['kind' => 'text', 'value' => ''];
+        return str_contains($value, '/') ? 'image' : 'text';
     }
 
     /**

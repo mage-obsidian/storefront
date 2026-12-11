@@ -9,6 +9,7 @@ import { ref, useTemplateRef } from "vue";
 import Field from "MageObsidian_Storefront::form/Field";
 import { bool, shape, text } from "MageObsidian_ModernFrontend::js/payload";
 import { getFormKey } from "MageObsidian_Storefront::js/form-key-provider";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 // Order cancellation island. Replaces Luma's RequireJS `cancelOrderModal`: a
 // "Cancel Order" action that opens an accessible <dialog>, collects a reason and
@@ -23,6 +24,7 @@ interface Labels {
     confirm?: string;
     close?: string;
     submitting?: string;
+    failure?: string;
 }
 
 const props = withDefaults(
@@ -51,7 +53,7 @@ const submitting = ref(false);
 const error = ref("");
 
 const CANCEL_PATH = "mageobsidian-sales/order/cancel";
-const FAILURE = "Unable to cancel the order.";
+const FAILURE = t.failure ?? i18n.$t("Unable to cancel the order.");
 const answer = shape({ success: bool(false), message: text("") });
 
 const endpoint = (): string =>
