@@ -167,6 +167,20 @@ class RenderListingFragmentTest extends TestCase
         $this->assertSame([null, true, true, true], $this->plugin()->beforeLoadLayout($view));
     }
 
+    public function testLoadLayoutLeavesHandlesUntouchedWhenTheGateRejects(): void
+    {
+        $update = $this->getMockBuilder(\Magento\Framework\View\Layout\ProcessorInterface::class)->getMock();
+        $update->expects($this->never())->method('addHandle');
+        $layout = $this->createMock(LayoutInterface::class);
+        $layout->method('getUpdate')->willReturn($update);
+        $view = $this->createMock(ViewInterface::class);
+        $view->method('getLayout')->willReturn($layout);
+
+        $this->gate->method('isRequested')->willReturn(false);
+
+        $this->assertSame([null, true, true, true], $this->plugin()->beforeLoadLayout($view));
+    }
+
     private function plugin(): RenderListingFragment
     {
         $request = $this->createMock(HttpRequest::class);

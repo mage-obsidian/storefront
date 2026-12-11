@@ -13,15 +13,7 @@
                     class="MageObsidian\ModernFrontend\Block\Template"
                     name="customer.links"
                     template="Magento_Customer::header/customer_links.phtml"
-            >
-                <arguments>
-                    <argument
-                            name="customer_authentication_status"
-                            xsi:type="object"
-                    >MageObsidian\ModernFrontend\ViewModel\customer\CustomerAuthenticationStatus
-                    </argument>
-                </arguments>
-            </block>
+            />
         </referenceContainer>
     </body>
 </page>

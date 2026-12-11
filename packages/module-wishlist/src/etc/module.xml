@@ -13,6 +13,8 @@
                  neutralization from the storefront foundation. -->
             <module name="MageObsidian_Storefront"/>
             <module name="MageObsidian_ModernFrontend"/>
+            <module name="MageObsidian_Checkout"/>
+            <module name="MageObsidian_ModernFrontendTwig"/>
             <!-- The account shell and sidebar live in the customer domain. -->
             <module name="MageObsidian_Customer"/>
             <!-- Load after the core wishlist module whose frontend this adapts. -->

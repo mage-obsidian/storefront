@@ -10,6 +10,7 @@
     <module name="MageObsidian_Showcase">
         <sequence>
             <module name="MageObsidian_ModernFrontend"/>
+            <module name="MageObsidian_ModernFrontendTwig"/>
         </sequence>
     </module>
 </config>

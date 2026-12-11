@@ -11,6 +11,7 @@
         <sequence>
             <module name="MageObsidian_Storefront"/>
             <module name="MageObsidian_ModernFrontend"/>
+            <module name="MageObsidian_ModernFrontendTwig"/>
             <!-- Hooks into the catalog PDP (review_summary / reviews child blocks). -->
             <module name="MageObsidian_Catalog"/>
             <!-- Load after the core review module whose frontend this adapts. -->

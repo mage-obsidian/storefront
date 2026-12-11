@@ -14,6 +14,7 @@
                  and inherits its legacy-layout neutralization. -->
             <module name="MageObsidian_Storefront"/>
             <module name="MageObsidian_ModernFrontend"/>
+            <module name="MageObsidian_ModernFrontendTwig"/>
             <!-- Load after the core catalog/swatches modules whose frontend this
                  adapts, so our re-declared layout wins the merge. -->
             <module name="Magento_Catalog"/>
