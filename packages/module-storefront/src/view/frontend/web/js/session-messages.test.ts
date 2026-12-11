@@ -90,6 +90,15 @@ describe("cookie channel", () => {
         expect(readCookieMessages()).toEqual([{ type: "success", text: "Saved." }]);
     });
 
+    it("drops the keys a message does not declare", () => {
+        setRawCookie('[{"type":"success","text":"Saved.","html":true,"__proto__":{"polluted":true},"extra":"x"}]');
+
+        const [message] = readCookieMessages();
+
+        expect(message).toEqual({ type: "success", text: "Saved." });
+        expect(Object.keys(message)).toEqual(["type", "text"]);
+    });
+
     it("returns nothing when the payload is valid JSON but not an array", () => {
         setCookie({ type: "success", text: "Saved." });
 

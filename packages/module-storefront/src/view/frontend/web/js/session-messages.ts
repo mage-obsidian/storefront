@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import events from 'MageObsidian_ModernFrontend::js/events';
-import { list, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
+import { list, shape, strictShape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
 import { readCookie } from 'mage-obsidian/runtime/sectionStoreCore.ts';
 import { deleteCookie } from 'mage-obsidian/runtime/cookies.ts';
 import { LifecycleEvent } from 'mage-obsidian/runtime/lifecycleEvents.ts';
@@ -23,7 +23,7 @@ const TONES: Record<string, NotificationTone> = {
     notice: NotificationTone.Notice,
 };
 
-const sessionMessage = shape({ type: text(undefined), text: text(undefined) });
+const sessionMessage = strictShape({ type: text(undefined), text: text(undefined) });
 
 const sessionMessages = list(sessionMessage);
 

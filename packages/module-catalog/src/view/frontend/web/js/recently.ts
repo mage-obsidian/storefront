@@ -2,7 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { map, num, shape, text } from "MageObsidian_ModernFrontend::js/payload";
+import { list, map, num, shape, strictShape, text } from "MageObsidian_ModernFrontend::js/payload";
 
 export const STORAGE_KEYS = {
     viewed: "mage-obsidian-recently-viewed",
@@ -58,6 +58,8 @@ export interface SyncOptions {
 
 const serverItems = map(shape({ added_at: num(0), product_id: text("") }));
 
+const storedEntries = list(strictShape({ id: text(null), at: num(null), scope: text(undefined) }));
+
 function open(storage?: Storage): Storage | null {
     try {
         return storage ?? window.localStorage;
@@ -71,13 +73,8 @@ function load(kind: RecentKind, storage: Storage | null): StoredEntry[] {
         return [];
     }
     try {
-        const parsed: unknown = JSON.parse(storage.getItem(STORAGE_KEYS[kind]) ?? "[]");
-        if (!Array.isArray(parsed)) {
-            return [];
-        }
-        return parsed.filter(
-            (entry): entry is StoredEntry =>
-                typeof entry === "object" && entry !== null && typeof entry.id === "string" && typeof entry.at === "number",
+        return storedEntries(JSON.parse(storage.getItem(STORAGE_KEYS[kind]) ?? "[]")).filter(
+            (entry): entry is StoredEntry => entry.id !== null && entry.at !== null,
         );
     } catch {
         return [];
