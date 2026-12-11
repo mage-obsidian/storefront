@@ -7,13 +7,15 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from "vue";
 import Field from "MageObsidian_Storefront::form/Field";
+import { bool, shape, text } from "MageObsidian_ModernFrontend::js/payload";
+import { getFormKey } from "MageObsidian_Storefront::js/form-key-provider";
 
 // Order cancellation island. Replaces Luma's RequireJS `cancelOrderModal`: a
 // "Cancel Order" action that opens an accessible <dialog>, collects a reason and
-// submits the `cancelOrder` GraphQL mutation (the order id is base64-encoded into
-// a GraphQL ID, mirroring core). The server gates availability via the
-// OrderCancellationUi Config ViewModel, so this only mounts when cancellable. On
-// success the page reloads to show the new status; errors surface in the dialog.
+// posts it with the form key to the module's cancel action. The server gates
+// availability via the OrderCancellationUi Config ViewModel, so this only mounts
+// when cancellable. On success the page reloads to show the new status; errors
+// surface in the dialog.
 interface Labels {
     cancel?: string;
     title?: string;
@@ -30,7 +32,8 @@ const props = withDefaults(
         // The reasons config is a keyed map (reason1..reasonN) server-side, so it
         // arrives as an object; normalize to a list of descriptions.
         reasons: string[] | Record<string, string>;
-        graphqlUrl: string;
+        cancelUrl?: string;
+        graphqlUrl?: string;
         labels?: Labels;
     }>(),
     {
@@ -47,12 +50,12 @@ const reason = ref(reasonList[0] ?? "");
 const submitting = ref(false);
 const error = ref("");
 
-const MUTATION = `mutation cancelOrder($order_id: ID!, $reason: String!) {
-  cancelOrder(input: {order_id: $order_id, reason: $reason}) {
-    error
-    order { status }
-  }
-}`;
+const CANCEL_PATH = "mageobsidian-sales/order/cancel";
+const FAILURE = "Unable to cancel the order.";
+const answer = shape({ success: bool(false), message: text("") });
+
+const endpoint = (): string =>
+    props.cancelUrl || new URL(CANCEL_PATH, props.graphqlUrl ?? document.baseURI).toString();
 
 function open(): void {
     error.value = "";
@@ -67,28 +70,28 @@ async function submit(): Promise<void> {
     submitting.value = true;
     error.value = "";
     try {
-        const response = await fetch(props.graphqlUrl, {
+        const body = new FormData();
+        body.set("form_key", getFormKey());
+        body.set("order_id", String(props.orderId));
+        body.set("reason", reason.value);
+        const response = await fetch(endpoint(), {
             method: "POST",
+            credentials: "same-origin",
             headers: {
-                "Content-Type": "application/json",
                 Accept: "application/json",
                 "X-Requested-With": "XMLHttpRequest",
             },
-            body: JSON.stringify({
-                query: MUTATION,
-                variables: { order_id: btoa(String(props.orderId)), reason: reason.value },
-            }),
+            body,
         });
-        const payload = await response.json();
-        const result = payload?.data?.cancelOrder;
-        if (!result || result.error || payload.errors) {
-            error.value = result?.error || payload?.errors?.[0]?.message || "Unable to cancel the order.";
+        const result = answer(await response.json());
+        if (!response.ok || result?.success !== true) {
+            error.value = result?.message || FAILURE;
             submitting.value = false;
             return;
         }
         window.location.reload();
     } catch {
-        error.value = "Unable to cancel the order.";
+        error.value = FAILURE;
         submitting.value = false;
     }
 }

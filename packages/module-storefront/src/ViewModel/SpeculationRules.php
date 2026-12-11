@@ -103,7 +103,7 @@ class SpeculationRules implements ArgumentInterface
      */
     public function getRulesJson(): string
     {
-        return json_encode($this->getRules(), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return json_encode($this->getRules(), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_THROW_ON_ERROR);
     }
 
     /**

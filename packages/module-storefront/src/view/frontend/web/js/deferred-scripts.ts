@@ -25,6 +25,8 @@ const SIGNALS = ["pointerdown", "keydown", "touchstart", "wheel", "scroll"] as c
 
 const armed = new WeakSet<Element>();
 
+const isEventHandler = (name: string): boolean => name.trim().toLowerCase().startsWith("on");
+
 export function loadDeferredScript(element: HTMLElement, doc: Document = document): HTMLScriptElement | null {
     const src = element.getAttribute("data-src");
     if (!src || element.dataset.deferredLoaded === "1") {
@@ -42,7 +44,9 @@ export function loadDeferredScript(element: HTMLElement, doc: Document = documen
     } catch {
         attributes = {};
     }
-    Object.entries(attributes).forEach(([name, value]) => script.setAttribute(name, value));
+    Object.entries(attributes)
+        .filter(([name]) => !isEventHandler(name))
+        .forEach(([name, value]) => script.setAttribute(name, value));
 
     doc.head.appendChild(script);
     element.dispatchEvent(new CustomEvent("obsidian:deferred-loaded", { bubbles: true, detail: { src } }));

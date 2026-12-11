@@ -59,6 +59,16 @@ class StyleBlock
 
     private const string CLASS_PREFIX = 'background-image-';
 
+    private const string DECLARATIONS = '\\{[^{}]*\\}';
+
+    private const string NEXT_RULE = '/\\G\\s*(?:(?<media>@media\\b[^@{};]*)\\{(?<body>(?:\\s*[^@{}]+'
+        . self::DECLARATIONS . ')+\\s*)\\}|(?<selectors>[^@{}]+)' . self::DECLARATIONS . ')\\s*/';
+
+    private const string PLAIN_RULE = '/\\s*(?<selectors>[^@{}]+)' . self::DECLARATIONS . '/';
+
+    private const string GENERATED_SELECTOR = '/^(?:#html-body \\[data-pb-style=(["\']?)[A-Za-z0-9_-]+\\1\\]'
+        . '[\\w\\s.:>#()-]*|\\.background-image-[0-9a-f]{13,})$/';
+
     /**
      * @param SecureHtmlRenderer $secureRenderer
      */
@@ -74,7 +84,7 @@ class StyleBlock
      */
     public function rewrite(string $html): string
     {
-        if (stripos($html, '<style') === false || !$this->isGenerated($html)) {
+        if (stripos($html, '<style') === false || !$this->mentionsMarker($html)) {
             return $html;
         }
 
@@ -107,7 +117,7 @@ class StyleBlock
         $stable = [];
         foreach ($blocks as $block) {
             $css = $block[1];
-            if (!preg_match_all(self::GENERATED_CLASS, $css, $found)) {
+            if (!$this->isGenerated($css) || !preg_match_all(self::GENERATED_CLASS, $css, $found)) {
                 continue;
             }
 
@@ -132,14 +142,65 @@ class StyleBlock
      *
      * @return bool
      */
-    private function isGenerated(string $css): bool
+    private function mentionsMarker(string $html): bool
     {
         foreach (self::MARKERS as $marker) {
-            if (str_contains($css, $marker)) {
+            if (str_contains($html, $marker)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private function isGenerated(string $css): bool
+    {
+        if (trim($css) === '') {
+            return false;
+        }
+
+        $offset = 0;
+        $length = strlen($css);
+        while ($offset < $length) {
+            if (!preg_match(self::NEXT_RULE, $css, $match, 0, $offset)) {
+                return false;
+            }
+            $offset += strlen($match[0]);
+
+            $valid = isset($match['media']) && $match['media'] !== ''
+                ? $this->isGeneratedMediaBody($match['body'])
+                : $this->isGeneratedSelectorList($match['selectors']);
+            if (!$valid) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function isGeneratedMediaBody(string $body): bool
+    {
+        if (!preg_match_all(self::PLAIN_RULE, $body, $rules, PREG_SET_ORDER)) {
+            return false;
+        }
+
+        foreach ($rules as $rule) {
+            if (!$this->isGeneratedSelectorList($rule['selectors'])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function isGeneratedSelectorList(string $selectors): bool
+    {
+        foreach (explode(',', $selectors) as $selector) {
+            if (!preg_match(self::GENERATED_SELECTOR, trim($selector))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

@@ -39,6 +39,16 @@ describe("loadDeferredScript", () => {
         expect(script?.hasAttribute("data-extra")).toBe(false);
     });
 
+    it("never copies an inline event handler onto the script", () => {
+        const script = loadDeferredScript(
+            declare(`data-attributes='{"onload":"alert(1)","OnError":"alert(2)","id":"tag"}'`),
+        );
+
+        expect(script!.hasAttribute("onload")).toBe(false);
+        expect(script!.hasAttribute("onerror")).toBe(false);
+        expect(script!.getAttribute("id")).toBe("tag");
+    });
+
     it("loads a script once however often it is asked", () => {
         const element = declare("");
 

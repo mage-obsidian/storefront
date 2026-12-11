@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { fillWidgets } from "./recent-products";
+import { fillWidgets, type FillOptions } from "./recent-products";
 import { readConfig, record } from "./recently";
 
 const NOW = 1_800_000_000_000;
@@ -19,6 +19,8 @@ const remember = (kind: "viewed" | "compared", ...ids: string[]) =>
 
 const section = () => document.querySelector<HTMLElement>("[data-recent-products]")!;
 
+const fill = (options: FillOptions = {}) => fillWidgets({ origin: "https://shop.test", ...options });
+
 beforeEach(() => {
     window.localStorage.clear();
     document.body.innerHTML = "";
@@ -30,7 +32,7 @@ describe("filling the recently viewed and compared widgets", () => {
         remember("viewed", "4", "9");
         const fetcher = vi.fn(async () => "<article>Card</article>");
 
-        await fillWidgets({ now: NOW + 5000, fetcher });
+        await fill({ now: NOW + 5000, fetcher });
 
         expect(fetcher).toHaveBeenCalledWith("https://shop.test/mageobsidian-catalog/recent/cards?ids=9%2C4&count=5");
         expect(section().hidden).toBe(false);
@@ -41,7 +43,7 @@ describe("filling the recently viewed and compared widgets", () => {
         document.body.innerHTML = CONFIG + widget("viewed");
         const fetcher = vi.fn(async () => "<article>Card</article>");
 
-        await fillWidgets({ now: NOW, fetcher });
+        await fill({ now: NOW, fetcher });
 
         expect(fetcher).not.toHaveBeenCalled();
         expect(section().hidden).toBe(true);
@@ -51,7 +53,7 @@ describe("filling the recently viewed and compared widgets", () => {
         document.body.innerHTML = CONFIG + widget("viewed");
         remember("viewed", "4");
 
-        await fillWidgets({ now: NOW + 1000, fetcher: async () => "  " });
+        await fill({ now: NOW + 1000, fetcher: async () => "  " });
 
         expect(section().hidden).toBe(true);
     });
@@ -60,7 +62,7 @@ describe("filling the recently viewed and compared widgets", () => {
         document.body.innerHTML = CONFIG + widget("viewed");
         remember("viewed", "4");
 
-        await fillWidgets({
+        await fill({
             now: NOW + 1000,
             fetcher: async () => {
                 throw new Error("offline");
@@ -76,7 +78,7 @@ describe("filling the recently viewed and compared widgets", () => {
         remember("compared", "7");
         const fetcher = vi.fn(async () => "<article>Card</article>");
 
-        await fillWidgets({ now: NOW + 1000, fetcher });
+        await fill({ now: NOW + 1000, fetcher });
 
         expect(fetcher).toHaveBeenCalledWith(expect.stringContaining("ids=7"));
     });
@@ -86,7 +88,7 @@ describe("filling the recently viewed and compared widgets", () => {
         remember("viewed", "4", "9");
         const fetcher = vi.fn(async () => "<article>Card</article>");
 
-        await fillWidgets({ now: NOW + 5000, fetcher });
+        await fill({ now: NOW + 5000, fetcher });
 
         expect(fetcher).toHaveBeenCalledWith(expect.stringContaining("ids=4&"));
     });
@@ -96,9 +98,36 @@ describe("filling the recently viewed and compared widgets", () => {
         remember("viewed", "1", "2", "3");
         const fetcher = vi.fn(async () => "<article>Card</article>");
 
-        await fillWidgets({ now: NOW + 5000, fetcher });
+        await fill({ now: NOW + 5000, fetcher });
 
         expect(fetcher).toHaveBeenCalledWith(expect.stringContaining("ids=3%2C2&count=2"));
+    });
+
+    it("never asks for more products than the endpoint serves", async () => {
+        document.body.innerHTML = CONFIG + widget("viewed", 50);
+        remember("viewed", ...Array.from({ length: 25 }, (_, index) => String(index + 1)));
+        const fetcher = vi.fn(async (_url: string) => "<article>Card</article>");
+
+        await fill({ now: NOW + 30_000, fetcher });
+
+        const query = new URL(fetcher.mock.calls[0][0]).searchParams;
+        expect(query.get("count")).toBe("20");
+        expect(query.get("ids")!.split(",")).toHaveLength(20);
+    });
+
+    it("never fetches cards from another origin", async () => {
+        document.body.innerHTML =
+            CONFIG +
+            '<section data-recent-products data-kind="viewed" data-url="https://evil.test/cards" data-count="5" hidden>' +
+            "<div data-recent-products-list></div></section>";
+        remember("viewed", "4");
+        const fetcher = vi.fn(async () => '<img src="x" onerror="alert(1)">');
+
+        await fill({ now: NOW + 1000, fetcher });
+
+        expect(fetcher).not.toHaveBeenCalled();
+        expect(section().querySelector("[data-recent-products-list]")!.innerHTML).toBe("");
+        expect(section().hidden).toBe(true);
     });
 
     it("adds what the server remembers when the store synchronises", async () => {
@@ -107,7 +136,7 @@ describe("filling the recently viewed and compared widgets", () => {
             widget("viewed");
         const fetcher = vi.fn(async () => "<article>Card</article>");
 
-        await fillWidgets({
+        await fill({
             now: NOW + 5000,
             fetcher,
             remote: () => [{ id: "55", at: NOW + 4000 }],
@@ -120,7 +149,7 @@ describe("filling the recently viewed and compared widgets", () => {
         document.body.innerHTML = CONFIG + widget("viewed");
         const fetcher = vi.fn(async () => "<article>Card</article>");
 
-        await fillWidgets({ now: NOW + 5000, fetcher, remote: () => [{ id: "55", at: NOW + 4000 }] });
+        await fill({ now: NOW + 5000, fetcher, remote: () => [{ id: "55", at: NOW + 4000 }] });
 
         expect(fetcher).not.toHaveBeenCalled();
     });
@@ -130,8 +159,8 @@ describe("filling the recently viewed and compared widgets", () => {
         remember("viewed", "4");
         const fetcher = vi.fn(async () => "<article>Card</article>");
 
-        await Promise.all([fillWidgets({ now: NOW + 1000, fetcher }), fillWidgets({ now: NOW + 1000, fetcher })]);
-        await fillWidgets({ now: NOW + 1000, fetcher });
+        await Promise.all([fill({ now: NOW + 1000, fetcher }), fill({ now: NOW + 1000, fetcher })]);
+        await fill({ now: NOW + 1000, fetcher });
 
         expect(fetcher).toHaveBeenCalledTimes(1);
     });
@@ -141,9 +170,9 @@ describe("filling the recently viewed and compared widgets", () => {
         remember("viewed", "4");
         const fetcher = vi.fn(async () => "<article>Card</article>");
 
-        await fillWidgets({ now: NOW + 1000, fetcher });
+        await fill({ now: NOW + 1000, fetcher });
         record("viewed", "9", readConfig()!, { now: NOW + 2000 });
-        await fillWidgets({ now: NOW + 3000, fetcher });
+        await fill({ now: NOW + 3000, fetcher });
 
         expect(fetcher).toHaveBeenCalledTimes(2);
         expect(fetcher).toHaveBeenLastCalledWith(expect.stringContaining("ids=9%2C4"));
@@ -157,8 +186,8 @@ describe("filling the recently viewed and compared widgets", () => {
             .mockRejectedValueOnce(new Error("offline"))
             .mockResolvedValue("<article>Card</article>");
 
-        await fillWidgets({ now: NOW + 1000, fetcher });
-        await fillWidgets({ now: NOW + 1000, fetcher });
+        await fill({ now: NOW + 1000, fetcher });
+        await fill({ now: NOW + 1000, fetcher });
 
         expect(fetcher).toHaveBeenCalledTimes(2);
         expect(section().hidden).toBe(false);
@@ -169,7 +198,7 @@ describe("filling the recently viewed and compared widgets", () => {
         remember("viewed", "4");
         section().hidden = false;
 
-        await fillWidgets({ now: NOW + 2_000_000, fetcher: async () => "<article>Card</article>" });
+        await fill({ now: NOW + 2_000_000, fetcher: async () => "<article>Card</article>" });
 
         expect(section().hidden).toBe(true);
     });

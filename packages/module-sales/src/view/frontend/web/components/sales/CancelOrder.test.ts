@@ -5,25 +5,39 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import CancelOrder from "./CancelOrder.vue";
+import { STUB_FORM_KEY } from "../../../../../Test/Js/stubs/form-key-provider";
 
 const REASONS = { reason1: "No longer needed", reason2: "Placed by mistake" };
+const CANCEL_URL = "https://shop.test/mageobsidian-sales/order/cancel/";
 
-function mountCancel() {
+function mountCancel(urls: Record<string, string> = { cancelUrl: CANCEL_URL }) {
     return mount(CancelOrder, {
         props: {
             orderId: 42,
             realOrderId: "000000042",
             reasons: REASONS,
-            graphqlUrl: "https://shop.test/graphql",
+            ...urls,
             labels: { cancel: "Cancel Order", confirm: "Confirm", close: "Close" },
         },
         attachTo: document.body,
     });
 }
 
+const answer = (body: unknown, ok = true) => vi.fn().mockResolvedValue({ ok, json: async () => body });
+
+async function confirm(wrapper: ReturnType<typeof mountCancel>): Promise<void> {
+    await wrapper.find("button").trigger("click");
+    await wrapper.findAll("dialog button").find((b) => b.text() === "Confirm")?.trigger("click");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 describe("CancelOrder", () => {
+    let reload: ReturnType<typeof vi.fn>;
+
     beforeEach(() => {
         vi.restoreAllMocks();
+        reload = vi.fn();
+        Object.defineProperty(window, "location", { value: { reload }, writable: true });
     });
 
     it("normalizes the keyed reasons map into a selectable list", () => {
@@ -35,44 +49,73 @@ describe("CancelOrder", () => {
         expect(wrapper.find("select").element.value).toBe("No longer needed");
     });
 
-    it("posts the cancelOrder mutation with a base64 order id and the chosen reason", async () => {
-        const fetchMock = vi.fn().mockResolvedValue({
-            json: async () => ({ data: { cancelOrder: { error: null, order: { status: "Canceled" } } } }),
-        });
+    it("posts the order, the chosen reason and the form key to the cancel action", async () => {
+        const fetchMock = answer({ success: true });
         vi.stubGlobal("fetch", fetchMock);
-        // jsdom/happy-dom: stub reload so the success path does not throw.
-        const reload = vi.fn();
-        Object.defineProperty(window, "location", { value: { reload }, writable: true });
 
-        const wrapper = mountCancel();
-        await wrapper.find("button").trigger("click");
-        const confirm = wrapper.findAll("dialog button").find((b) => b.text() === "Confirm");
-        await confirm?.trigger("click");
-        await Promise.resolve();
+        await confirm(mountCancel());
 
         expect(fetchMock).toHaveBeenCalledOnce();
         const [url, init] = fetchMock.mock.calls[0];
-        expect(url).toBe("https://shop.test/graphql");
-        const body = JSON.parse(init.body);
-        expect(body.query).toContain("cancelOrder");
-        expect(body.variables.order_id).toBe(btoa("42"));
-        expect(body.variables.reason).toBe("No longer needed");
-        expect(init.headers["X-Requested-With"]).toBe("XMLHttpRequest");
+        expect(url).toBe(CANCEL_URL);
+        expect(init.method).toBe("POST");
+        expect(init.credentials).toBe("same-origin");
+        const body = init.body as FormData;
+        expect(body.get("form_key")).toBe(STUB_FORM_KEY);
+        expect(body.get("order_id")).toBe("42");
+        expect(body.get("reason")).toBe("No longer needed");
+        expect(reload).toHaveBeenCalledOnce();
     });
 
-    it("surfaces a returned error instead of reloading", async () => {
-        const fetchMock = vi.fn().mockResolvedValue({
-            json: async () => ({ data: { cancelOrder: { error: "Order cannot be canceled" } } }),
-        });
+    it.each([
+        ["https://shop.test/graphql", "https://shop.test/mageobsidian-sales/order/cancel"],
+        ["https://shop.test/es/graphql", "https://shop.test/es/mageobsidian-sales/order/cancel"],
+    ])("sends a theme that still passes %s to the cancel action instead", async (graphqlUrl, expected) => {
+        const fetchMock = answer({ success: true });
         vi.stubGlobal("fetch", fetchMock);
 
-        const wrapper = mountCancel();
-        await wrapper.find("button").trigger("click");
-        const confirm = wrapper.findAll("dialog button").find((b) => b.text() === "Confirm");
-        await confirm?.trigger("click");
-        await Promise.resolve();
-        await Promise.resolve();
+        await confirm(mountCancel({ graphqlUrl }));
 
-        expect(wrapper.find(".form-banner").text()).toBe("Order cannot be canceled");
+        expect(fetchMock.mock.calls[0][0]).toBe(expected);
+        expect((fetchMock.mock.calls[0][1].body as FormData).get("form_key")).toBe(STUB_FORM_KEY);
+    });
+
+    it("prefers the cancel action over a graphql url passed alongside it", async () => {
+        const fetchMock = answer({ success: true });
+        vi.stubGlobal("fetch", fetchMock);
+
+        await confirm(mountCancel({ cancelUrl: CANCEL_URL, graphqlUrl: "https://shop.test/graphql" }));
+
+        expect(fetchMock.mock.calls[0][0]).toBe(CANCEL_URL);
+    });
+
+    it("surfaces the refusal the server explains instead of reloading", async () => {
+        vi.stubGlobal("fetch", answer({ success: false, message: "Order already closed, complete, cancelled or on hold" }, false));
+
+        const wrapper = mountCancel();
+        await confirm(wrapper);
+
+        expect(wrapper.find(".form-banner").text()).toBe("Order already closed, complete, cancelled or on hold");
+        expect(reload).not.toHaveBeenCalled();
+    });
+
+    it("does not take a failed answer for a success because its body says so", async () => {
+        vi.stubGlobal("fetch", answer({ success: true }, false));
+
+        const wrapper = mountCancel();
+        await confirm(wrapper);
+
+        expect(wrapper.find(".form-banner").text()).toBe("Unable to cancel the order.");
+        expect(reload).not.toHaveBeenCalled();
+    });
+
+    it("falls back to a generic message when the answer is not readable", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => { throw new SyntaxError("html"); } }));
+
+        const wrapper = mountCancel();
+        await confirm(wrapper);
+
+        expect(wrapper.find(".form-banner").text()).toBe("Unable to cancel the order.");
+        expect(reload).not.toHaveBeenCalled();
     });
 });

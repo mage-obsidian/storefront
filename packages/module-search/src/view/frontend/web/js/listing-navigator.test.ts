@@ -238,6 +238,23 @@ describe("bindListingNavigator", () => {
         teardown();
     });
 
+    it("leaves a link to another origin alone even when it names a listing path", async () => {
+        document.body.innerHTML =
+            '<div data-obsidian-section="listing">' +
+            '<a id="foreign" href="https://evil.test/men/tops-men.html?color=59">Blue</a>' +
+            '<select id="foreign-sorter" data-nav-select>' +
+            '<option value="https://evil.test/men/tops-men.html?p=2" selected></option></select></div>';
+        harness = mount();
+
+        click("foreign");
+        document.getElementById("foreign-sorter")!.dispatchEvent(new Event("change", { bubbles: true }));
+        await settle();
+
+        expect(harness.fetch).not.toHaveBeenCalled();
+        expect(document.querySelector('[data-obsidian-section="listing"]')!.textContent).toBe("Blue");
+        teardown();
+    });
+
     it("leaves a modified click alone so open-in-new-tab keeps working", async () => {
         harness = mount();
 
