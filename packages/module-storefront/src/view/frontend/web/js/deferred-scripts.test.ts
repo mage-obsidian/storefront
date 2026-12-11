@@ -3,16 +3,11 @@
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ALLOWED_ORIGINS_META, armDeferredScripts, loadDeferredScript, whenReady } from "./deferred-scripts.ts";
+import { armDeferredScripts, loadDeferredScript, whenReady } from "./deferred-scripts.ts";
 
 const declare = (attributes: string, src = "https://cdn.test/tag.js"): HTMLElement => {
     document.body.innerHTML = `<div data-deferred-script data-src="${src}" ${attributes} hidden></div>`;
     return document.querySelector("[data-deferred-script]") as HTMLElement;
-};
-
-const allow = (origins: string): void => {
-    document.head.querySelectorAll("meta").forEach((meta) => meta.remove());
-    document.head.insertAdjacentHTML("beforeend", `<meta name="${ALLOWED_ORIGINS_META}" content="${origins}">`);
 };
 
 const loaded = (): string[] =>
@@ -22,7 +17,6 @@ beforeEach(() => {
     window.happyDOM?.setURL("https://shop.test/women.html");
     document.body.innerHTML = "";
     document.head.querySelectorAll("script").forEach((script) => script.remove());
-    allow("https://cdn.test https://tags.example");
 });
 
 describe("loadDeferredScript", () => {
@@ -73,31 +67,29 @@ describe("loadDeferredScript", () => {
     });
 
     it("loads a script from the store's own origin", () => {
-        allow("");
-
         loadDeferredScript(declare("", "/static/frontend/tag.js"));
 
         expect(loaded()).toEqual(["https://shop.test/static/frontend/tag.js"]);
     });
 
-    it("refuses a script from an origin nobody allowed", () => {
-        expect(loadDeferredScript(declare("", "https://evil.test/steal.js"))).toBeNull();
-        expect(loaded()).toHaveLength(0);
-    });
-
-    it.each(["javascript:alert(1)", "data:text/javascript,alert(1)", "//evil.test/x.js"])(
-        "refuses %s",
+    it.each(["https://tags.example/gtm.js", "http://tags.example/gtm.js", "//tags.example/gtm.js"])(
+        "loads %s, a script the store declared on another host",
         (src) => {
-            expect(loadDeferredScript(declare("", src))).toBeNull();
-            expect(loaded()).toHaveLength(0);
+            loadDeferredScript(declare("", src));
+
+            expect(loaded()).toEqual([new URL(src, "https://shop.test/").href]);
         },
     );
 
-    it("ignores an allow list declared outside the head", () => {
-        allow("");
-        document.body.innerHTML = `<meta name="${ALLOWED_ORIGINS_META}" content="https://evil.test"><div data-deferred-script data-src="https://evil.test/x.js"></div>`;
-
-        expect(loadDeferredScript(document.querySelector("[data-deferred-script]") as HTMLElement)).toBeNull();
+    it.each([
+        "javascript:alert(1)",
+        "JavaScript:alert(1)",
+        "data:text/javascript,alert(1)",
+        "blob:https://shop.test/1234",
+        "file:///etc/passwd",
+        "vbscript:msgbox(1)",
+    ])("refuses %s", (src) => {
+        expect(loadDeferredScript(declare("", src))).toBeNull();
         expect(loaded()).toHaveLength(0);
     });
 

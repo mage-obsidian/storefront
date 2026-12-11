@@ -27,35 +27,13 @@ const armed = new WeakSet<Element>();
 
 const isEventHandler = (name: string): boolean => name.trim().toLowerCase().startsWith("on");
 
-export const ALLOWED_ORIGINS_META = "mage-obsidian-deferred-script-origins";
-
-const originOf = (value: string, base?: string): string | null => {
+export function permittedScriptSource(src: string, doc: Document = document): string | null {
     try {
-        const url = new URL(value, base);
-        return url.protocol === "https:" || url.protocol === "http:" ? url.origin : null;
+        const url = new URL(src, doc.baseURI);
+        return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
     } catch {
         return null;
     }
-};
-
-function allowedOrigins(doc: Document): Set<string> {
-    const declared = doc.head?.querySelector<HTMLMetaElement>(`meta[name="${ALLOWED_ORIGINS_META}"]`)?.content ?? "";
-    const origins = declared
-        .split(/\s+/)
-        .map((entry) => (entry ? originOf(entry) : null))
-        .filter((origin): origin is string => origin !== null);
-    const own = originOf(doc.baseURI);
-
-    return new Set(own ? [own, ...origins] : origins);
-}
-
-export function permittedScriptSource(src: string, doc: Document = document): string | null {
-    const origin = originOf(src, doc.baseURI);
-    if (origin === null || !allowedOrigins(doc).has(origin)) {
-        return null;
-    }
-
-    return new URL(src, doc.baseURI).href;
 }
 
 export function loadDeferredScript(element: HTMLElement, doc: Document = document): HTMLScriptElement | null {
