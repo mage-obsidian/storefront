@@ -29,6 +29,8 @@
                 <block class="Magento\Sales\Block\Order\PrintOrder\Shipment"
                        name="sales.order.print.shipment.source" as="print"/>
             </block>
+            <block class="Magento\Framework\View\Element\Template" name="sales.print.dialog"
+                   template="Magento_Theme::html/print.phtml" after="-"/>
         </referenceContainer>
     </body>
 </page>

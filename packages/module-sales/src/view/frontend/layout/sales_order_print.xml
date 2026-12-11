@@ -34,6 +34,8 @@
                 </block>
                 <block class="Magento\Sales\Block\Order\Info" name="sales.order.info" as="info"/>
             </block>
+            <block class="Magento\Framework\View\Element\Template" name="sales.print.dialog"
+                   template="Magento_Theme::html/print.phtml" after="-"/>
         </referenceContainer>
     </body>
 </page>

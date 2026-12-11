@@ -31,6 +31,8 @@
                 <block class="Magento\Sales\Block\Order\PrintOrder\Invoice"
                        name="sales.order.print.invoice.source" as="print"/>
             </block>
+            <block class="Magento\Framework\View\Element\Template" name="sales.print.dialog"
+                   template="Magento_Theme::html/print.phtml" after="-"/>
         </referenceContainer>
     </body>
 </page>
