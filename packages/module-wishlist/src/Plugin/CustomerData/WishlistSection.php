@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace MageObsidian\Wishlist\Plugin\CustomerData;
 
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\DB\Select;
 use Magento\Framework\UrlInterface;
 use Magento\Wishlist\CustomerData\Wishlist;
@@ -23,11 +24,14 @@ use Throwable;
  */
 class WishlistSection
 {
+    private readonly ObsidianThemeDetector $themeDetector;
+
     public function __construct(
         private readonly WishlistHelper $wishlistHelper,
         private readonly UrlInterface $url,
-        private readonly ObsidianThemeDetector $themeDetector
+        ?ObsidianThemeDetector $themeDetector = null
     ) {
+        $this->themeDetector = $themeDetector ?? ObjectManager::getInstance()->get(ObsidianThemeDetector::class);
     }
 
     /**

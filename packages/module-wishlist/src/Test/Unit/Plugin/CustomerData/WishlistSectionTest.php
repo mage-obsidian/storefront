@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace MageObsidian\Wishlist\Test\Unit\Plugin\CustomerData;
 
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Wishlist\CustomerData\Wishlist;
 use Magento\Wishlist\Helper\Data as WishlistHelper;
@@ -160,5 +162,27 @@ class WishlistSectionTest extends TestCase
         $result = $plugin->afterGetSectionData($this->createMock(Wishlist::class), ['items' => []]);
 
         $this->assertSame([], $result['saved']);
+    }
+
+    public function testResolvesTheThemeDetectorItselfWhenAnOlderCallerOmitsIt(): void
+    {
+        $this->objectManagerResolving($this->detector(false));
+        $helper = $this->createMock(WishlistHelper::class);
+        $helper->expects($this->never())->method('getWishlistItemCollection');
+        $payload = ['counter' => '1 item', 'items' => []];
+
+        $plugin = new WishlistSection($helper, $this->createStub(UrlInterface::class));
+
+        $this->assertSame($payload, $plugin->afterGetSectionData($this->createStub(Wishlist::class), $payload));
+    }
+
+    private function objectManagerResolving(ObsidianThemeDetector $detector): void
+    {
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        $objectManager->expects($this->once())
+            ->method('get')
+            ->with(ObsidianThemeDetector::class)
+            ->willReturn($detector);
+        ObjectManager::setInstance($objectManager);
     }
 }

@@ -11,6 +11,7 @@ namespace MageObsidian\Catalog\Controller\Recent;
 
 use Magento\Catalog\Model\Product;
 use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Controller\Result\Raw;
 use Magento\Framework\Controller\Result\RawFactory;
@@ -29,14 +30,17 @@ class Cards implements HttpGetActionInterface
 
     private const string POSITIVE_INTEGER = '/^[1-9][0-9]{0,9}$/';
 
+    private readonly ObsidianThemeDetector $themeDetector;
+
     public function __construct(
         private readonly RequestInterface $request,
         private readonly RawFactory $rawFactory,
         private readonly PageFactory $pageFactory,
         private readonly ProductSelection $selection,
         private readonly PageCacheConfig $pageCacheConfig,
-        private readonly ObsidianThemeDetector $themeDetector
+        ?ObsidianThemeDetector $themeDetector = null
     ) {
+        $this->themeDetector = $themeDetector ?? ObjectManager::getInstance()->get(ObsidianThemeDetector::class);
     }
 
     public function execute(): ResultInterface
