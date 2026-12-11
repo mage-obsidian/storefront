@@ -16,6 +16,7 @@ use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\View\Result\PageFactory;
 use MageObsidian\Catalog\Block\Recent\Cards as CardsBlock;
 use MageObsidian\Catalog\Model\Recent\ProductSelection;
+use MageObsidian\ModernFrontend\Service\Theme\ObsidianThemeDetector;
 
 class Cards implements HttpGetActionInterface
 {
@@ -27,7 +28,8 @@ class Cards implements HttpGetActionInterface
         private readonly RequestInterface $request,
         private readonly RawFactory $rawFactory,
         private readonly PageFactory $pageFactory,
-        private readonly ProductSelection $selection
+        private readonly ProductSelection $selection,
+        private readonly ObsidianThemeDetector $themeDetector
     ) {
     }
 
@@ -36,6 +38,10 @@ class Cards implements HttpGetActionInterface
         $result = $this->rawFactory->create();
         $result->setHeader('Content-Type', 'text/html; charset=UTF-8', true);
         $result->setHeader('Cache-Control', 'no-store, private', true);
+
+        if (!$this->themeDetector->isActive()) {
+            return $result->setHttpResponseCode(404)->setContents('');
+        }
 
         $ids = $this->request->getParam('ids');
         $products = $this->selection->load(

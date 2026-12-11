@@ -13,6 +13,7 @@ use Magento\Framework\DB\Select;
 use Magento\Framework\UrlInterface;
 use Magento\Wishlist\CustomerData\Wishlist;
 use Magento\Wishlist\Helper\Data as WishlistHelper;
+use MageObsidian\ModernFrontend\Service\Theme\ObsidianThemeDetector;
 use Throwable;
 
 /**
@@ -22,13 +23,10 @@ use Throwable;
  */
 class WishlistSection
 {
-    /**
-     * @param WishlistHelper $wishlistHelper
-     * @param UrlInterface $url
-     */
     public function __construct(
         private readonly WishlistHelper $wishlistHelper,
-        private readonly UrlInterface $url
+        private readonly UrlInterface $url,
+        private readonly ObsidianThemeDetector $themeDetector
     ) {
     }
 
@@ -41,6 +39,10 @@ class WishlistSection
      */
     public function afterGetSectionData(Wishlist $subject, array $result): array
     {
+        if (!$this->themeDetector->isActive()) {
+            return $result;
+        }
+
         $result['saved'] = $this->buildSaved();
 
         return $result;

@@ -19,6 +19,7 @@ use Magento\Framework\View\Result\PageFactory;
 use MageObsidian\Catalog\Block\Recent\Cards as CardsBlock;
 use MageObsidian\Catalog\Controller\Recent\Cards;
 use MageObsidian\Catalog\Model\Recent\ProductSelection;
+use MageObsidian\ModernFrontend\Service\Theme\ObsidianThemeDetector;
 use PHPUnit\Framework\TestCase;
 
 class CardsTest extends TestCase
@@ -60,8 +61,13 @@ class CardsTest extends TestCase
 
     private ProductSelection $selection;
 
-    private function controller(array $params, array $found, mixed $block = null, bool $watch = false): Cards
-    {
+    private function controller(
+        array $params,
+        array $found,
+        mixed $block = null,
+        bool $watch = false,
+        bool $obsidianTheme = true
+    ): Cards {
         $request = $this->createStub(RequestInterface::class);
         $request->method('getParam')->willReturnCallback(static fn(string $name, mixed $default = null): mixed => $params[$name] ?? $default);
 
@@ -81,7 +87,22 @@ class CardsTest extends TestCase
             $this->selection->method('load')->willReturn($found);
         }
 
-        return new Cards($request, $rawFactory, $pageFactory, $this->selection);
+        $detector = $this->createStub(ObsidianThemeDetector::class);
+        $detector->method('isActive')->willReturn($obsidianTheme);
+
+        return new Cards($request, $rawFactory, $pageFactory, $this->selection, $detector);
+    }
+
+    public function testReturnsNotFoundWithoutLoadingProductsOutsideAnObsidianTheme(): void
+    {
+        $controller = $this->controller(['ids' => '1,2'], [], null, true, false);
+        $this->selection->expects($this->never())->method('load');
+
+        $controller->execute();
+
+        $this->assertSame(404, $this->code);
+        $this->assertSame('', $this->contents);
+        $this->assertStringContainsString('no-store', $this->headers['Cache-Control']);
     }
 
     public function testNothingIsRenderedWhenNoProductSurvives(): void
