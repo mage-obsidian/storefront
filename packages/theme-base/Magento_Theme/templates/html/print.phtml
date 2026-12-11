@@ -6,20 +6,4 @@
 
 /** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
 ?>
-
-<?php $scriptString = <<<script
-
-    require(
-        [
-            'jquery'
-        ],
-        function($) {
-            $(function() {
-                window.print();
-            });
-        }
-    );
-
-script;
-?>
-<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'module'], 'window.print();', false) ?>
