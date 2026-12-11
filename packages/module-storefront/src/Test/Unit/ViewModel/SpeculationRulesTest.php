@@ -144,4 +144,19 @@ class SpeculationRulesTest extends TestCase
         self::assertStringNotContainsString('\\/', $json);
         self::assertIsArray(json_decode($json, true, 512, JSON_THROW_ON_ERROR));
     }
+
+    public function testASelectorCannotCloseTheScriptItIsEmbeddedIn(): void
+    {
+        $selector = 'a</script><script>alert(1)</script>';
+        $json = $this->viewModel([SpeculationRules::CONFIG_EXCLUDE_SELECTORS => $selector])->getRulesJson();
+
+        self::assertStringNotContainsString('<', $json);
+        self::assertStringNotContainsString('>', $json);
+        self::assertStringContainsString('\\u003C/script\\u003E', $json);
+        $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        self::assertContains(
+            ['not' => ['selector_matches' => $selector]],
+            $decoded['prefetch'][0]['where']['and']
+        );
+    }
 }
