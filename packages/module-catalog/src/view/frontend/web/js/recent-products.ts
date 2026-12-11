@@ -17,6 +17,7 @@ export interface FillOptions {
     now?: number;
     fetcher?: (url: string) => Promise<string>;
     remote?: (kind: RecentKind) => Entry[];
+    origin?: string;
 }
 
 const requested = new WeakMap<HTMLElement, string>();
@@ -29,6 +30,14 @@ async function defaultFetcher(url: string): Promise<string> {
     return response.text();
 }
 
+function sameOrigin(url: string, origin: string): boolean {
+    try {
+        return new URL(url, document.baseURI).origin === origin;
+    } catch {
+        return false;
+    }
+}
+
 function kindOf(widget: HTMLElement): RecentKind | null {
     return widget.dataset.kind === "viewed" || widget.dataset.kind === "compared" ? widget.dataset.kind : null;
 }
@@ -38,7 +47,7 @@ async function fillOne(widget: HTMLElement, options: FillOptions): Promise<void>
     const config = readConfig();
     const list = widget.querySelector<HTMLElement>(LIST);
     const url = widget.dataset.url ?? "";
-    if (!kind || !config || !list || !url) {
+    if (!kind || !config || !list || !url || !sameOrigin(url, options.origin ?? window.location.origin)) {
         return;
     }
     const count = Math.max(1, Number.parseInt(widget.dataset.count ?? "", 10) || 5);

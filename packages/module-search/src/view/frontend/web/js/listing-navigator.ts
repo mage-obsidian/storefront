@@ -101,7 +101,9 @@ export function bindListingNavigator(config: NavigatorConfig, deps: NavigatorDep
     // filters are built against /catalogsearch/result/index/.
     const staysOnPage = (url: string): boolean => {
         const target = new URL(url, here.href);
-        return listingPaths.has(target.pathname) && target.href !== here.href;
+        return target.origin === new URL(here.href).origin
+            && listingPaths.has(target.pathname)
+            && target.href !== here.href;
     };
 
     // Sorted so that the same set of filters is one cache object no matter what
