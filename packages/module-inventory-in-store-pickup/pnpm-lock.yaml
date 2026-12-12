@@ -21,14 +21,14 @@ importers:
         specifier: ^2.4.6
         version: 2.5.1(@vue/compiler-dom@3.5.43)(@vue/server-renderer@3.5.43)(vue@3.5.43)
       happy-dom:
-        specifier: ^20.13.1
-        version: 20.14.5
+        specifier: ^21.0.4
+        version: 21.0.4
       pinia:
         specifier: ^3.0.4
         version: 3.0.4(vue@3.5.43)
       vitest:
         specifier: ^4.1.11
-        version: 4.1.11(@types/node@26.6.4)(happy-dom@20.14.5)(vite@6.4.4(@types/node@26.6.4))
+        version: 4.1.11(@types/node@26.6.4)(happy-dom@21.0.4)(vite@6.4.4(@types/node@26.6.4))
       vue:
         specifier: ^3.5.42
         version: 3.5.43
@@ -549,8 +549,8 @@ packages:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
 
-  happy-dom@20.14.5:
-    resolution: {integrity: sha512-x/RzkpWO40bTjIoT30iQtt64FLLmH/iRcUCN2X//bLx7H3ifkdfPXyqsro/OYtqzIAhiLMMA7mmiOR9C3NOKjQ==}
+  happy-dom@21.0.4:
+    resolution: {integrity: sha512-tFm+GaLBgo6o0awHnvHaNoraVo27qJ+2tZEtZ+cIa08hXbeitrxAJajLI05hsUy/2/YTKcUjQYzHe5mCcraLBw==}
     engines: {node: '>=20.0.0'}
 
   hookable@5.5.3:
@@ -1212,7 +1212,7 @@ snapshots:
       minipass: 7.1.3
       path-scurry: 2.0.2
 
-  happy-dom@20.14.5:
+  happy-dom@21.0.4:
     dependencies:
       '@types/node': 26.6.4
       '@types/whatwg-mimetype': 3.0.2
@@ -1362,7 +1362,7 @@ snapshots:
       '@types/node': 26.6.4
       fsevents: 2.3.3
 
-  vitest@4.1.11(@types/node@26.6.4)(happy-dom@20.14.5)(vite@6.4.4(@types/node@26.6.4)):
+  vitest@4.1.11(@types/node@26.6.4)(happy-dom@21.0.4)(vite@6.4.4(@types/node@26.6.4)):
     dependencies:
       '@vitest/expect': 4.1.11
       '@vitest/mocker': 4.1.11(vite@6.4.4(@types/node@26.6.4))
@@ -1386,7 +1386,7 @@ snapshots:
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 26.6.4
-      happy-dom: 20.14.5
+      happy-dom: 21.0.4
     transitivePeerDependencies:
       - msw
 
