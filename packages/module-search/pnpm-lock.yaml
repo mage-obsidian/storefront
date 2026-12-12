@@ -15,11 +15,11 @@ importers:
   .:
     devDependencies:
       happy-dom:
-        specifier: ^20.13.1
-        version: 20.13.1
+        specifier: ^21.0.4
+        version: 21.0.4
       vitest:
         specifier: ^4.1.11
-        version: 4.1.11(@types/node@26.4.0)(happy-dom@20.13.1)(vite@7.3.6(@types/node@26.4.0))
+        version: 4.1.11(@types/node@26.4.0)(happy-dom@21.0.4)(vite@7.3.6(@types/node@26.4.0))
 
 packages:
 
@@ -425,8 +425,8 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
-  happy-dom@20.13.1:
-    resolution: {integrity: sha512-hoh0Sq+2vSDi8CJaFnLBLAlEK7/vrRmUiim30PwFj9aiVwqF/Z+6cCpmt9gNuQgu+PHjNC4O2PhjxA9Nr+UlBQ==}
+  happy-dom@21.0.4:
+    resolution: {integrity: sha512-tFm+GaLBgo6o0awHnvHaNoraVo27qJ+2tZEtZ+cIa08hXbeitrxAJajLI05hsUy/2/YTKcUjQYzHe5mCcraLBw==}
     engines: {node: '>=20.0.0'}
 
   magic-string@0.30.21:
@@ -875,7 +875,7 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
-  happy-dom@20.13.1:
+  happy-dom@21.0.4:
     dependencies:
       '@types/node': 26.4.0
       '@types/whatwg-mimetype': 3.0.2
@@ -975,7 +975,7 @@ snapshots:
       '@types/node': 26.4.0
       fsevents: 2.3.3
 
-  vitest@4.1.11(@types/node@26.4.0)(happy-dom@20.13.1)(vite@7.3.6(@types/node@26.4.0)):
+  vitest@4.1.11(@types/node@26.4.0)(happy-dom@21.0.4)(vite@7.3.6(@types/node@26.4.0)):
     dependencies:
       '@vitest/expect': 4.1.11
       '@vitest/mocker': 4.1.11(vite@7.3.6(@types/node@26.4.0))
@@ -999,7 +999,7 @@ snapshots:
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/node': 26.4.0
-      happy-dom: 20.13.1
+      happy-dom: 21.0.4
     transitivePeerDependencies:
       - msw
 
