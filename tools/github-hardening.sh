@@ -46,6 +46,13 @@ RULESET_PAYLOAD="$(cat <<JSON
   "name": "${RULESET_NAME}",
   "target": "branch",
   "enforcement": "active",
+  "bypass_actors": [
+    {
+      "actor_id": 5,
+      "actor_type": "RepositoryRole",
+      "bypass_mode": "always"
+    }
+  ],
   "conditions": {
     "ref_name": {
       "include": ["refs/heads/master"],
