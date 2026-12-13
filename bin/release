@@ -16,6 +16,7 @@ if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
     exit 1
 fi
 [[ "$(git symbolic-ref --short -q HEAD)" == "master" ]] || { echo "HEAD must be the master branch" >&2; exit 1; }
+bin/release-candidate-check "$VERSION" storefront
 
 restore() { git checkout -q -- packages; }
 trap restore ERR
