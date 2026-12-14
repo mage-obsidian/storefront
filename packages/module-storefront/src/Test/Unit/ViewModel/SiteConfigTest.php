@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace MageObsidian\Storefront\Test\Unit\ViewModel;
 
+use Magento\Framework\Locale\Format;
+use Magento\Framework\Locale\FormatInterface;
+use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Session\Config\ConfigInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Store\Api\Data\WebsiteInterface;
@@ -34,7 +37,12 @@ class SiteConfigTest extends TestCase
         string $sameSite = 'Lax',
         int $websiteId = 1,
         int $storeId = 1,
-        string $currency = 'USD'
+        string $storeCode = 'default',
+        string $baseUrl = 'https://shop.test/',
+        string $locale = 'en_US',
+        string $currency = 'USD',
+        ?array $priceFormat = null,
+        ?FormatInterface $localeFormat = null
     ): SiteConfig {
         $session = $this->createStub(ConfigInterface::class);
         $session->method('getCookieDomain')->willReturn($domain);
@@ -47,31 +55,202 @@ class SiteConfigTest extends TestCase
         $website->method('getId')->willReturn((string)$websiteId);
         $stores = $this->createStub(StoreManagerInterface::class);
         $stores->method('getWebsite')->willReturn($website);
+
         $store = $this->createStub(Store::class);
         $store->method('getId')->willReturn((string)$storeId);
+        $store->method('getCode')->willReturn($storeCode);
+        $store->method('getBaseUrl')->willReturn($baseUrl);
         $store->method('getCurrentCurrencyCode')->willReturn($currency);
         $stores->method('getStore')->willReturn($store);
 
         $url = $this->createStub(UrlInterface::class);
+        $url->method('getBaseUrl')->willReturn($baseUrl);
         $url->method('getUrl')->willReturnCallback(static fn(string $route): string => 'https://shop.test/' . $route);
 
-        return new SiteConfig($session, $stores, $url);
+        if ($localeFormat === null) {
+            $localeFormat = $this->createStub(FormatInterface::class);
+            $localeFormat->method('getPriceFormat')->willReturn($priceFormat ?? [
+                'pattern' => '$%s',
+                'precision' => 2,
+                'requiredPrecision' => 2,
+                'decimalSymbol' => '.',
+                'groupSymbol' => ',',
+                'groupLength' => 3,
+                'integerRequired' => false,
+            ]);
+        }
+
+        $localeResolver = $this->createStub(ResolverInterface::class);
+        $localeResolver->method('getLocale')->willReturn($locale);
+
+        return new SiteConfig($session, $stores, $url, $localeFormat, $localeResolver);
+    }
+
+    public function testItEmitsTheExactVersionTwoSchemaWithNoUnexpectedFields(): void
+    {
+        $config = $this->viewModel(
+            domain: 'shop.test',
+            path: '/',
+            lifetime: 3600,
+            secure: true,
+            sameSite: 'Lax',
+            websiteId: 2,
+            storeId: 5,
+            storeCode: 'fr',
+            baseUrl: 'https://shop.test/fr/',
+            locale: 'fr_FR',
+            currency: 'EUR',
+            priceFormat: [
+                'pattern' => '%s €',
+                'precision' => 2,
+                'requiredPrecision' => 2,
+                'decimalSymbol' => ',',
+                'groupSymbol' => ' ',
+                'groupLength' => 3,
+                'integerRequired' => false,
+                'extraIgnoredKey' => 'ignored',
+            ]
+        )->toArray();
+
+        $this->assertSame(
+            [
+                'version' => 2,
+                'cookie' => [
+                    'domain' => '.shop.test',
+                    'path' => '/',
+                    'lifetime' => 3600,
+                    'secure' => true,
+                    'sameSite' => 'lax',
+                ],
+                'websiteId' => 2,
+                'storeId' => 5,
+                'storeCode' => 'fr',
+                'baseUrl' => 'https://shop.test/fr/',
+                'locale' => 'fr_FR',
+                'currency' => [
+                    'code' => 'EUR',
+                    'precision' => 2,
+                    'decimalSymbol' => ',',
+                    'groupSymbol' => ' ',
+                    'groupLength' => 3,
+                    'pattern' => '%s €',
+                ],
+                'noCookiesUrl' => 'https://shop.test/cookie/index/noCookies',
+            ],
+            $config
+        );
     }
 
     public function testItCarriesAVersionAndTheWebsiteId(): void
     {
         $config = $this->viewModel(websiteId: 3)->toArray();
 
-        $this->assertSame(1, $config['version']);
+        $this->assertSame(2, $config['version']);
         $this->assertSame(3, $config['websiteId']);
     }
 
-    public function testItCarriesTheStoreViewAndTheCurrencyInForce(): void
+    public function testItCarriesTheStoreContextAndMapsPriceFormatForActiveLocaleAndCurrency(): void
     {
-        $config = $this->viewModel(storeId: 4, currency: 'EUR')->toArray();
+        $localeFormat = $this->createMock(FormatInterface::class);
+        $localeFormat->expects($this->once())
+            ->method('getPriceFormat')
+            ->with('es_ES', 'EUR')
+            ->willReturn([
+                'pattern' => '%s €',
+                'precision' => 2,
+                'requiredPrecision' => 2,
+                'decimalSymbol' => ',',
+                'groupSymbol' => '.',
+                'groupLength' => 3,
+                'integerRequired' => false,
+            ]);
+
+        $config = $this->viewModel(
+            storeId: 4,
+            storeCode: 'es',
+            baseUrl: 'https://shop.test/es/',
+            locale: 'es_ES',
+            currency: 'EUR',
+            localeFormat: $localeFormat
+        )->toArray();
 
         $this->assertSame(4, $config['storeId']);
-        $this->assertSame('EUR', $config['currency']);
+        $this->assertSame('es', $config['storeCode']);
+        $this->assertSame('https://shop.test/es/', $config['baseUrl']);
+        $this->assertSame('es_ES', $config['locale']);
+        $this->assertSame(
+            [
+                'code' => 'EUR',
+                'precision' => 2,
+                'decimalSymbol' => ',',
+                'groupSymbol' => '.',
+                'groupLength' => 3,
+                'pattern' => '%s €',
+            ],
+            $config['currency']
+        );
+    }
+
+    public function testItPassesLocaleAndCurrencyToConcreteMagentoFormatInstance(): void
+    {
+        $localeFormat = $this->createMock(Format::class);
+        $localeFormat->expects($this->once())
+            ->method('getPriceFormat')
+            ->with('de_DE', 'EUR')
+            ->willReturn([
+                'pattern' => '%s €',
+                'precision' => 2,
+                'decimalSymbol' => ',',
+                'groupSymbol' => '.',
+                'groupLength' => 3,
+            ]);
+
+        $config = $this->viewModel(
+            locale: 'de_DE',
+            currency: 'EUR',
+            localeFormat: $localeFormat
+        )->toArray();
+
+        $this->assertSame(
+            [
+                'code' => 'EUR',
+                'precision' => 2,
+                'decimalSymbol' => ',',
+                'groupSymbol' => '.',
+                'groupLength' => 3,
+                'pattern' => '%s €',
+            ],
+            $config['currency']
+        );
+    }
+
+    public function testItPreservesZeroPrecisionAndEmptyGroupingValuesFromPriceFormat(): void
+    {
+        $config = $this->viewModel(
+            locale: 'ja_JP',
+            currency: 'JPY',
+            priceFormat: [
+                'pattern' => '¥%s',
+                'precision' => 0,
+                'requiredPrecision' => 0,
+                'decimalSymbol' => '',
+                'groupSymbol' => '',
+                'groupLength' => 0,
+                'integerRequired' => true,
+            ]
+        )->toArray();
+
+        $this->assertSame(
+            [
+                'code' => 'JPY',
+                'precision' => 0,
+                'decimalSymbol' => '',
+                'groupSymbol' => '',
+                'groupLength' => 0,
+                'pattern' => '¥%s',
+            ],
+            $config['currency']
+        );
     }
 
     public function testItNamesThePageThatExplainsWhatToDoWithoutCookies(): void
@@ -109,6 +288,6 @@ class SiteConfigTest extends TestCase
         $json = $this->viewModel('shop.test</script>')->toJson();
 
         $this->assertStringNotContainsString('</script>', $json);
-        $this->assertSame(1, json_decode($json, true)['version']);
+        $this->assertSame(2, json_decode($json, true)['version']);
     }
 }

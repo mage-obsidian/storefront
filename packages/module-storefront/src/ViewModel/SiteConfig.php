@@ -9,25 +9,36 @@ declare(strict_types=1);
 
 namespace MageObsidian\Storefront\ViewModel;
 
+use Magento\Framework\Locale\Format;
+use Magento\Framework\Locale\FormatInterface;
+use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Session\Config\ConfigInterface;
+use Magento\Framework\Url\ScopeInterface as UrlScopeInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
 
 class SiteConfig implements ArgumentInterface
 {
-    private const int VERSION = 1;
+    private const int VERSION = 2;
 
     public function __construct(
         private readonly ConfigInterface $sessionConfig,
         private readonly StoreManagerInterface $storeManager,
-        private readonly UrlInterface $url
+        private readonly UrlInterface $url,
+        private readonly FormatInterface $localeFormat,
+        private readonly ResolverInterface $localeResolver
     ) {
     }
 
     public function toArray(): array
     {
         $store = $this->storeManager->getStore();
+        $locale = (string)$this->localeResolver->getLocale();
+        $currencyCode = (string)$store->getCurrentCurrencyCode();
+        $priceFormat = $this->localeFormat instanceof Format
+            ? $this->localeFormat->getPriceFormat($locale, $currencyCode)
+            : $this->resolvePriceFormat($this->localeFormat->getPriceFormat(...), $locale, $currencyCode);
 
         return [
             'version' => self::VERSION,
@@ -40,7 +51,19 @@ class SiteConfig implements ArgumentInterface
             ],
             'websiteId' => (int)$this->storeManager->getWebsite()->getId(),
             'storeId' => (int)$store->getId(),
-            'currency' => (string)$store->getCurrentCurrencyCode(),
+            'storeCode' => (string)$store->getCode(),
+            'baseUrl' => $store instanceof UrlScopeInterface
+                ? (string)$store->getBaseUrl()
+                : (string)$this->url->getBaseUrl(),
+            'locale' => $locale,
+            'currency' => [
+                'code' => $currencyCode,
+                'precision' => (int)($priceFormat['precision'] ?? 2),
+                'decimalSymbol' => (string)($priceFormat['decimalSymbol'] ?? '.'),
+                'groupSymbol' => (string)($priceFormat['groupSymbol'] ?? ','),
+                'groupLength' => (int)($priceFormat['groupLength'] ?? 3),
+                'pattern' => (string)($priceFormat['pattern'] ?? '%s'),
+            ],
             'noCookiesUrl' => $this->url->getUrl('cookie/index/noCookies'),
         ];
     }
@@ -61,5 +84,12 @@ class SiteConfig implements ArgumentInterface
         }
 
         return '.' . $domain;
+    }
+
+    private function resolvePriceFormat(callable $formatter, string $locale, string $currencyCode): array
+    {
+        $format = $formatter($locale, $currencyCode);
+
+        return is_array($format) ? $format : [];
     }
 }
