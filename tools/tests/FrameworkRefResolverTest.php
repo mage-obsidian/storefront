@@ -77,4 +77,20 @@ final class FrameworkRefResolverTest extends TestCase
 
         self::assertMatchesRegularExpression('/^\^\d+\.\d+$/', FrameworkRefResolver::readConstraint($root));
     }
+
+    public function testRelease45RefNameResolvesFrameworkRelease45Branch(): void
+    {
+        self::assertSame(
+            'release/4.5',
+            FrameworkRefResolver::resolve('', 'release/4.5', '^4.4', ['master', 'release/4.5'], ['4.4.0']),
+        );
+    }
+
+    public function testPullRequestTargetingRelease45BaseRefResolvesFrameworkRelease45Branch(): void
+    {
+        self::assertSame(
+            'release/4.5',
+            FrameworkRefResolver::resolve('', 'feat/wave0-slice', '^4.4', ['master'], ['4.4.0'], 'release/4.5'),
+        );
+    }
 }

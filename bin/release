@@ -4,19 +4,47 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-VERSION="${1:-}"
-[[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.[0-9]+$ ]] || { echo "usage: bin/release X.Y.Z" >&2; exit 2; }
+FRAMEWORK_ROOT=""
+VERSION=""
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --framework-root)
+            [[ $# -ge 2 ]] || { echo "usage: bin/release [--framework-root PATH] X.Y.Z" >&2; exit 2; }
+            FRAMEWORK_ROOT="$2"
+            shift 2
+            ;;
+        --framework-root=*)
+            FRAMEWORK_ROOT="${1#*=}"
+            shift
+            ;;
+        -*)
+            echo "usage: bin/release [--framework-root PATH] X.Y.Z" >&2
+            exit 2
+            ;;
+        *)
+            [[ -z "$VERSION" ]] || { echo "usage: bin/release [--framework-root PATH] X.Y.Z" >&2; exit 2; }
+            VERSION="$1"
+            shift
+            ;;
+    esac
+done
+
+[[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.[0-9]+$ ]] || { echo "usage: bin/release [--framework-root PATH] X.Y.Z" >&2; exit 2; }
 CONSTRAINT="^${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
 
 git fetch -q origin master --tags
 [[ -z "$(git status --porcelain)" ]] || { echo "working tree is dirty" >&2; exit 1; }
+CURRENT_BRANCH="$(git symbolic-ref --short -q HEAD || true)"
+[[ "$CURRENT_BRANCH" == "master" ]] || { echo "HEAD must be the master branch" >&2; exit 1; }
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/master)" ]] || { echo "HEAD is not origin/master" >&2; exit 1; }
 if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
     echo "tag $VERSION already exists" >&2
     exit 1
 fi
-[[ "$(git symbolic-ref --short -q HEAD)" == "master" ]] || { echo "HEAD must be the master branch" >&2; exit 1; }
-bin/release-candidate-check "$VERSION" storefront
+
+bin/release-line-check "$VERSION" "$FRAMEWORK_ROOT" "$CURRENT_BRANCH"
+bin/release-candidate-check "$VERSION"
 
 restore() { git checkout -q -- packages; }
 trap restore ERR

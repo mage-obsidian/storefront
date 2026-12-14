@@ -18,6 +18,7 @@ final class FrameworkRefResolver
         string $constraint,
         array $remoteHeads,
         array $remoteTags,
+        string $baseBranch = '',
     ): string {
         $explicit = trim($explicitRef);
         if ($explicit !== '') {
@@ -25,12 +26,30 @@ final class FrameworkRefResolver
         }
 
         $branch = trim($currentBranch);
+        $base = trim($baseBranch);
+
+        if ($base === 'release/4.5' || $branch === 'release/4.5') {
+            return 'release/4.5';
+        }
+
         if ($branch !== '' && $branch !== 'master' && in_array($branch, $remoteHeads, true)) {
+            return $branch;
+        }
+
+        if ($base !== '' && $base !== 'master' && (in_array($base, $remoteHeads, true) || str_starts_with($base, 'release/'))) {
+            return $base;
+        }
+
+        if ($branch !== '' && str_starts_with($branch, 'release/')) {
             return $branch;
         }
 
         if (preg_match('/(\d+)\.(\d+)/', $constraint, $match) === 1) {
             $line = sprintf('%s.%s', $match[1], $match[2]);
+            $releaseBranch = 'release/' . $line;
+            if (in_array($releaseBranch, $remoteHeads, true)) {
+                return $releaseBranch;
+            }
             if (in_array($line, $remoteHeads, true)) {
                 return $line;
             }

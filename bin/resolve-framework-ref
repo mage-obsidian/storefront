@@ -15,6 +15,7 @@ if ($explicit !== '') {
 }
 
 $branch = trim((string) (getenv('GITHUB_HEAD_REF') ?: getenv('GITHUB_REF_NAME') ?: ''));
+$baseBranch = trim((string) (getenv('GITHUB_BASE_REF') ?: ''));
 $repo = trim((string) (getenv('FRAMEWORK_REPO_URL') ?: 'https://github.com/mage-obsidian/framework.git'));
 $constraint = FrameworkRefResolver::readConstraint($root);
 
@@ -27,4 +28,4 @@ $parsed = $code === 0
     ? FrameworkRefResolver::parseLsRemote(implode("\n", $lines))
     : ['heads' => [], 'tags' => []];
 
-echo FrameworkRefResolver::resolve($explicit, $branch, $constraint, $parsed['heads'], $parsed['tags']) . "\n";
+echo FrameworkRefResolver::resolve($explicit, $branch, $constraint, $parsed['heads'], $parsed['tags'], $baseBranch) . "\n";

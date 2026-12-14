@@ -65,4 +65,51 @@ final class ThemeBaseHygieneTest extends TestCase
 
         self::assertMatchesRegularExpression('/\bvue\s*:\s*\{[^}]*\bruntimeOnly\s*:\s*true\b/s', $source);
     }
+
+    public function testThemeBaseAttributionListsEveryMagentoDerivedFileAndIsNotExportIgnored(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $themeBase = $root . '/packages/theme-base';
+
+        self::assertFileExists($themeBase . '/LICENSE');
+        self::assertFileExists($themeBase . '/NOTICE');
+        self::assertFileExists($themeBase . '/licenses/OSL-3.0.txt');
+        self::assertFileExists($themeBase . '/licenses/AFL-3.0.txt');
+
+        $notice = (string) file_get_contents($themeBase . '/NOTICE');
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($themeBase, \FilesystemIterator::SKIP_DOTS),
+        );
+
+        $derivedCount = 0;
+        foreach ($iterator as $file) {
+            if (!$file instanceof \SplFileInfo || !$file->isFile()) {
+                continue;
+            }
+            $relative = substr($file->getPathname(), strlen($themeBase) + 1);
+            if ($relative === 'NOTICE' || str_starts_with($relative, 'licenses/')) {
+                continue;
+            }
+            $contents = (string) file_get_contents($file->getPathname());
+            if (str_contains($contents, 'Copyright © Magento, Inc.')) {
+                $derivedCount++;
+                self::assertStringContainsString($relative, $notice);
+            }
+        }
+
+        self::assertGreaterThan(0, $derivedCount);
+
+        foreach ([$root . '/.gitattributes', $themeBase . '/.gitattributes'] as $gitattributesPath) {
+            if (!is_file($gitattributesPath)) {
+                continue;
+            }
+            $lines = preg_split('/\R/', (string) file_get_contents($gitattributesPath)) ?: [];
+            foreach ($lines as $line) {
+                if (!str_contains($line, 'export-ignore')) {
+                    continue;
+                }
+                self::assertDoesNotMatchRegularExpression('/(^|\s)\/?(LICENSE|NOTICE|licenses(\/|\s|$))/', trim($line));
+            }
+        }
+    }
 }

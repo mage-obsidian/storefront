@@ -1,0 +1,42 @@
+MageObsidian - Base Theme (mage-obsidian/theme-base)
+Copyright (c) 2024-2026 Jeanmarcos Juarez
+
+Original MageObsidian code in this package is licensed under the MIT License
+(see LICENSE).
+
+================================================================================
+Third-Party Attribution Notice — Magento Open Source (OSL-3.0 / AFL-3.0)
+================================================================================
+
+This package includes template and layout files derived from Magento Open Source
+(https://github.com/magento/magento2):
+
+  Original Copyright: Copyright © Magento, Inc. All rights reserved.
+                      Copyright © Adobe. All rights reserved.
+  Original License:   Open Software License ("OSL") v. 3.0 and
+                      Academic Free License ("AFL") v. 3.0
+
+In accordance with Section 6 (Attribution Rights) of OSL-3.0 and AFL-3.0,
+recipients are notified that the following files originate from Magento Open
+Source and have been retained or modified for compatibility with the
+MageObsidian storefront engine (including CSP SecureHtmlRenderer integration,
+removal of legacy RequireJS bindings, and structural markup adjustments):
+
+  - Magento_Newsletter/templates/subscribe.phtml
+  - Magento_Search/layout/default.xml
+  - Magento_Theme/templates/html/absolute_footer.phtml
+  - Magento_Theme/templates/html/block.phtml
+  - Magento_Theme/templates/html/bugreport.phtml
+  - Magento_Theme/templates/html/collapsible.phtml
+  - Magento_Theme/templates/html/container.phtml
+  - Magento_Theme/templates/html/copyright.phtml
+  - Magento_Theme/templates/html/head/criticalCss.phtml
+  - Magento_Theme/templates/html/print.phtml
+  - Magento_Theme/templates/html/sections.phtml
+  - Magento_Theme/templates/root.phtml
+
+Full texts of the applicable upstream licenses are distributed with this
+package at:
+
+  - licenses/OSL-3.0.txt (Open Software License v. 3.0)
+  - licenses/AFL-3.0.txt (Academic Free License v. 3.0)

@@ -10,9 +10,24 @@ declare(strict_types=1);
 
 namespace MageObsidian\Monorepo;
 
+use FilesystemIterator;
+use PharData;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
+use Throwable;
+use ZipArchive;
+
 final class ReleaseGuard
 {
-    public static function violations(string $root, string $version): array
+    public const array REQUIRED_THEME_BASE_ARCHIVE_FILES = [
+        'LICENSE',
+        'NOTICE',
+        'licenses/OSL-3.0.txt',
+        'licenses/AFL-3.0.txt',
+    ];
+
+    public static function violations(string $root, string $version, ?string $scratchParent = null): array
     {
         if (preg_match('/^(\d+)\.(\d+)\.\d+$/', $version, $parts) !== 1) {
             return [sprintf('"%s" is not a X.Y.Z version', $version)];
@@ -47,7 +62,118 @@ final class ReleaseGuard
             }
         }
 
+        if (is_file($root . '/packages/theme-base/composer.json')) {
+            array_push($violations, ...self::themeBaseArchiveViolations($root, $scratchParent));
+        }
+
         return $violations;
+    }
+
+    public static function themeBaseArchiveViolations(string $root, ?string $scratchParent = null): array
+    {
+        $themeDir = $root . '/packages/theme-base';
+        if (!is_file($themeDir . '/composer.json')) {
+            return ['packages/theme-base/composer.json is missing'];
+        }
+
+        $baseScratch = $scratchParent ?? ($root . '/.claude-tmp');
+        $normalizedScratch = rtrim($baseScratch, '/');
+        if ($normalizedScratch === '' || $normalizedScratch === '/tmp' || str_starts_with($normalizedScratch, '/tmp/')) {
+            return ['scratch directory for release-guard archive must not be under /tmp'];
+        }
+
+        $archiveDir = $normalizedScratch . '/release-guard-archive-' . bin2hex(random_bytes(6));
+        if (!is_dir($archiveDir) && !mkdir($archiveDir, 0777, true) && !is_dir($archiveDir)) {
+            return [sprintf('unable to create archive scratch directory %s', $archiveDir)];
+        }
+
+        try {
+            $command = sprintf(
+                'TMPDIR=%s composer archive --working-dir=%s --format=zip --dir=%s --file=theme-base --no-interaction 2>&1',
+                escapeshellarg($archiveDir),
+                escapeshellarg($themeDir),
+                escapeshellarg($archiveDir),
+            );
+            $output = [];
+            $exitCode = 0;
+            exec($command, $output, $exitCode);
+
+            $zipPath = $archiveDir . '/theme-base.zip';
+            if ($exitCode !== 0 || !is_file($zipPath)) {
+                return [sprintf('theme-base composer archive failed: %s', trim(implode("\n", $output)))];
+            }
+
+            return self::verifyArchiveEntries($zipPath);
+        } finally {
+            self::removeDirectory($archiveDir);
+        }
+    }
+
+    private static function verifyArchiveEntries(string $zipPath): array
+    {
+        $violations = [];
+
+        if (extension_loaded('zip')) {
+            $zip = new ZipArchive();
+            if ($zip->open($zipPath) !== true) {
+                return ['theme-base distributable archive could not be opened'];
+            }
+            try {
+                foreach (self::REQUIRED_THEME_BASE_ARCHIVE_FILES as $entry) {
+                    if ($zip->locateName($entry) === false) {
+                        $violations[] = sprintf('theme-base distributable archive is missing %s', $entry);
+                    }
+                }
+            } finally {
+                $zip->close();
+            }
+
+            return $violations;
+        }
+
+        try {
+            new PharData($zipPath);
+        } catch (Throwable) {
+            return ['theme-base distributable archive could not be opened'];
+        }
+
+        $realZip = realpath($zipPath);
+        if ($realZip === false) {
+            return ['theme-base distributable archive could not be opened'];
+        }
+
+        foreach (self::REQUIRED_THEME_BASE_ARCHIVE_FILES as $entry) {
+            if (!is_file('phar://' . $realZip . '/' . $entry)) {
+                $violations[] = sprintf('theme-base distributable archive is missing %s', $entry);
+            }
+        }
+
+        return $violations;
+    }
+
+    private static function removeDirectory(string $directory): void
+    {
+        if (!is_dir($directory)) {
+            return;
+        }
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
+        );
+
+        foreach ($iterator as $item) {
+            if (!$item instanceof SplFileInfo) {
+                continue;
+            }
+            if ($item->isDir() && !$item->isLink()) {
+                rmdir($item->getPathname());
+            } else {
+                unlink($item->getPathname());
+            }
+        }
+
+        rmdir($directory);
     }
 
     private static function manifests(string $root, string $file): array

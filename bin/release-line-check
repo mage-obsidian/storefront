@@ -1,0 +1,25 @@
+#!/usr/bin/env php
+<?php
+/**
+ * This file is part of the MageObsidian - Storefront project.
+ *
+ * SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+ * SPDX-License-Identifier: MIT
+ */
+
+declare(strict_types=1);
+
+use MageObsidian\Monorepo\ReleaseLine;
+
+require __DIR__ . '/../vendor/autoload.php';
+
+$version = $argv[1] ?? '';
+$frameworkRoot = ($argv[2] ?? '') !== '' ? $argv[2] : null;
+$branch = isset($argv[3]) ? $argv[3] : null;
+$violations = ReleaseLine::violations(dirname(__DIR__), $version, $frameworkRoot, $branch);
+
+foreach ($violations as $violation) {
+    fwrite(STDERR, $violation . "\n");
+}
+
+exit($violations === [] ? 0 : 1);
