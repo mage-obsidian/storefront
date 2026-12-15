@@ -133,4 +133,113 @@ class ItemOptionsTest extends TestCase
 
         $this->assertSame([], $this->viewModel->getChildren($configurable));
     }
+
+    private function bundleChild(string $name, array $attributes): DataObject
+    {
+        return new DataObject([
+            'name' => $name,
+            'qty_ordered' => 1.0,
+            'price' => 0.0,
+            'product_options' => ['bundle_selection_attributes' => json_encode($attributes)],
+        ]);
+    }
+
+    public function testGroupsBundleSelectionsUnderTheirOptionLabelInFirstSeenOrder(): void
+    {
+        $bundle = new DataObject([
+            'has_children' => true,
+            'children_items' => [
+                $this->bundleChild('Ball', ['qty' => 2, 'price' => 27.0, 'option_label' => 'Fitness']),
+                $this->bundleChild('Strap', ['qty' => 1, 'price' => 5.0, 'option_label' => 'Accessories']),
+                $this->bundleChild('Mat', ['qty' => 1, 'price' => 40.0, 'option_label' => 'Fitness']),
+            ],
+        ]);
+
+        $this->assertSame(
+            [
+                [
+                    'label' => 'Fitness',
+                    'selections' => [
+                        ['name' => 'Ball', 'qty' => 2.0, 'price' => 27.0],
+                        ['name' => 'Mat', 'qty' => 1.0, 'price' => 40.0],
+                    ],
+                ],
+                [
+                    'label' => 'Accessories',
+                    'selections' => [['name' => 'Strap', 'qty' => 1.0, 'price' => 5.0]],
+                ],
+            ],
+            $this->viewModel->getGroupedChildren($bundle)
+        );
+    }
+
+    public function testSelectionsWithoutAnOptionLabelShareAnUnlabelledGroup(): void
+    {
+        $bundle = new DataObject([
+            'has_children' => true,
+            'children_items' => [
+                $this->bundleChild('Ball', ['qty' => 1, 'price' => 1.0]),
+                $this->bundleChild('Mat', ['qty' => 1, 'price' => 2.0, 'option_label' => '  ']),
+            ],
+        ]);
+
+        $groups = $this->viewModel->getGroupedChildren($bundle);
+
+        $this->assertCount(1, $groups);
+        $this->assertSame('', $groups[0]['label']);
+        $this->assertSame(['Ball', 'Mat'], array_column($groups[0]['selections'], 'name'));
+    }
+
+    public function testStripsMarkupFromTheOptionLabel(): void
+    {
+        $bundle = new DataObject([
+            'has_children' => true,
+            'children_items' => [$this->bundleChild('Ball', ['option_label' => '<b>Fitness</b>'])],
+        ]);
+
+        $this->assertSame('Fitness', $this->viewModel->getGroupedChildren($bundle)[0]['label']);
+    }
+
+    public function testGroupedChildrenIsEmptyForSimpleAndConfigurableItems(): void
+    {
+        $configurable = new DataObject([
+            'has_children' => true,
+            'children_items' => [new DataObject(['name' => 'Variant', 'product_options' => []])],
+        ]);
+
+        $this->assertSame([], $this->viewModel->getGroupedChildren(new DataObject(['has_children' => false])));
+        $this->assertSame([], $this->viewModel->getGroupedChildren($configurable));
+    }
+
+    public function testGroupedChildrenResolvesTheWrappedOrderItemOfADocumentItem(): void
+    {
+        $orderItem = new DataObject([
+            'has_children' => true,
+            'children_items' => [$this->bundleChild('Ball', ['qty' => 3, 'price' => 9.0, 'option_label' => 'Fitness'])],
+        ]);
+        $shipmentItem = new class(['order_item' => $orderItem]) extends DataObject {
+            public function getOrderItem(): DataObject
+            {
+                return $this->getData('order_item');
+            }
+        };
+
+        $this->assertSame(
+            [['label' => 'Fitness', 'selections' => [['name' => 'Ball', 'qty' => 3.0, 'price' => 9.0]]]],
+            $this->viewModel->getGroupedChildren($shipmentItem)
+        );
+    }
+
+    public function testFlatChildrenKeepTheirShapeWhenTheSelectionCarriesALabel(): void
+    {
+        $bundle = new DataObject([
+            'has_children' => true,
+            'children_items' => [$this->bundleChild('Ball', ['qty' => 2, 'price' => 27.0, 'option_label' => 'Fitness'])],
+        ]);
+
+        $this->assertSame(
+            [['name' => 'Ball', 'qty' => 2.0, 'price' => 27.0]],
+            $this->viewModel->getChildren($bundle)
+        );
+    }
 }

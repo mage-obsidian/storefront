@@ -81,12 +81,52 @@ class ItemOptions implements ArgumentInterface
      */
     public function getChildren(DataObject $item): array
     {
+        return array_map(
+            static fn (array $selection): array => [
+                'name' => $selection['name'],
+                'qty' => $selection['qty'],
+                'price' => $selection['price'],
+            ],
+            $this->selections($item)
+        );
+    }
+
+    /**
+     * Bundle selections grouped under their option label, in first-seen order
+     * ([{label, selections: [{name, qty, price}]}]). Selections without a label
+     * share one group whose label is an empty string.
+     *
+     * @param DataObject $item
+     * @return array<int, array{label: string, selections: array<int, array{name: string, qty: float, price: float}>}>
+     */
+    public function getGroupedChildren(DataObject $item): array
+    {
+        $groups = [];
+        foreach ($this->selections($item) as $selection) {
+            $label = $selection['label'];
+            $groups[$label] ??= ['label' => $label, 'selections' => []];
+            $groups[$label]['selections'][] = [
+                'name' => $selection['name'],
+                'qty' => $selection['qty'],
+                'price' => $selection['price'],
+            ];
+        }
+
+        return array_values($groups);
+    }
+
+    /**
+     * @param DataObject $item
+     * @return array<int, array{label: string, name: string, qty: float, price: float}>
+     */
+    private function selections(DataObject $item): array
+    {
         $orderItem = $this->orderItem($item);
         if ($orderItem === null || !$orderItem->getHasChildren()) {
             return [];
         }
 
-        $children = [];
+        $selections = [];
         foreach ($orderItem->getChildrenItems() as $child) {
             // Only bundle children carry selection attributes; this skips the
             // simple child a configurable item also exposes via getChildrenItems.
@@ -94,14 +134,15 @@ class ItemOptions implements ArgumentInterface
             if ($attributes === []) {
                 continue;
             }
-            $children[] = [
+            $selections[] = [
+                'label' => trim(strip_tags((string)($attributes['option_label'] ?? ''))),
                 'name' => (string)$child->getName(),
                 'qty' => (float)($attributes['qty'] ?? $child->getQtyOrdered()),
                 'price' => (float)($attributes['price'] ?? $child->getPrice()),
             ];
         }
 
-        return $children;
+        return $selections;
     }
 
     /**
