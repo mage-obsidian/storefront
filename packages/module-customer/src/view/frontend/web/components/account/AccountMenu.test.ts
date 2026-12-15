@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { describe, it, expect, beforeEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import AccountMenu from "./AccountMenu.vue";
-import { __setSection, __reset } from "../../../../../Test/Js/stubs/customerData.ts";
+import { __setSection, __setStale, __reset } from "../../../../../Test/Js/stubs/customerData.ts";
 
 const URLS = {
     accountUrl: "/customer/account",
@@ -75,6 +75,17 @@ describe("AccountMenu.vue", () => {
 
         expect(wrapper.find("a").exists()).toBe(false);
         expect(wrapper.find("button").exists()).toBe(false);
+    });
+
+    it("renders guest links immediately when customer-data reports clean cold guest state", async () => {
+        __setStale(false);
+        const wrapper = mount(AccountMenu, {
+            props: { ...URLS, registerUrl: "/customer/account/create", signInLabel: "Sign In", createAccountLabel: "Create an Account" },
+        });
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.get("a[href='/customer/account/login']").text()).toBe("Sign In");
+        expect(wrapper.get("a[href='/customer/account/create']").text()).toBe("Create an Account");
     });
 
     // The first render must match the markup the server sent, whatever the browser

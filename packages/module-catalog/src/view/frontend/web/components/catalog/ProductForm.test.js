@@ -573,7 +573,7 @@ describe("ProductForm swatch types", () => {
 
             const data = new FormData(wrapper.find("form").element);
 
-            expect([...data.keys()].sort()).toEqual(["product", "qty"]);
+            expect([...data.keys()].sort()).toEqual(["form_key", "product", "qty"]);
         });
     });
 
@@ -635,6 +635,15 @@ describe("ProductForm swatch types", () => {
             await pick(wrapper, "5", "7");
 
             expect(wrapper.find("[data-fpt-lines]").exists()).toBe(false);
+        });
+
+        it("writes a hidden form_key input into the canonical buy form", async () => {
+            const wrapper = build();
+            await flushPromises();
+
+            const input = wrapper.find("form[data-buy-form] input[name='form_key']");
+            expect(input.exists()).toBe(true);
+            expect(input.attributes("value")).toBe("test-form-key");
         });
     });
 });

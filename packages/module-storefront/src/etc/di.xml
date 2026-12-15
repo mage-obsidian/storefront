@@ -218,5 +218,20 @@
             </argument>
         </arguments>
     </type>
+    <type name="MageObsidian\Storefront\Model\Cache\BlockCacheGuard">
+        <arguments>
+            <argument name="cacheState" xsi:type="object">Magento\Framework\App\Cache\StateInterface</argument>
+        </arguments>
+    </type>
+    <type name="MageObsidian\Storefront\Plugin\PageBuilder\SecureAuthoredStyles">
+        <arguments>
+            <argument name="historyBackLink" xsi:type="object">MageObsidian\Storefront\Model\PageBuilder\HistoryBackLink</argument>
+        </arguments>
+    </type>
+    <type name="MageObsidian\Storefront\ViewModel\GoogleAds">
+        <arguments>
+            <argument name="moduleManager" xsi:type="object">Magento\Framework\Module\Manager</argument>
+        </arguments>
+    </type>
 
 </config>

@@ -9,6 +9,7 @@
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
     <type name="MageObsidian\Customer\ViewModel\AccountNav">
         <arguments>
+            <argument name="features" xsi:type="object">MageObsidian\Storefront\Api\FeatureAvailabilityInterface</argument>
             <argument name="links" xsi:type="array">
                 <item name="dashboard" xsi:type="array">
                     <item name="route" xsi:type="string">customer/account</item>
@@ -54,6 +55,11 @@
         <arguments>
             <argument name="assistanceConfig" xsi:type="object">Magento\LoginAsCustomerAssistance\Api\ConfigInterface\Proxy</argument>
             <argument name="isAssistanceEnabled" xsi:type="object">Magento\LoginAsCustomerAssistance\Api\IsAssistanceEnabledInterface\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="MageObsidian\Customer\ViewModel\AccountSummary">
+        <arguments>
+            <argument name="localeResolver" xsi:type="object">Magento\Framework\Locale\ResolverInterface</argument>
         </arguments>
     </type>
 </config>

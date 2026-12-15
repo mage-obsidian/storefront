@@ -11,9 +11,14 @@ import { ref } from "vue";
 type Section = Record<string, unknown>;
 
 const sections = ref<Record<string, Section>>({});
+let staleOverride: boolean | null = null;
 
 export function __setSection(name: string, value: Section): void {
     sections.value = { ...sections.value, [name]: value };
+}
+
+export function __setStale(value: boolean | null): void {
+    staleOverride = value;
 }
 
 interface ReloadFn {
@@ -31,12 +36,14 @@ export const reload: ReloadFn = Object.assign(
 
 export function __reset(): void {
     sections.value = {};
+    staleOverride = null;
     reload.calls = [];
 }
 
 export function useCustomerData() {
     return {
         section: (name: string): Section | null => sections.value[name] ?? null,
+        isStale: staleOverride === null ? undefined : (): boolean => staleOverride as boolean,
         reload,
     };
 }

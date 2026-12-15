@@ -64,4 +64,9 @@
                 type="MageObsidian\Search\Plugin\Controller\RenderListingFragment"
                 sortOrder="100"/>
     </type>
+    <type name="MageObsidian\Search\Model\Fragment\Gate">
+        <arguments>
+            <argument name="themeDetector" xsi:type="object">MageObsidian\ModernFrontend\Service\Theme\ObsidianThemeDetector</argument>
+        </arguments>
+    </type>
 </config>

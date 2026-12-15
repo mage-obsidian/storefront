@@ -63,6 +63,7 @@
     </type>
     <type name="MageObsidian\Checkout\Model\Payment\StoreScopedConfigProviders">
         <arguments>
+            <argument name="gate" xsi:type="object">MageObsidian\Checkout\Model\Shell\Gate</argument>
             <argument name="excluded" xsi:type="array">
                 <item name="checkout_default_config_provider" xsi:type="string">checkout_default_config_provider</item>
                 <item name="checkout_summary_config_provider" xsi:type="string">checkout_summary_config_provider</item>

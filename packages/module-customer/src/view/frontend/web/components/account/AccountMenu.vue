@@ -81,7 +81,10 @@ onMounted(() => {
     hydrated.value = true;
 });
 
-const known = computed(() => hydrated.value && section.value !== null);
+const isKnownGuest = computed(
+    () => typeof customerData.isStale === "function" && !customerData.isStale(),
+);
+const known = computed(() => hydrated.value && (section.value !== null || isKnownGuest.value));
 const isLoggedIn = computed(() => Boolean(section.value?.firstname || section.value?.fullname));
 const displayName = computed(() => section.value?.firstname || props.menuLabel);
 

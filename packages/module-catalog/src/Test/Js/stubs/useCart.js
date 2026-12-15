@@ -27,6 +27,10 @@ export function __setResult(value, message, announced) {
     result = { ok: value, message, announced };
 }
 
+export function getFormKey() {
+    return "test-form-key";
+}
+
 export function useCart() {
     return {
         count: ref(0),

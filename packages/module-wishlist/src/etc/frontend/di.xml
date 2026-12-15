@@ -11,6 +11,11 @@
         <plugin name="mage_obsidian_wishlist_product_ids"
                 type="MageObsidian\Wishlist\Plugin\CustomerData\WishlistSection"/>
     </type>
+    <type name="MageObsidian\Wishlist\Plugin\CustomerData\WishlistSection">
+        <arguments>
+            <argument name="themeDetector" xsi:type="object">MageObsidian\ModernFrontend\Service\Theme\ObsidianThemeDetector</argument>
+        </arguments>
+    </type>
     <type name="MageObsidian\Customer\ViewModel\AccountNav">
         <arguments>
             <argument name="links" xsi:type="array">

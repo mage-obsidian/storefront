@@ -60,4 +60,9 @@
         <plugin name="mageObsidian_batchWeeeTaxByEntity"
                 type="MageObsidian\Catalog\Plugin\Weee\BatchTaxByEntity"/>
     </type>
+    <type name="MageObsidian\Catalog\Controller\Recent\Cards">
+        <arguments>
+            <argument name="themeDetector" xsi:type="object">MageObsidian\ModernFrontend\Service\Theme\ObsidianThemeDetector</argument>
+        </arguments>
+    </type>
 </config>

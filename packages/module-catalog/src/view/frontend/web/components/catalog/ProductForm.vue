@@ -9,7 +9,7 @@ import { ref, computed, watch, onMounted } from "vue";
 import events from "MageObsidian_ModernFrontend::js/events";
 import { notify, NotificationTone } from "MageObsidian_Storefront::js/notifications";
 import { CatalogEvent } from "MageObsidian_Catalog::js/catalog-events";
-import { useCart } from "MageObsidian_Storefront::js/useCart";
+import { getFormKey, useCart } from "MageObsidian_Storefront::js/useCart";
 import { createProductOptions } from "MageObsidian_Catalog::js/product-options";
 import { formatCurrency } from "MageObsidian_Storefront::js/currency";
 
@@ -77,7 +77,11 @@ const optionsDelta = ref(0);
 let productOptions = null;
 
 function buyFormFields() {
-    const fields = [["product", String(props.productId)], ["qty", String(qty.value)]];
+    const fields = [
+        ["form_key", typeof getFormKey === "function" ? getFormKey() : ""],
+        ["product", String(props.productId)],
+        ["qty", String(qty.value)],
+    ];
     if (variantId.value) {
         fields.push(["selected_configurable_option", String(variantId.value)]);
     }
