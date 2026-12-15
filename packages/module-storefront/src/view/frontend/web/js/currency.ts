@@ -68,5 +68,6 @@ export function formatCurrency(
     if (format !== null && typeof format === "object") {
         return formatWithMagentoRules(format, numeric(amount));
     }
-    return (format || DEFAULT_CURRENCY_FORMAT).replace("%s", Number(amount ?? 0).toFixed(2));
+    const template = typeof format === "string" && format !== "" ? format : DEFAULT_CURRENCY_FORMAT;
+    return template.replace("%s", Number(amount ?? 0).toFixed(2));
 }
