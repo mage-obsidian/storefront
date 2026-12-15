@@ -156,6 +156,221 @@ export function enhanceMaps(
     );
 }
 
+export interface MapPin {
+    id: string;
+    latitude: number;
+    longitude: number;
+    label: string;
+    selected?: boolean;
+}
+
+export interface MapBounds {
+    south: number;
+    west: number;
+    north: number;
+    east: number;
+}
+
+export interface ProjectedPin {
+    id: string;
+    x: number;
+    y: number;
+}
+
+export interface PinMapOptions {
+    view?: Window;
+    title?: string;
+    onSelect?: (id: string) => void;
+}
+
+export interface PinMapController {
+    select: (id: string | null) => void;
+    selectedId: () => string | null;
+    update: (pins: MapPin[]) => void;
+    destroy: () => void;
+}
+
+export const PIN_SELECT_EVENT = "map:pin-select";
+
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const PIN_EXTENT = 100;
+const PIN_PADDING = 12;
+const PIN_RADIUS = 3;
+const PIN_SELECTED_RADIUS = 5;
+const MAX_LATITUDE = 85.0511;
+
+export function usablePins(pins: MapPin[]): MapPin[] {
+    const seen = new Set<string>();
+
+    return pins.filter((pin) => {
+        const usable =
+            pin.id !== "" &&
+            !seen.has(pin.id) &&
+            Number.isFinite(pin.latitude) &&
+            Number.isFinite(pin.longitude) &&
+            Math.abs(pin.latitude) <= 90 &&
+            Math.abs(pin.longitude) <= 180;
+        if (usable) {
+            seen.add(pin.id);
+        }
+
+        return usable;
+    });
+}
+
+export function boundsOf(pins: MapPin[]): MapBounds | null {
+    const valid = usablePins(pins);
+    if (valid.length === 0) {
+        return null;
+    }
+
+    const latitudes = valid.map((pin) => pin.latitude);
+    const longitudes = valid.map((pin) => pin.longitude);
+
+    return {
+        south: Math.min(...latitudes),
+        west: Math.min(...longitudes),
+        north: Math.max(...latitudes),
+        east: Math.max(...longitudes),
+    };
+}
+
+function mercatorY(latitude: number): number {
+    const clamped = Math.max(-MAX_LATITUDE, Math.min(MAX_LATITUDE, latitude));
+
+    return Math.log(Math.tan(Math.PI / 4 + (clamped * Math.PI) / 360));
+}
+
+export function projectPins(pins: MapPin[]): ProjectedPin[] {
+    const valid = usablePins(pins);
+    const bounds = boundsOf(valid);
+    if (bounds === null) {
+        return [];
+    }
+
+    const west = (bounds.west * Math.PI) / 180;
+    const east = (bounds.east * Math.PI) / 180;
+    const south = mercatorY(bounds.south);
+    const north = mercatorY(bounds.north);
+    const spanX = east - west;
+    const spanY = north - south;
+    const room = PIN_EXTENT - PIN_PADDING * 2;
+    const scale = Math.min(spanX > 0 ? room / spanX : Infinity, spanY > 0 ? room / spanY : Infinity);
+    const factor = Number.isFinite(scale) ? scale : 0;
+    const centreX = (west + east) / 2;
+    const centreY = (south + north) / 2;
+
+    return valid.map((pin) => ({
+        id: pin.id,
+        x: round(PIN_EXTENT / 2 + (((pin.longitude * Math.PI) / 180) - centreX) * factor),
+        y: round(PIN_EXTENT / 2 - (mercatorY(pin.latitude) - centreY) * factor),
+    }));
+}
+
+function round(value: number): number {
+    return Math.round(value * 100) / 100;
+}
+
+export function mountPinMap(root: HTMLElement, pins: MapPin[], options: PinMapOptions = {}): PinMapController {
+    const doc = (options.view ?? window).document;
+    const svg = doc.createElementNS(SVG_NAMESPACE, "svg");
+    svg.setAttribute("viewBox", `0 0 ${PIN_EXTENT} ${PIN_EXTENT}`);
+    svg.setAttribute("role", "group");
+    svg.setAttribute("data-map-pins", "");
+    if (options.title !== undefined && options.title !== "") {
+        svg.setAttribute("aria-label", options.title);
+    }
+    root.setAttribute("data-map-state", "pins");
+    root.appendChild(svg);
+
+    let current: MapPin[] = [];
+    let selected: string | null = null;
+
+    const markers = (): SVGGElement[] => Array.from(svg.querySelectorAll<SVGGElement>("[data-map-pin]"));
+
+    function paint(): void {
+        for (const marker of markers()) {
+            const active = marker.getAttribute("data-pin-id") === selected;
+            marker.setAttribute("aria-pressed", active ? "true" : "false");
+            if (active) {
+                marker.setAttribute("data-selected", "");
+            } else {
+                marker.removeAttribute("data-selected");
+            }
+            const dot = marker.querySelector("circle");
+            dot?.setAttribute("r", String(active ? PIN_SELECTED_RADIUS : PIN_RADIUS));
+            dot?.setAttribute("stroke-width", active ? "1.5" : "0");
+        }
+        root.setAttribute("data-map-selected", selected ?? "");
+    }
+
+    function choose(id: string): void {
+        selected = id;
+        paint();
+        options.onSelect?.(id);
+        root.dispatchEvent(new CustomEvent(PIN_SELECT_EVENT, { bubbles: true, detail: { id } }));
+    }
+
+    function render(): void {
+        svg.replaceChildren();
+        const positions = new Map(projectPins(current).map((position) => [position.id, position]));
+        for (const pin of current) {
+            const position = positions.get(pin.id);
+            if (position === undefined) {
+                continue;
+            }
+            const marker = doc.createElementNS(SVG_NAMESPACE, "g");
+            marker.setAttribute("data-map-pin", "");
+            marker.setAttribute("data-pin-id", pin.id);
+            marker.setAttribute("transform", `translate(${position.x} ${position.y})`);
+            marker.setAttribute("role", "button");
+            marker.setAttribute("tabindex", "0");
+            marker.setAttribute("aria-label", pin.label);
+            const dot = doc.createElementNS(SVG_NAMESPACE, "circle");
+            dot.setAttribute("fill", "currentColor");
+            dot.setAttribute("stroke", "currentColor");
+            const title = doc.createElementNS(SVG_NAMESPACE, "title");
+            title.textContent = pin.label;
+            marker.appendChild(dot);
+            marker.appendChild(title);
+            marker.addEventListener("click", () => choose(pin.id));
+            marker.addEventListener("keydown", (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    choose(pin.id);
+                }
+            });
+            svg.appendChild(marker);
+        }
+        paint();
+    }
+
+    function update(next: MapPin[]): void {
+        current = usablePins(next);
+        const preselected = current.find((pin) => pin.selected === true)?.id ?? null;
+        if (selected === null || !current.some((pin) => pin.id === selected)) {
+            selected = preselected;
+        }
+        render();
+    }
+
+    update(pins);
+
+    return {
+        select(id) {
+            selected = id !== null && current.some((pin) => pin.id === id) ? id : null;
+            paint();
+        },
+        selectedId: () => selected,
+        update,
+        destroy() {
+            svg.remove();
+            root.removeAttribute("data-map-state");
+            root.removeAttribute("data-map-selected");
+        },
+    };
+}
+
 enhanceMaps(document, window, {
     labels: {
         show: i18n.$t("Show the interactive map"),
