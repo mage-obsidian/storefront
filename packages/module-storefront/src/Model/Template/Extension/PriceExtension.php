@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace MageObsidian\Storefront\Model\Template\Extension;
 
-use Magento\Framework\Pricing\PriceCurrencyInterface;
+use MageObsidian\Storefront\Model\MoneyFormatter;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 
@@ -25,10 +25,10 @@ use Twig\TwigFilter;
 class PriceExtension extends AbstractExtension
 {
     /**
-     * @param PriceCurrencyInterface $priceCurrency
+     * @param MoneyFormatter $moneyFormatter
      */
     public function __construct(
-        private readonly PriceCurrencyInterface $priceCurrency
+        private readonly MoneyFormatter $moneyFormatter
     ) {
     }
 
@@ -43,19 +43,13 @@ class PriceExtension extends AbstractExtension
             new TwigFilter(
                 'price',
                 fn(mixed $amount, bool $includeContainer = true): string
-                    => $this->priceCurrency->format($amount, $includeContainer),
+                    => $this->moneyFormatter->format($amount, $includeContainer),
                 $safeHtml
             ),
             new TwigFilter(
                 'currency',
                 fn(mixed $amount, ?string $code = null, bool $includeContainer = true): string
-                    => $this->priceCurrency->format(
-                        $amount,
-                        $includeContainer,
-                        PriceCurrencyInterface::DEFAULT_PRECISION,
-                        null,
-                        $code
-                    ),
+                    => $this->moneyFormatter->format($amount, $includeContainer, $code),
                 $safeHtml
             ),
         ];

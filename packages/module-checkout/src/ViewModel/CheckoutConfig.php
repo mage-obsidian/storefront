@@ -28,6 +28,7 @@ use Magento\Quote\Model\QuoteIdMaskFactory;
 use Magento\Quote\Model\QuoteIdToMaskedQuoteIdInterface;
 use Magento\Quote\Model\ResourceModel\Quote\QuoteIdMask as QuoteIdMaskResource;
 use Magento\Store\Model\StoreManagerInterface;
+use MageObsidian\Storefront\Model\MoneyFormatter;
 use MageObsidian\Storefront\ViewModel\ReCaptcha;
 use Throwable;
 
@@ -69,6 +70,7 @@ class CheckoutConfig implements ArgumentInterface
      * @param CustomerSession $customerSession
      * @param StoreManagerInterface $storeManager
      * @param PriceCurrencyInterface $priceCurrency
+     * @param MoneyFormatter $moneyFormatter
      * @param QuoteIdToMaskedQuoteIdInterface $quoteIdToMaskedQuoteId
      * @param QuoteIdMaskFactory $quoteIdMaskFactory
      * @param QuoteIdMaskResource $quoteIdMaskResource
@@ -88,6 +90,7 @@ class CheckoutConfig implements ArgumentInterface
         private readonly CustomerSession $customerSession,
         private readonly StoreManagerInterface $storeManager,
         private readonly PriceCurrencyInterface $priceCurrency,
+        private readonly MoneyFormatter $moneyFormatter,
         private readonly QuoteIdToMaskedQuoteIdInterface $quoteIdToMaskedQuoteId,
         private readonly QuoteIdMaskFactory $quoteIdMaskFactory,
         private readonly QuoteIdMaskResource $quoteIdMaskResource,
@@ -522,8 +525,8 @@ class CheckoutConfig implements ArgumentInterface
         return [
             'items' => $items,
             'itemCount' => count($items),
-            'subtotal' => (string)$this->priceCurrency->format((float)$quote->getSubtotal(), false),
-            'grandTotal' => (string)$this->priceCurrency->format((float)$quote->getGrandTotal(), false),
+            'subtotal' => $this->moneyFormatter->format((float)$quote->getSubtotal(), false),
+            'grandTotal' => $this->moneyFormatter->format((float)$quote->getGrandTotal(), false),
         ];
     }
 

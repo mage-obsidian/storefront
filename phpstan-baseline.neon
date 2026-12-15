@@ -451,6 +451,18 @@ parameters:
 			path: packages/module-storefront/src/ViewModel/CurrencySwitcher.php
 
 		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getBaseCurrency\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/ViewModel/CurrencySwitcher.php
+
+		-
+			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getBaseCurrencyCode\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: packages/module-storefront/src/ViewModel/CurrencySwitcher.php
+
+		-
 			message: '#^Call to an undefined method Magento\\Store\\Api\\Data\\StoreInterface\:\:getCurrentCurrencyCode\(\)\.$#'
 			identifier: method.notFound
 			count: 2

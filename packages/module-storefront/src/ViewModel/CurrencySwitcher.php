@@ -22,7 +22,9 @@ use Throwable;
  * The native `directory/currency/switch` controller is a GET action, so a plain
  * link works — no POST or form key, unlike the legacy Luma template. A `uenc`
  * return param is added so the switch redirects back to the current page.
- * Renders only when more than one currency is allowed.
+ * Renders only when more than one currency is allowed. A currency without a
+ * valid exchange rate from the base currency is left out: switching to it
+ * would price the whole catalog at zero.
  */
 class CurrencySwitcher implements ArgumentInterface
 {
@@ -46,7 +48,12 @@ class CurrencySwitcher implements ArgumentInterface
             $current = (string)$store->getCurrentCurrencyCode();
 
             $items = [];
+            $base = (string)$store->getBaseCurrencyCode();
+            $baseCurrency = $store->getBaseCurrency();
             foreach ($store->getAvailableCurrencyCodes(true) as $code) {
+                if ((string)$code !== $base && !$this->hasRate($baseCurrency, (string)$code)) {
+                    continue;
+                }
                 $items[] = [
                     'label' => (string)$code,
                     'url' => $this->switchUrl((string)$code),
@@ -82,6 +89,17 @@ class CurrencySwitcher implements ArgumentInterface
     public function hasMultiple(): bool
     {
         return count($this->getItems()) > 1;
+    }
+
+    private function hasRate(mixed $baseCurrency, string $code): bool
+    {
+        try {
+            $rate = $baseCurrency->getRate($code);
+        } catch (Throwable) {
+            return false;
+        }
+
+        return is_numeric($rate) && (float)$rate > 0.0;
     }
 
     private function switchUrl(string $code): string

@@ -34,6 +34,7 @@ use MageObsidian\Checkout\ViewModel\CheckoutConfig;
 use MageObsidian\Checkout\ViewModel\TaxDisplay;
 use MageObsidian\Customer\ViewModel\FormAttributes;
 use MageObsidian\ModernFrontend\Model\Config\ConfigProvider;
+use MageObsidian\Storefront\Model\MoneyFormatter;
 use MageObsidian\Storefront\ViewModel\ReCaptcha;
 
 /**
@@ -100,10 +101,11 @@ trait CheckoutConfigFixture
         $currency = $this->createMock(Currency::class);
         $currency->method('getOutputFormat')->willReturn('$%s');
         $priceCurrency = $this->createMock(PriceCurrencyInterface::class);
-        $priceCurrency->method('format')->willReturnCallback(
+        $priceCurrency->method('getCurrency')->willReturn($currency);
+        $moneyFormatter = $this->createMock(MoneyFormatter::class);
+        $moneyFormatter->method('format')->willReturnCallback(
             static fn ($amount): string => '$' . number_format((float)$amount, 2)
         );
-        $priceCurrency->method('getCurrency')->willReturn($currency);
 
         $quoteIdToMaskedQuoteId = $this->createMock(QuoteIdToMaskedQuoteIdInterface::class);
         $quoteIdToMaskedQuoteId->method('execute')->willReturn($maskedId);
@@ -161,6 +163,7 @@ trait CheckoutConfigFixture
             $customerSession,
             $storeManager,
             $priceCurrency,
+            $moneyFormatter,
             $quoteIdToMaskedQuoteId,
             $this->createMock(QuoteIdMaskFactory::class),
             $this->createMock(QuoteIdMaskResource::class),

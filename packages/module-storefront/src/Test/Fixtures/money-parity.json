@@ -1,0 +1,216 @@
+{
+  "cases": [
+    {
+      "currency": "USD",
+      "locale": "en_US",
+      "format": {
+        "code": "USD",
+        "precision": 2,
+        "requiredPrecision": 2,
+        "decimalSymbol": ".",
+        "groupSymbol": ",",
+        "groupLength": 3,
+        "integerRequired": 1,
+        "pattern": "$%s"
+      },
+      "amounts": [
+        {
+          "amount": 0,
+          "expected": "$0.00"
+        },
+        {
+          "amount": 12,
+          "expected": "$12.00"
+        },
+        {
+          "amount": 0.07,
+          "expected": "$0.07"
+        },
+        {
+          "amount": 1234.5,
+          "expected": "$1,234.50"
+        },
+        {
+          "amount": 99999.99,
+          "expected": "$99,999.99"
+        },
+        {
+          "amount": 1234567.891,
+          "expected": "$1,234,567.89"
+        },
+        {
+          "amount": -1234.5,
+          "expected": "-$1,234.50"
+        }
+      ]
+    },
+    {
+      "currency": "EUR",
+      "locale": "de_DE",
+      "format": {
+        "code": "EUR",
+        "precision": 2,
+        "requiredPrecision": 2,
+        "decimalSymbol": ",",
+        "groupSymbol": ".",
+        "groupLength": 3,
+        "integerRequired": 1,
+        "pattern": "%s\u00a0\u20ac"
+      },
+      "amounts": [
+        {
+          "amount": 0,
+          "expected": "0,00\u00a0\u20ac"
+        },
+        {
+          "amount": 12,
+          "expected": "12,00\u00a0\u20ac"
+        },
+        {
+          "amount": 0.07,
+          "expected": "0,07\u00a0\u20ac"
+        },
+        {
+          "amount": 1234.5,
+          "expected": "1.234,50\u00a0\u20ac"
+        },
+        {
+          "amount": 99999.99,
+          "expected": "99.999,99\u00a0\u20ac"
+        },
+        {
+          "amount": 1234567.891,
+          "expected": "1.234.567,89\u00a0\u20ac"
+        },
+        {
+          "amount": -1234.5,
+          "expected": "-1.234,50\u00a0\u20ac"
+        }
+      ]
+    },
+    {
+      "currency": "CLP",
+      "locale": "es_CL",
+      "format": {
+        "code": "CLP",
+        "precision": 0,
+        "requiredPrecision": 0,
+        "decimalSymbol": ",",
+        "groupSymbol": ".",
+        "groupLength": 3,
+        "integerRequired": 1,
+        "pattern": "$%s"
+      },
+      "amounts": [
+        {
+          "amount": 0,
+          "expected": "$0"
+        },
+        {
+          "amount": 12,
+          "expected": "$12"
+        },
+        {
+          "amount": 1234.4,
+          "expected": "$1.234"
+        },
+        {
+          "amount": 1234.6,
+          "expected": "$1.235"
+        },
+        {
+          "amount": 1234567.891,
+          "expected": "$1.234.568"
+        },
+        {
+          "amount": -1234.6,
+          "expected": "-$1.235"
+        }
+      ]
+    },
+    {
+      "currency": "JPY",
+      "locale": "ja_JP",
+      "format": {
+        "code": "JPY",
+        "precision": 0,
+        "requiredPrecision": 0,
+        "decimalSymbol": ".",
+        "groupSymbol": ",",
+        "groupLength": 3,
+        "integerRequired": 1,
+        "pattern": "\uffe5%s"
+      },
+      "amounts": [
+        {
+          "amount": 0,
+          "expected": "\uffe50"
+        },
+        {
+          "amount": 12,
+          "expected": "\uffe512"
+        },
+        {
+          "amount": 1234.4,
+          "expected": "\uffe51,234"
+        },
+        {
+          "amount": 1234.6,
+          "expected": "\uffe51,235"
+        },
+        {
+          "amount": 1234567.891,
+          "expected": "\uffe51,234,568"
+        },
+        {
+          "amount": -1234.6,
+          "expected": "-\uffe51,235"
+        }
+      ]
+    },
+    {
+      "currency": "BRL",
+      "locale": "pt_BR",
+      "format": {
+        "code": "BRL",
+        "precision": 2,
+        "requiredPrecision": 2,
+        "decimalSymbol": ",",
+        "groupSymbol": ".",
+        "groupLength": 3,
+        "integerRequired": 1,
+        "pattern": "R$\u00a0%s"
+      },
+      "amounts": [
+        {
+          "amount": 0,
+          "expected": "R$\u00a00,00"
+        },
+        {
+          "amount": 12,
+          "expected": "R$\u00a012,00"
+        },
+        {
+          "amount": 0.07,
+          "expected": "R$\u00a00,07"
+        },
+        {
+          "amount": 1234.5,
+          "expected": "R$\u00a01.234,50"
+        },
+        {
+          "amount": 99999.99,
+          "expected": "R$\u00a099.999,99"
+        },
+        {
+          "amount": 1234567.891,
+          "expected": "R$\u00a01.234.567,89"
+        },
+        {
+          "amount": -1234.5,
+          "expected": "-R$\u00a01.234,50"
+        }
+      ]
+    }
+  ]
+}

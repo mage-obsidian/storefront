@@ -15,7 +15,6 @@ use Magento\Catalog\Helper\Product\ConfigurationPool;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Type\AbstractType;
 use Magento\Checkout\Model\Session as CheckoutSession;
-use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Item as QuoteItem;
@@ -23,6 +22,7 @@ use Magento\Tax\Model\Config as TaxConfig;
 use Magento\Weee\Helper\Data as WeeeHelper;
 use MageObsidian\Checkout\ViewModel\CartItems;
 use MageObsidian\Checkout\ViewModel\TaxDisplay;
+use MageObsidian\Storefront\Model\MoneyFormatter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -236,8 +236,8 @@ class CartItemsTest extends TestCase
         $image->method('init')->willReturnSelf();
         $image->method('getUrl')->willReturn('https://shop.test/media/chaz.jpg');
 
-        $priceCurrency = $this->createMock(PriceCurrencyInterface::class);
-        $priceCurrency->method('format')->willReturnCallback(
+        $moneyFormatter = $this->createMock(MoneyFormatter::class);
+        $moneyFormatter->method('format')->willReturnCallback(
             static fn ($amount): string => '$' . number_format((float)$amount, 2)
         );
 
@@ -251,7 +251,7 @@ class CartItemsTest extends TestCase
             $session,
             $pool ?? $this->createMock(ConfigurationPool::class),
             $image,
-            $priceCurrency,
+            $moneyFormatter,
             $url,
             $taxDisplay ?? $this->taxDisplay()
         );

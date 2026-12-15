@@ -11,11 +11,11 @@ namespace MageObsidian\Catalog\ViewModel;
 
 use Magento\Catalog\Model\Product;
 use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Swatches\Block\Product\Renderer\Listing\Configurable;
 use MageObsidian\Catalog\Service\Product\ListingSwatchState;
+use MageObsidian\Storefront\Model\MoneyFormatter;
 use Throwable;
 
 class ListingSwatches implements ArgumentInterface
@@ -28,7 +28,7 @@ class ListingSwatches implements ArgumentInterface
         private readonly ListingSwatchState $state,
         private readonly ProductCard $card,
         private readonly ScopeConfigInterface $scopeConfig,
-        private readonly PriceCurrencyInterface $priceCurrency
+        private readonly MoneyFormatter $moneyFormatter
     ) {
     }
 
@@ -66,7 +66,7 @@ class ListingSwatches implements ArgumentInterface
                 'purchase' => $this->state->purchase(
                     $config,
                     $groups,
-                    fn(float $amount): string => $this->priceCurrency->format($amount, false)
+                    fn(float $amount): string => $this->moneyFormatter->format($amount, false)
                 ),
                 'post' => $this->card->getAddToCartPostParams($product),
             ];
