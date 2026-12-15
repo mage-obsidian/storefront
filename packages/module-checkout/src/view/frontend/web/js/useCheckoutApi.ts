@@ -127,14 +127,9 @@ export function createCheckoutApi(config: CheckoutApiConfig) {
         getTotals() {
             return request('GET', 'totals');
         },
-        /** Payment methods and totals the quote offers right now. */
         getPaymentInformation() {
             return request('GET', 'payment-information');
         },
-        /**
-         * Save the payment method + billing address without placing the order, for
-         * flows that confirm elsewhere first (3DS, a hosted page).
-         */
         setPaymentInformation(payload: unknown, headers: Record<string, string> = {}) {
             return request('POST', 'set-payment-information', payload, headers);
         },

@@ -187,9 +187,9 @@ parameters:
 			path: packages/module-checkout/src/Model/Payment/StoreScopedConfigProviders.php
 
 		-
-			message: '#^Call to an undefined method Magento\\Checkout\\Model\\Session\:\:setMageObsidianPlaceRedirect\(\)\.$#'
+			message: '#^Call to an undefined method Magento\\Checkout\\Model\\Session\:\:setData\(\)\.$#'
 			identifier: method.notFound
-			count: 1
+			count: 2
 			path: packages/module-checkout/src/Model/PlaceRedirect.php
 
 		-

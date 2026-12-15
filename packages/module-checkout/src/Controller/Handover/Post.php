@@ -18,21 +18,8 @@ use MageObsidian\Checkout\Model\Handover\FormActionPolicy;
 use MageObsidian\Checkout\Model\PlaceRedirect;
 use MageObsidian\Checkout\ViewModel\HandoverPost;
 
-/**
- * Hands the shopper to a gateway that wants a POST rather than a redirect.
- *
- * The page carries no script at all: the form targets an action the page's own
- * form-action policy allows, and the shopper submits it with a visible button.
- */
 class Post implements HttpGetActionInterface
 {
-    /**
-     * @param RedirectFactory $redirectFactory
-     * @param PageFactory $pageFactory
-     * @param PlaceRedirect $placeRedirect
-     * @param FormActionPolicy $formActionPolicy
-     * @param HandoverPost $handoverPost
-     */
     public function __construct(
         private readonly RedirectFactory $redirectFactory,
         private readonly PageFactory $pageFactory,
@@ -42,9 +29,6 @@ class Post implements HttpGetActionInterface
     ) {
     }
 
-    /**
-     * @return ResultInterface
-     */
     public function execute(): ResultInterface
     {
         $post = $this->placeRedirect->takePost();

@@ -124,13 +124,6 @@ class CheckoutVaultTokenProvider implements MethodDataProviderInterface
         return $map;
     }
 
-    /**
-     * The expiration in the shape the island prints, from the standard Vault key or
-     * from the split month/year pair Payflow Pro stores.
-     *
-     * @param array<string, mixed> $details
-     * @return string
-     */
     private function expiration(array $details): string
     {
         $standard = (string)($details['expirationDate'] ?? '');

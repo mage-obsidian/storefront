@@ -244,10 +244,6 @@ trait CheckoutConfigFixture
         return $address;
     }
 
-    /**
-     * @param array<string, mixed> $attributes
-     * @return AttributeInterface[]
-     */
     private function attributeMocks(array $attributes): array
     {
         $mocks = [];

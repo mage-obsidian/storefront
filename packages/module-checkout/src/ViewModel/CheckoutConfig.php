@@ -86,7 +86,7 @@ class CheckoutConfig implements ArgumentInterface
      * @param ReCaptcha $reCaptcha
      * @param FormAttributes $formAttributes
      * @param TaxDisplay $taxDisplay
-     * @param CheckoutExtensionConfigInterface[] $extensions
+     * @param array<string, object> $extensions
      * @param TotalRowPolicy|null $totalRowPolicy
      */
     public function __construct(
@@ -241,12 +241,6 @@ class CheckoutConfig implements ArgumentInterface
         ];
     }
 
-    /**
-     * What each checkout extension keeps private to the shopper, by slot. It only
-     * travels with the private half, never in the cacheable shell.
-     *
-     * @return array<string, array<string, mixed>>
-     */
     private function extensionConfig(): array
     {
         $config = [];
@@ -406,13 +400,6 @@ class CheckoutConfig implements ArgumentInterface
         ];
     }
 
-    /**
-     * The address's custom attributes as a code => value map, so a field the store
-     * added to the address survives the trip through the island.
-     *
-     * @param mixed $address
-     * @return array<string, string>
-     */
     private function customAttributes(mixed $address): array
     {
         $attributes = [];

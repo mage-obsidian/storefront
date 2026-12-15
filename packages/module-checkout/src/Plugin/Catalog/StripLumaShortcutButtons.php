@@ -11,8 +11,8 @@ namespace MageObsidian\Checkout\Plugin\Catalog;
 
 use Closure;
 use Magento\Catalog\Block\ShortcutButtons;
-use Magento\Framework\View\LayoutInterface;
 use MageObsidian\ModernFrontend\Service\Theme\ObsidianThemeDetector;
+use Throwable;
 
 class StripLumaShortcutButtons
 {
@@ -35,21 +35,18 @@ class StripLumaShortcutButtons
 
     private function isInsideDeclaredContainer(ShortcutButtons $block): bool
     {
-        $layout = $block->getLayout();
-        $name = $block->getNameInLayout();
-        if (!$layout instanceof LayoutInterface || !is_string($name) || $name === '') {
-            return false;
-        }
+        try {
+            $layout = $block->getLayout();
+            $name = (string)$block->getNameInLayout();
 
-        for ($depth = 0; $depth < self::MAX_DEPTH; $depth++) {
-            if (in_array($name, $this->containers, true)) {
-                return true;
+            for ($depth = 0; $name !== '' && $depth < self::MAX_DEPTH; $depth++) {
+                if (in_array($name, $this->containers, true)) {
+                    return true;
+                }
+                $name = (string)$layout->getParentName($name);
             }
-            $parent = $layout->getParentName($name);
-            if (!is_string($parent) || $parent === '') {
-                return false;
-            }
-            $name = $parent;
+        } catch (Throwable) {
+            return false;
         }
 
         return false;

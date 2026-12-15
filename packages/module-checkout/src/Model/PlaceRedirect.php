@@ -61,14 +61,6 @@ class PlaceRedirect
         return (string)$this->checkoutSession->getData(self::SESSION_KEY, true);
     }
 
-    /**
-     * Remember a form the method wants the shopper to post to its gateway. An empty
-     * action clears it.
-     *
-     * @param string $action
-     * @param array<string, mixed> $fields
-     * @return void
-     */
     public function rememberPost(string $action, array $fields): void
     {
         $action = trim($action);
@@ -78,19 +70,11 @@ class PlaceRedirect
         );
     }
 
-    /**
-     * @return bool
-     */
     public function hasPost(): bool
     {
         return is_array($this->checkoutSession->getData(self::POST_SESSION_KEY));
     }
 
-    /**
-     * The remembered form, cleared as it is read.
-     *
-     * @return array{action: string, fields: array<string, string>}|null
-     */
     public function takePost(): ?array
     {
         $post = $this->checkoutSession->getData(self::POST_SESSION_KEY, true);
@@ -101,10 +85,6 @@ class PlaceRedirect
         return ['action' => $post['action'], 'fields' => $post['fields']];
     }
 
-    /**
-     * @param array<string, mixed> $fields
-     * @return array<string, string>
-     */
     private function sanitiseFields(array $fields): array
     {
         $clean = [];

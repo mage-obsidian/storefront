@@ -5,12 +5,6 @@
  SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
  SPDX-License-Identifier: MIT
 -->
-<!--
-  The hand-over page for a gateway that expects a POST. Per shopper and per
-  order, so never cacheable, and free of any script: the form is validated
-  against the page's form-action policy before it renders and is submitted by
-  a visible button.
--->
 <page layout="1column" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <head>

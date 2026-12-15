@@ -57,9 +57,7 @@ class PreserveLegacyWithdrawSetting implements DataPatchInterface
 
     private function isExistingInstallation(): bool
     {
-        $version = $this->moduleResource->getDataVersion(self::MODULE);
-
-        return $version !== false && $version !== null && (string)$version !== '';
+        return (string)$this->moduleResource->getDataVersion(self::MODULE) !== '';
     }
 
     private function hasExplicitValue(): bool
@@ -70,6 +68,6 @@ class PreserveLegacyWithdrawSetting implements DataPatchInterface
             ->where('path = ?', Withdrawn::ENABLED_PATH)
             ->limit(1);
 
-        return $connection->fetchOne($select) !== false;
+        return (string)$connection->fetchOne($select) !== '';
     }
 }
