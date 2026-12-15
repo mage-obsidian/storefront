@@ -5,6 +5,8 @@ parameters:
     level: 5
     bootstrapFiles:
         - tools/ci-php/bootstrap.php
+    scanFiles:
+        - packages/module-customer/src/Test/Unit/Stub/LoginAsCustomerAssistance.php
     paths:
         - packages
         - tools/src

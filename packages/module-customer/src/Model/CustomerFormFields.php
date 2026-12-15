@@ -12,8 +12,6 @@ namespace MageObsidian\Customer\Model;
 use Magento\Customer\Api\AddressMetadataInterface;
 use Magento\Customer\Api\CustomerMetadataInterface;
 use Magento\Customer\Api\Data\AttributeMetadataInterface;
-use Magento\Customer\Api\Data\OptionInterface;
-use Magento\Customer\Api\Data\ValidationRuleInterface;
 use Throwable;
 
 class CustomerFormFields
@@ -108,10 +106,8 @@ class CustomerFormFields
     private function rules(AttributeMetadataInterface $attribute): array
     {
         $rules = [];
-        foreach ($attribute->getValidationRules() ?? [] as $rule) {
-            if ($rule instanceof ValidationRuleInterface) {
-                $rules[(string)$rule->getName()] = (string)$rule->getValue();
-            }
+        foreach ($attribute->getValidationRules() as $rule) {
+            $rules[(string)$rule->getName()] = (string)$rule->getValue();
         }
 
         return $rules;
@@ -120,8 +116,8 @@ class CustomerFormFields
     private function options(AttributeMetadataInterface $attribute): array
     {
         $options = [];
-        foreach ($attribute->getOptions() ?? [] as $option) {
-            if (!$option instanceof OptionInterface || trim((string)$option->getValue()) === '') {
+        foreach ($attribute->getOptions() as $option) {
+            if (trim((string)$option->getValue()) === '') {
                 continue;
             }
             $options[] = ['value' => (string)$option->getValue(), 'label' => (string)$option->getLabel()];
