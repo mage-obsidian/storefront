@@ -32,7 +32,7 @@
                 <block class="MageObsidian\ModernFrontend\Block\Template" name="customer.edit.assistance" as="assistance"
                        template="Magento_LoginAsCustomerAssistance::shopping-assistance.twig">
                     <arguments>
-                        <argument name="view_model" xsi:type="object">Magento\LoginAsCustomerAssistance\ViewModel\ShoppingAssistanceViewModel</argument>
+                        <argument name="view_model" xsi:type="object">MageObsidian\Customer\ViewModel\ShoppingAssistance</argument>
                     </arguments>
                 </block>
                 <!-- The platform's own challenges. Both blocks render an empty string

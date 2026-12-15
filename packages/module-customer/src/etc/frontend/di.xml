@@ -49,4 +49,10 @@
             </argument>
         </arguments>
     </type>
+    <type name="MageObsidian\Customer\ViewModel\ShoppingAssistance">
+        <arguments>
+            <argument name="assistanceConfig" xsi:type="object">Magento\LoginAsCustomerAssistance\Api\ConfigInterface\Proxy</argument>
+            <argument name="isAssistanceEnabled" xsi:type="object">Magento\LoginAsCustomerAssistance\Api\IsAssistanceEnabledInterface\Proxy</argument>
+        </arguments>
+    </type>
 </config>

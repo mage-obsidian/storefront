@@ -11,16 +11,16 @@
  * form field and Magento would read no decision from it. The hidden field
  * carries the decision either way, which is what makes "off" mean off.
  */
-export const ALLOWED = "allowed";
-export const DENIED = "denied";
-
 const FIELD = "[data-assistance-decision]";
 const CHECKBOX = "[data-assistance-checkbox]";
 
 const bound = new WeakSet<EventTarget>();
 
-export function decisionFor(checked: boolean): string {
-    return checked ? ALLOWED : DENIED;
+export function decisionFor(checked: boolean, field: HTMLElement): string | null {
+    const value = checked ? field.dataset.assistanceAllowedValue : field.dataset.assistanceDeniedValue;
+    const trimmed = value?.trim() ?? "";
+
+    return trimmed === "" ? null : trimmed;
 }
 
 export function recordDecision(form: ParentNode): string | null {
@@ -30,8 +30,13 @@ export function recordDecision(form: ParentNode): string | null {
         return null;
     }
 
-    field.value = decisionFor(checkbox.checked);
-    return field.value;
+    const decision = decisionFor(checkbox.checked, field);
+    if (decision === null) {
+        return null;
+    }
+
+    field.value = decision;
+    return decision;
 }
 
 export function bindShoppingAssistance(root: ParentNode & EventTarget = document): void {

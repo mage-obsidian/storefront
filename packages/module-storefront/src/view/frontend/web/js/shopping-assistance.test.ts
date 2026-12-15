@@ -3,40 +3,55 @@
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import { beforeEach, describe, expect, it } from "vitest";
-import { ALLOWED, bindShoppingAssistance, DENIED, decisionFor, recordDecision } from "./shopping-assistance.ts";
+import { bindShoppingAssistance, decisionFor, recordDecision } from "./shopping-assistance.ts";
 
-const render = (checked: boolean): HTMLFormElement => {
+const ALLOWED = "2";
+const DENIED = "1";
+
+const render = (checked: boolean, attributes = `data-assistance-allowed-value="${ALLOWED}" data-assistance-denied-value="${DENIED}"`): HTMLFormElement => {
     document.body.innerHTML = `
         <form action="/customer/account/editPost" method="post">
             <label>
                 <input type="checkbox" data-assistance-checkbox ${checked ? "checked" : ""}>
                 <span>Allow remote shopping assistance</span>
             </label>
-            <input type="hidden" name="assistance_allowed" value="" data-assistance-decision>
+            <input type="hidden" name="assistance_allowed" value="" data-assistance-decision ${attributes}>
             <button type="submit">Save</button>
         </form>`;
     return document.querySelector("form") as HTMLFormElement;
 };
 
-const decision = (): string => (document.querySelector("[data-assistance-decision]") as HTMLInputElement).value;
+const field = (): HTMLInputElement => document.querySelector("[data-assistance-decision]") as HTMLInputElement;
+const decision = (): string => field().value;
 
 beforeEach(() => {
     document.body.innerHTML = "";
 });
 
 describe("decisionFor", () => {
-    it("says allowed and denied rather than on and missing", () => {
-        expect(decisionFor(true)).toBe(ALLOWED);
-        expect(decisionFor(false)).toBe(DENIED);
+    it("reads each decision from the attributes the server published", () => {
+        render(true);
+
+        expect(decisionFor(true, field())).toBe(ALLOWED);
+        expect(decisionFor(false, field())).toBe(DENIED);
+    });
+
+    it("follows whatever values the platform publishes", () => {
+        render(true, 'data-assistance-allowed-value="20" data-assistance-denied-value="10"');
+
+        expect(decisionFor(true, field())).toBe("20");
+        expect(decisionFor(false, field())).toBe("10");
+    });
+
+    it("has no decision when the attribute is missing or blank", () => {
+        render(true, 'data-assistance-allowed-value="  "');
+
+        expect(decisionFor(true, field())).toBeNull();
+        expect(decisionFor(false, field())).toBeNull();
     });
 });
 
 describe("recordDecision", () => {
-    /**
-     * The regression this exists for: an unchecked checkbox posts nothing at
-     * all, so a customer turning assistance off would post no decision and the
-     * platform would keep the old one.
-     */
     it("records a refusal, which an unchecked box would not have posted", () => {
         const form = render(false);
 
@@ -46,6 +61,22 @@ describe("recordDecision", () => {
 
     it("records consent", () => {
         expect(recordDecision(render(true))).toBe(ALLOWED);
+    });
+
+    it("never writes a literal of its own into the field", () => {
+        const form = render(true, "");
+        field().value = ALLOWED;
+
+        expect(recordDecision(form)).toBeNull();
+        expect(decision()).toBe(ALLOWED);
+    });
+
+    it("leaves the server-rendered value alone when only one attribute is published", () => {
+        const form = render(false, 'data-assistance-allowed-value="2"');
+        field().value = ALLOWED;
+
+        expect(recordDecision(form)).toBeNull();
+        expect(decision()).toBe(ALLOWED);
     });
 
     it("says nothing about a form that carries no opt-in", () => {
