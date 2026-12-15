@@ -18,6 +18,14 @@ export interface GiftMessageEndpoint {
     isLoggedIn: boolean;
     maskedCartId: string;
     labels?: GiftMessageLabels;
+    extensionAttributes?: GiftMessageExtensionSeed;
+}
+
+export type GiftMessageExtensionAttributes = Record<string, unknown>;
+
+export interface GiftMessageExtensionSeed {
+    order?: GiftMessageExtensionAttributes;
+    items?: Record<string, GiftMessageExtensionAttributes>;
 }
 
 export interface GiftMessageLabels {
@@ -28,6 +36,7 @@ export interface GiftMessageData {
     sender: string;
     recipient: string;
     message: string;
+    extension_attributes?: GiftMessageExtensionAttributes;
 }
 
 interface MagentoError {
@@ -45,7 +54,20 @@ const JSON_HEADERS = {
 };
 
 export function useGiftMessage(endpoint: GiftMessageEndpoint) {
-    const { restBaseUrl = '', isLoggedIn = false, maskedCartId = '', labels = {} } = endpoint || {};
+    const {
+        restBaseUrl = '',
+        isLoggedIn = false,
+        maskedCartId = '',
+        labels = {},
+        extensionAttributes = {},
+    } = endpoint || {};
+    const preserved = new Map<string, GiftMessageExtensionAttributes>();
+    if (extensionAttributes.order) {
+        preserved.set('gift-message', extensionAttributes.order);
+    }
+    for (const [itemId, attributes] of Object.entries(extensionAttributes.items ?? {})) {
+        preserved.set(`gift-message/${itemId}`, attributes);
+    }
     const cartPath = isLoggedIn ? 'carts/mine' : `guest-carts/${maskedCartId}`;
     const requestFailed = (status: number): string =>
         labels.requestFailed === undefined
@@ -53,15 +75,21 @@ export function useGiftMessage(endpoint: GiftMessageEndpoint) {
             : interpolate(labels.requestFailed, [status]);
 
     async function post(path: string, data: GiftMessageData): Promise<boolean> {
+        const attributes = data.extension_attributes ?? preserved.get(path);
+        const giftMessage: GiftMessageData =
+            attributes === undefined ? { ...data } : { ...data, extension_attributes: attributes };
         const response = await fetch(`${restBaseUrl}${cartPath}/${path}`, {
             method: 'POST',
             credentials: 'same-origin',
             headers: JSON_HEADERS,
-            body: JSON.stringify({ giftMessage: data }),
+            body: JSON.stringify({ giftMessage }),
         });
         const payload = await response.json().catch(() => null);
         if (!response.ok) {
             throw new Error(formatError(payload) || requestFailed(response.status));
+        }
+        if (attributes !== undefined) {
+            preserved.set(path, attributes);
         }
         return true;
     }

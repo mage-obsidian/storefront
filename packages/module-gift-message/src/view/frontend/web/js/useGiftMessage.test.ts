@@ -98,4 +98,127 @@ describe("useGiftMessage", () => {
         await expect(api.saveItemMessage(1, { sender: "", recipient: "", message: "x" }))
             .rejects.toThrow("No pudimos guardar el mensaje (502)");
     });
+
+    describe("extension attributes", () => {
+        const logged = { restBaseUrl: BASE, isLoggedIn: true, maskedCartId: "" };
+        const sentGiftMessage = (call = 0) => JSON.parse(fetch.mock.calls[call][1].body).giftMessage;
+
+        it("sends the extension attributes the caller passes with the order message", async () => {
+            const api = useGiftMessage(logged);
+
+            await api.saveOrderMessage({
+                sender: "Jean",
+                recipient: "Alex",
+                message: "Hi",
+                extension_attributes: { wrapping_id: "7" },
+            });
+
+            expect(sentGiftMessage()).toEqual({
+                sender: "Jean",
+                recipient: "Alex",
+                message: "Hi",
+                extension_attributes: { wrapping_id: "7" },
+            });
+        });
+
+        it("keeps the attributes of a saved order message when the next save sends only text", async () => {
+            const api = useGiftMessage(logged);
+
+            await api.saveOrderMessage({
+                sender: "Jean",
+                recipient: "Alex",
+                message: "Hi",
+                extension_attributes: { wrapping_id: "7" },
+            });
+            await api.saveOrderMessage({ sender: "Jean", recipient: "Alex", message: "Hello" });
+
+            expect(sentGiftMessage(1)).toEqual({
+                sender: "Jean",
+                recipient: "Alex",
+                message: "Hello",
+                extension_attributes: { wrapping_id: "7" },
+            });
+        });
+
+        it("keeps item attributes apart per item and apart from the order message", async () => {
+            const api = useGiftMessage(logged);
+
+            await api.saveItemMessage(1, {
+                sender: "a",
+                recipient: "b",
+                message: "one",
+                extension_attributes: { wrapping_id: "1" },
+            });
+            await api.saveItemMessage(2, {
+                sender: "a",
+                recipient: "b",
+                message: "two",
+                extension_attributes: { wrapping_id: "2" },
+            });
+            await api.saveItemMessage(1, { sender: "a", recipient: "b", message: "one again" });
+            await api.saveOrderMessage({ sender: "a", recipient: "b", message: "order" });
+
+            expect(sentGiftMessage(2).extension_attributes).toEqual({ wrapping_id: "1" });
+            expect(sentGiftMessage(3)).not.toHaveProperty("extension_attributes");
+        });
+
+        it("seeds the attributes loaded with the saved messages", async () => {
+            const api = useGiftMessage({
+                ...logged,
+                extensionAttributes: { order: { wrapping_id: "9" }, items: { "42": { wrapping_id: "3" } } },
+            });
+
+            await api.saveOrderMessage({ sender: "a", recipient: "b", message: "order" });
+            await api.saveItemMessage(42, { sender: "a", recipient: "b", message: "item" });
+
+            expect(sentGiftMessage(0).extension_attributes).toEqual({ wrapping_id: "9" });
+            expect(sentGiftMessage(1).extension_attributes).toEqual({ wrapping_id: "3" });
+        });
+
+        it("lets the caller replace the preserved attributes explicitly", async () => {
+            const api = useGiftMessage({ ...logged, extensionAttributes: { order: { wrapping_id: "9" } } });
+
+            await api.saveOrderMessage({ sender: "a", recipient: "b", message: "x", extension_attributes: {} });
+            await api.saveOrderMessage({ sender: "a", recipient: "b", message: "y" });
+
+            expect(sentGiftMessage(0).extension_attributes).toEqual({});
+            expect(sentGiftMessage(1).extension_attributes).toEqual({});
+        });
+
+        it("does not invent extension attributes when none were ever known", async () => {
+            const api = useGiftMessage(logged);
+
+            await api.saveOrderMessage({ sender: "a", recipient: "b", message: "x" });
+
+            expect(sentGiftMessage()).toEqual({ sender: "a", recipient: "b", message: "x" });
+        });
+
+        it("does not remember attributes from a save that failed", async () => {
+            const api = useGiftMessage(logged);
+            unreadableFailure(500);
+
+            await expect(
+                api.saveOrderMessage({
+                    sender: "a",
+                    recipient: "b",
+                    message: "x",
+                    extension_attributes: { wrapping_id: "7" },
+                }),
+            ).rejects.toThrow();
+
+            vi.stubGlobal("fetch", okFetch());
+            await api.saveOrderMessage({ sender: "a", recipient: "b", message: "y" });
+
+            expect(sentGiftMessage()).not.toHaveProperty("extension_attributes");
+        });
+
+        it("does not mutate the object the caller passed in", async () => {
+            const api = useGiftMessage({ ...logged, extensionAttributes: { order: { wrapping_id: "9" } } });
+            const data = { sender: "a", recipient: "b", message: "x" };
+
+            await api.saveOrderMessage(data);
+
+            expect(data).toEqual({ sender: "a", recipient: "b", message: "x" });
+        });
+    });
 });

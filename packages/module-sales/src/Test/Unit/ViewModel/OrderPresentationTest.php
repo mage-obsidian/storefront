@@ -125,4 +125,54 @@ class OrderPresentationTest extends TestCase
 
         $this->assertSame([], $presentation->getThumbnails([]));
     }
+
+    public static function backendRejectedActions(): array
+    {
+        return [
+            'cancel' => ['cancel'],
+            'reorder' => ['reorder'],
+            'return' => ['return'],
+        ];
+    }
+
+    #[DataProvider('backendRejectedActions')]
+    public function testAReceivedOrderHidesTheActionsTheBackendBouncesBack(string $action): void
+    {
+        $presentation = $this->buildViewModel();
+        $received = $this->order('received');
+
+        $this->assertTrue($presentation->isReceived($received));
+        $this->assertFalse($presentation->canShowAction($received, $action));
+    }
+
+    #[DataProvider('backendRejectedActions')]
+    public function testOrdersInAnyOtherStateKeepTheirActions(string $action): void
+    {
+        $presentation = $this->buildViewModel();
+
+        foreach ([Order::STATE_NEW, Order::STATE_PROCESSING, Order::STATE_COMPLETE, 'invented_state'] as $state) {
+            $order = $this->order($state);
+
+            $this->assertFalse($presentation->isReceived($order));
+            $this->assertTrue($presentation->canShowAction($order, $action));
+        }
+    }
+
+    public function testAReceivedOrderKeepsTheActionsTheBackendAccepts(): void
+    {
+        $presentation = $this->buildViewModel();
+        $received = $this->order('received');
+
+        $this->assertTrue($presentation->canShowAction($received, 'print'));
+        $this->assertTrue($presentation->canShowAction($received, 'track'));
+    }
+
+    public function testAReceivedOrderStillReadsAsNeutralAndTrackable(): void
+    {
+        $presentation = $this->buildViewModel();
+        $received = $this->order('received');
+
+        $this->assertSame('neutral', $presentation->getStateTone($received));
+        $this->assertTrue($presentation->isTrackable($received));
+    }
 }
