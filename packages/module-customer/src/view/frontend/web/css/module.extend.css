@@ -1,16 +1,43 @@
-/*
- * This file is part of the MageObsidian - Customer project.
- *
- * SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
- * SPDX-License-Identifier: MIT
- */
 .mo-prepaint-guest {
   display: none;
 }
 
+:root {
+  --mo-account-guest-width: 12.5rem;
+  --mo-account-auth-width: 7rem;
+  --mo-account-slot-height: 1.5rem;
+}
+
 @media (min-width: 40rem) {
+  .mo-prepaint-guest,
+  .mo-account-slot {
+    box-sizing: border-box;
+    min-height: var(--mo-account-slot-height);
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .mo-account-slot {
+    display: inline-flex;
+  }
+
   :root[data-mo-auth="0"] .mo-prepaint-guest {
-    display: inline;
+    display: inline-flex;
+  }
+
+  :root[data-mo-auth="1"] .mo-prepaint-guest {
+    display: inline-flex;
+    visibility: hidden;
+  }
+
+  :root[data-mo-auth="0"] .mo-prepaint-guest,
+  :root[data-mo-auth="0"] .mo-account-slot {
+    min-width: var(--mo-account-guest-width);
+  }
+
+  :root[data-mo-auth="1"] .mo-prepaint-guest,
+  :root[data-mo-auth="1"] .mo-account-slot {
+    min-width: var(--mo-account-auth-width);
   }
 }
 
