@@ -5,7 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { computed, ref, watch, onBeforeUnmount } from "vue";
+import { computed, nextTick, ref, watch, onBeforeUnmount } from "vue";
 import { useCheckout, CheckoutStep } from "MageObsidian_Checkout::js/useCheckout";
 import { type RegionData, addressFieldLabel } from "MageObsidian_Storefront::js/address";
 import IdentificationStep from "MageObsidian_Checkout::checkout/IdentificationStep";
@@ -111,6 +111,9 @@ interface StepState {
 
 const informationSection = ref<HTMLElement | null>(null);
 const paymentSection = ref<HTMLElement | null>(null);
+const informationHeading = ref<HTMLElement | null>(null);
+const paymentHeading = ref<HTMLElement | null>(null);
+const announcement = ref("");
 
 // Two stages, matching Magento's native one-step model.
 const steps = computed<StepState[]>(() => {
@@ -129,12 +132,33 @@ const sectionOf: Record<string, typeof informationSection> = {
     [CheckoutStep.Payment]: paymentSection,
 };
 
+const headingOf: Record<string, typeof informationHeading> = {
+    information: informationHeading,
+    [CheckoutStep.Payment]: paymentHeading,
+};
+
 function goTo(step: { key: string }): void {
     if (!steps.value.find((s) => s.key === step.key)?.reachable) {
         return;
     }
     sectionOf[step.key]?.value?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    headingOf[step.key]?.value?.focus({ preventScroll: true });
 }
+
+function announceStage(key: string): void {
+    const current = steps.value.find((s) => s.key === key);
+    if (!current) {
+        return;
+    }
+    announcement.value = t("stepAnnouncement", "Step {current} of {total}: {label}")
+        .replace("{current}", String(current.index + 1))
+        .replace("{total}", String(steps.value.length))
+        .replace("{label}", current.label);
+}
+
+watch(activeKey, (key) => {
+    void nextTick(() => announceStage(key));
+});
 
 watch(
     () => [checkout.shippingSignature, checkout.emailReady],
@@ -147,6 +171,7 @@ onBeforeUnmount(() => checkout.cancelShippingSync());
 
 <template>
     <div class="flex flex-col gap-8">
+        <div class="sr-only" role="status" aria-live="polite" data-checkout-step-announcer>{{ announcement }}</div>
         <StepRail
             :steps="steps"
             :label="t('steps', 'Checkout steps')"
@@ -162,7 +187,7 @@ onBeforeUnmount(() => checkout.cancelShippingSync());
             class="scroll-mt-20 rounded-edge border bg-alabaster-raised p-6 transition-colors md:p-8"
             :class="activeKey === 'information' ? 'border-ink/40' : 'border-ash-200'"
         >
-            <h2 id="onepage-information-heading" class="mb-6 font-display text-2xl text-ink">
+            <h2 id="onepage-information-heading" ref="informationHeading" tabindex="-1" class="mb-6 font-display text-2xl text-ink focus:outline-none">
                 {{ t("stepInformation", "Information") }}
             </h2>
             <div class="flex flex-col gap-8">
@@ -190,8 +215,15 @@ onBeforeUnmount(() => checkout.cancelShippingSync());
                     <span class="btn__spinner shrink-0" aria-hidden="true"></span>
                     {{ t("paymentConfirming", "Confirming your shipping choice…") }}
                 </p>
-                <div v-else-if="paymentBlockers.length > 0" class="form-banner" data-payment-blockers role="alert">
-                    <p>{{ t("paymentBlockedHeading", "To see the payment methods, complete:") }}</p>
+                <div
+                    v-else-if="paymentBlockers.length > 0"
+                    class="form-banner"
+                    data-payment-blockers
+                    role="alert"
+                    tabindex="-1"
+                    aria-labelledby="onepage-payment-blockers-heading"
+                >
+                    <p id="onepage-payment-blockers-heading">{{ t("paymentBlockedHeading", "To see the payment methods, complete:") }}</p>
                     <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                         <li v-for="blocker in paymentBlockers" :key="blocker.key">
                             <button
@@ -216,7 +248,7 @@ onBeforeUnmount(() => checkout.cancelShippingSync());
             class="scroll-mt-20 rounded-edge border bg-alabaster-raised p-6 transition-colors md:p-8"
             :class="activeKey === CheckoutStep.Payment ? 'border-ink/40' : 'border-ash-200'"
         >
-            <h2 id="onepage-payment-heading" class="mb-6 font-display text-2xl text-ink">
+            <h2 id="onepage-payment-heading" ref="paymentHeading" tabindex="-1" class="mb-6 font-display text-2xl text-ink focus:outline-none">
                 {{ t("stepPayment", "Payment") }}
             </h2>
             <div class="flex flex-col gap-8">

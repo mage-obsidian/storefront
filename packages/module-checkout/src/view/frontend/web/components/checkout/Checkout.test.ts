@@ -49,10 +49,11 @@ describe("Checkout.vue", () => {
         __reset();
     });
 
-    function render(config = CONFIG, labels = {}) {
+    function render(config = CONFIG, labels = {}, attached = false) {
         return track(mount(Checkout, {
             props: { config, labels },
             global: { plugins: [pinia] },
+            ...(attached ? { attachTo: document.body } : {}),
         }));
     }
 
@@ -82,6 +83,91 @@ describe("Checkout.vue", () => {
         expect(items[3].attributes("data-state")).toBe("pending");
     });
 
+
+    it("makes the step heading a focus target", () => {
+        const wrapper = render();
+
+        expect(wrapper.get("#checkout-step-heading").attributes("tabindex")).toBe("-1");
+    });
+
+    it("moves focus to the new step's heading and announces it politely", async () => {
+        const wrapper = render(CONFIG, { stepShipping: "Shipping" }, true);
+        const checkout = useCheckout();
+        const announcer = wrapper.get("[data-checkout-step-announcer]");
+        expect(announcer.attributes("aria-live")).toBe("polite");
+        expect(announcer.text()).toBe("");
+
+        checkout.goToStep("shipping");
+        await settle();
+
+        expect(document.activeElement).toBe(wrapper.get("#checkout-step-heading").element);
+        expect(announcer.text()).toBe("Step 2 of 4: Shipping");
+    });
+
+    it("does not announce or take focus on first paint", () => {
+        const before = document.activeElement;
+        const wrapper = render();
+
+        expect(wrapper.get("[data-checkout-step-announcer]").text()).toBe("");
+        expect(document.activeElement).toBe(before);
+    });
+
+    it("renders no error summary while nothing has failed", () => {
+        expect(render().find("[data-checkout-error-summary]").exists()).toBe(false);
+    });
+
+    it("lists a failed order in an alert summary and focuses it", async () => {
+        const wrapper = render(CONFIG, {}, true);
+        const checkout = useCheckout();
+
+        checkout.orderError = "The billing address is missing required details.";
+        await settle();
+
+        const summary = wrapper.get("[data-checkout-error-summary]");
+        expect(summary.attributes("role")).toBe("alert");
+        expect(summary.attributes("tabindex")).toBe("-1");
+        expect(summary.text()).toContain("The billing address is missing required details.");
+        expect(document.activeElement).toBe(summary.element);
+    });
+
+    it("lists each message once and links the fields still missing", async () => {
+        const wrapper = render();
+        const checkout = useCheckout();
+
+        checkout.error = "Request failed";
+        checkout.orderError = "Request failed";
+        await settle();
+
+        const summary = wrapper.get("[data-checkout-error-summary]");
+        expect(summary.findAll("li").filter((li) => li.text() === "Request failed")).toHaveLength(1);
+        expect(summary.find('[data-error-field="email"]').exists()).toBe(true);
+        expect(summary.find('[data-error-field="firstname"]').exists()).toBe(true);
+    });
+
+    it("sends the shopper to the field behind the item they pick", async () => {
+        const wrapper = render(CONFIG, {}, true);
+        const checkout = useCheckout();
+        const email = document.createElement("input");
+        email.id = "checkout-email";
+        document.body.append(email);
+
+        checkout.orderError = "Something is missing.";
+        await settle();
+        await wrapper.get('[data-error-field="email"]').trigger("click");
+
+        expect(document.activeElement).toBe(email);
+        email.remove();
+    });
+
+    it("leaves the coupon error to its own field", async () => {
+        const wrapper = render();
+        const checkout = useCheckout();
+
+        checkout.couponError = "The coupon code isn't valid.";
+        await settle();
+
+        expect(wrapper.find("[data-checkout-error-summary]").exists()).toBe(false);
+    });
 
     it("keeps the total in front of the shopper on a phone, where the summary is below the fold", () => {
         const wrapper = render();

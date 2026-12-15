@@ -288,6 +288,6 @@ async function toPayment(): Promise<void> {
             </button>
         </section>
 
-        <p v-if="checkout.error" role="alert" class="font-mono text-sm text-sale">{{ checkout.error }}</p>
+        <p v-if="checkout.error" class="font-mono text-sm text-sale">{{ checkout.error }}</p>
     </div>
 </template>

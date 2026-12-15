@@ -184,6 +184,6 @@ const paymentTitle = (): string =>
             </p>
         </div>
 
-        <p v-if="checkout.orderError" role="alert" class="font-mono text-sm text-sale">{{ checkout.orderError }}</p>
+        <p v-if="checkout.orderError" class="font-mono text-sm text-sale">{{ checkout.orderError }}</p>
     </div>
 </template>

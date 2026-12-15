@@ -35,7 +35,11 @@ const SAVED_ADDRESS = {
     ...COMPLETE_ADDRESS,
 };
 
-function render(configOverrides = {}, before?: (checkout: ReturnType<typeof useCheckout>) => void) {
+function render(
+    configOverrides = {},
+    before?: (checkout: ReturnType<typeof useCheckout>) => void,
+    attached = false,
+) {
     const pinia = createPinia();
     setActivePinia(pinia);
     const checkout = useCheckout();
@@ -44,6 +48,7 @@ function render(configOverrides = {}, before?: (checkout: ReturnType<typeof useC
     const wrapper = mount(OnePageCheckout, {
         props: { directory: DIRECTORY, labels: {} },
         global: { plugins: [pinia] },
+        ...(attached ? { attachTo: document.body } : {}),
     });
     return { wrapper, checkout };
 }
@@ -57,6 +62,7 @@ describe("OnePageCheckout.vue", () => {
     afterEach(() => {
         vi.useRealTimers();
         vi.restoreAllMocks();
+        document.body.innerHTML = "";
     });
 
     it("consolidates into two stages: Information (contact + shipping) and Payment", () => {
@@ -165,6 +171,64 @@ describe("OnePageCheckout.vue", () => {
 
         expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
         expect(document.getElementById).not.toHaveBeenCalled();
+    });
+
+    it("makes each stage heading a programmatic focus target", async () => {
+        const { wrapper, checkout } = render();
+        checkout.paymentMethods = [{ code: "checkmo", title: "Check" }];
+        await nextTick();
+
+        expect(wrapper.get("#onepage-information-heading").attributes("tabindex")).toBe("-1");
+        expect(wrapper.get("#onepage-payment-heading").attributes("tabindex")).toBe("-1");
+    });
+
+    it("moves focus to the heading of the stage the shopper goes back to", async () => {
+        const { wrapper, checkout } = render({}, undefined, true);
+        checkout.paymentMethods = [{ code: "checkmo", title: "Check" }];
+        await nextTick();
+        (wrapper.get("#onepage-information").element as HTMLElement).scrollIntoView = vi.fn();
+
+        await wrapper.findAll(".step-rail__button")[0].trigger("click");
+
+        expect(document.activeElement).toBe(wrapper.get("#onepage-information-heading").element);
+    });
+
+    it("announces the new stage politely when the payment stage opens, without taking focus", async () => {
+        const { wrapper, checkout } = render();
+        const announcer = wrapper.get("[data-checkout-step-announcer]");
+        expect(announcer.attributes("aria-live")).toBe("polite");
+        expect(announcer.attributes("role")).toBe("status");
+        expect(announcer.text()).toBe("");
+        const before = document.activeElement;
+
+        checkout.paymentMethods = [{ code: "checkmo", title: "Check" }];
+        await vi.advanceTimersByTimeAsync(0);
+        await nextTick();
+        await nextTick();
+
+        expect(announcer.text()).toBe("Step 2 of 2: Payment");
+        expect(document.activeElement).toBe(before);
+    });
+
+    it("uses the translated announcement template", async () => {
+        const pinia = createPinia();
+        setActivePinia(pinia);
+        const checkout = useCheckout();
+        checkout.init(CONFIG);
+        const wrapper = mount(OnePageCheckout, {
+            props: {
+                directory: DIRECTORY,
+                labels: { stepAnnouncement: "Paso {current} de {total}: {label}", stepPayment: "Pago" },
+            },
+            global: { plugins: [pinia] },
+        });
+
+        checkout.paymentMethods = [{ code: "checkmo", title: "Check" }];
+        await vi.advanceTimersByTimeAsync(0);
+        await nextTick();
+        await nextTick();
+
+        expect(wrapper.get("[data-checkout-step-announcer]").text()).toBe("Paso 2 de 2: Pago");
     });
 
     it("keeps the shopper out of a stage that is not reachable yet", async () => {

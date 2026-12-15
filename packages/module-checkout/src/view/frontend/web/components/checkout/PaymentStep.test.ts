@@ -2,7 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { setActivePinia, createPinia } from "pinia";
 import PaymentStep from "./PaymentStep.vue";
@@ -53,8 +53,16 @@ describe("PaymentStep", () => {
         checkout.selectedPayment = "checkmo";
     });
 
-    function render() {
-        return mount(PaymentStep, { props: { directory: DIRECTORY }, global: { plugins: [pinia] } });
+    afterEach(() => {
+        document.body.innerHTML = "";
+    });
+
+    function render(attached = false) {
+        return mount(PaymentStep, {
+            props: { directory: DIRECTORY },
+            global: { plugins: [pinia] },
+            ...(attached ? { attachTo: document.body } : {}),
+        });
     }
 
     it("lists the native payment methods as a radio group", () => {
@@ -183,6 +191,61 @@ describe("PaymentStep", () => {
         expect(wrapper.find("[data-method-blocker]").text()).toBe("Enter the transfer reference.");
         expect(await checkout.placeOrder()).toBeNull();
         expect(checkout.orderError).toBe("Enter the transfer reference.");
+    });
+
+    it("keeps the advance button focusable and describes why it cannot be used", async () => {
+        checkout.paymentRenderers = { checkmo: { component: LIFECYCLE } };
+        const wrapper = render();
+        await settle();
+
+        const button = wrapper.get(".checkout-cta");
+        const blocker = wrapper.get("[data-method-blocker]");
+        expect(button.attributes("disabled")).toBeUndefined();
+        expect(button.attributes("aria-disabled")).toBe("true");
+        expect(blocker.attributes("id")).toBeTruthy();
+        expect(button.attributes("aria-describedby")).toBe(blocker.attributes("id"));
+    });
+
+    it("moves focus to the blocker instead of advancing while the method is not ready", async () => {
+        checkout.paymentRenderers = { checkmo: { component: LIFECYCLE } };
+        const wrapper = render(true);
+        await settle();
+        checkout.goToStep = vi.fn();
+
+        await wrapper.get(".checkout-cta").trigger("click");
+
+        expect(checkout.goToStep).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(wrapper.get("[data-method-blocker]").element);
+    });
+
+    it("drops aria-disabled and aria-describedby once the method is ready, and advances", async () => {
+        checkout.paymentRenderers = { checkmo: { component: LIFECYCLE } };
+        const wrapper = render();
+        await settle();
+        await wrapper.find("[data-lifecycle-complete]").trigger("click");
+        checkout.goToStep = vi.fn();
+
+        const button = wrapper.get(".checkout-cta");
+        expect(button.attributes("aria-disabled")).toBeUndefined();
+        expect(button.attributes("aria-describedby")).toBeUndefined();
+
+        await button.trigger("click");
+        expect(checkout.goToStep).toHaveBeenCalledWith("review");
+    });
+
+    it("blocks the advance without a describedby when no method is chosen, and focuses the methods", async () => {
+        checkout.selectedPayment = "";
+        const wrapper = render(true);
+        await settle();
+        checkout.goToStep = vi.fn();
+
+        const button = wrapper.get(".checkout-cta");
+        expect(button.attributes("aria-disabled")).toBe("true");
+        expect(button.attributes("aria-describedby")).toBeUndefined();
+
+        await button.trigger("click");
+        expect(checkout.goToStep).not.toHaveBeenCalled();
+        expect(wrapper.get('[role="radiogroup"]').element.contains(document.activeElement)).toBe(true);
     });
 
     it("lets the order through once the renderer says the method is ready", async () => {
