@@ -41,6 +41,14 @@ class FormActionPolicyTest extends TestCase
         $this->assertTrue($this->policy([$this->formAction()])->allows('https://shop.test/pay'));
     }
 
+    public function testARootRelativePathIsAllowedWhenSelfIsDeclared(): void
+    {
+        $this->assertTrue($this->policy([$this->formAction()])->allows('/checkout/cart/?stood-in-for-a-gateway=post'));
+        $this->assertFalse($this->policy([$this->formAction([], false, true)])->allows('/checkout/cart/'));
+        $this->assertFalse($this->policy([$this->formAction([], false, false)])->allows('/checkout/cart/'));
+        $this->assertFalse($this->policy([$this->formAction()])->allows('//evil.test/pay'));
+    }
+
     public function testADeclaredHostIsAllowed(): void
     {
         $policy = $this->policy([$this->formAction(['pay.gateway.test'])]);

@@ -26,7 +26,21 @@ class FormActionPolicy
 
     public function allows(string $action): bool
     {
-        $parts = parse_url(trim($action));
+        $action = trim($action);
+        if ($action === '' || preg_match('/[\x00-\x20\x7f\\\\]/', $action) === 1) {
+            return false;
+        }
+
+        if (str_starts_with($action, '/')) {
+            if (str_starts_with($action, '//')) {
+                return false;
+            }
+            $policy = $this->policy();
+
+            return $policy === null || (!$policy->isNoneAllowed() && $policy->isSelfAllowed());
+        }
+
+        $parts = parse_url($action);
         if ($parts === false
             || strtolower((string)($parts['scheme'] ?? '')) !== 'https'
             || ($parts['host'] ?? '') === ''
