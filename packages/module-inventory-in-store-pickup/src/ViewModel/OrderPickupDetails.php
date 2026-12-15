@@ -48,9 +48,21 @@ class OrderPickupDetails implements ArgumentInterface
         }
     }
 
+    private const string PICKUP_METHOD = 'instore_pickup';
+
     public function getForOrder(OrderInterface $order): ?array
     {
         $code = $this->pickupLocationCode($order);
+        if ($code === '' && $this->isPickupOrder($order)) {
+            $orderId = (int)$order->getEntityId();
+            if ($orderId > 0) {
+                try {
+                    $code = $this->pickupLocationCode($this->orderRepository->get($orderId));
+                } catch (Throwable) {
+                    $code = '';
+                }
+            }
+        }
         if ($code === '') {
             return null;
         }
@@ -68,6 +80,24 @@ class OrderPickupDetails implements ArgumentInterface
         }
 
         return $this->describe($code, $location);
+    }
+
+    private function isPickupOrder(OrderInterface $order): bool
+    {
+        if (method_exists($order, 'getShippingMethod') && (string)$order->getShippingMethod() === self::PICKUP_METHOD) {
+            return true;
+        }
+        $attributes = $order->getExtensionAttributes();
+        $assignments = $attributes !== null && method_exists($attributes, 'getShippingAssignments')
+            ? ($attributes->getShippingAssignments() ?? [])
+            : [];
+        foreach ($assignments as $assignment) {
+            if ((string)$assignment->getShipping()?->getMethod() === self::PICKUP_METHOD) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function pickupLocationCode(OrderInterface $order): string

@@ -123,6 +123,53 @@ class OrderPickupDetailsTest extends TestCase
         );
     }
 
+    public function testReloadsOrderWhenPickupExtensionAttributeIsNotHydratedYet(): void
+    {
+        $shipping = new class {
+            public function getMethod(): string
+            {
+                return 'instore_pickup';
+            }
+        };
+        $assignment = new class ($shipping) {
+            public function __construct(private readonly object $shipping)
+            {
+            }
+
+            public function getShipping(): object
+            {
+                return $this->shipping;
+            }
+        };
+        $attributes = new class ([$assignment]) {
+            public function __construct(private readonly array $assignments)
+            {
+            }
+
+            public function getShippingAssignments(): array
+            {
+                return $this->assignments;
+            }
+        };
+        $freshOrder = $this->createStub(OrderInterface::class);
+        $freshOrder->method('getEntityId')->willReturn(77);
+        $freshOrder->method('getStoreId')->willReturn(1);
+        $freshOrder->method('getExtensionAttributes')->willReturn($attributes);
+
+        $this->orderRepository->expects($this->once())
+            ->method('get')
+            ->with(77)
+            ->willReturn($this->order('downtown'));
+        $this->getPickupLocation->expects($this->once())
+            ->method('execute')
+            ->with('downtown', 'website', 'base')
+            ->willReturn($this->location());
+
+        $details = $this->viewModel()->getForOrder($freshOrder);
+
+        $this->assertSame('Downtown Store', $details['name'] ?? null);
+    }
+
     public function testSkipsEmptyAddressParts(): void
     {
         $this->getPickupLocation->method('execute')->willReturn($this->location([
