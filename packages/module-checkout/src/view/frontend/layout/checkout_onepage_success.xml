@@ -58,6 +58,9 @@
                     <argument name="purchase_payload" xsi:type="object">MageObsidian\Checkout\ViewModel\PurchasePayload</argument>
                 </arguments>
             </block>
+            <block class="MageObsidian\ModernFrontend\Block\Template" name="checkout.result.details"
+                   after="checkout.success" template="MageObsidian_Checkout::checkout/result-details.twig"
+                   cacheable="false"/>
             <block class="Magento\Checkout\Block\Registration" name="checkout.registration"
                    template="Magento_Checkout::checkout/registration.twig" cacheable="false"/>
         </referenceContainer>
