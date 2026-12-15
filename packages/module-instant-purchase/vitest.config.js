@@ -21,6 +21,9 @@ export default defineConfig({
             "MageObsidian_ModernFrontend::js/customer-data": fileURLToPath(
                 new URL("./src/Test/Js/stubs/customerData.ts", import.meta.url),
             ),
+            "MageObsidian_Storefront::js/buy-form": fileURLToPath(
+                new URL("../module-storefront/src/view/frontend/web/js/buy-form.ts", import.meta.url),
+            ),
             "MageObsidian_InstantPurchase::js/useInstantPurchase": fileURLToPath(
                 new URL("./src/view/frontend/web/js/useInstantPurchase.ts", import.meta.url),
             ),

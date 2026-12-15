@@ -14,6 +14,7 @@ import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
 import events from 'MageObsidian_ModernFrontend::js/events';
 import { list, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
 import { getFormKey } from 'MageObsidian_Storefront::js/useCart';
+import { withBuyFormData } from 'MageObsidian_Storefront::js/buy-form';
 import {
     MutationPhase,
     mutationEvent,
@@ -112,7 +113,11 @@ export function useCompare() {
     }
 
     function add(form: HTMLFormElement): Promise<boolean> {
-        return post(CompareOperation.Add, form.action, new FormData(form));
+        return post(
+            CompareOperation.Add,
+            form.action,
+            withBuyFormData(new FormData(form), form.dataset.productId),
+        );
     }
 
     // The section's remove_url is a `{action, data}` post-data envelope.

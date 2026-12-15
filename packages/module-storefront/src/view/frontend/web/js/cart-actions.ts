@@ -15,6 +15,21 @@ import { i18n } from 'mage-obsidian/runtime/i18nCore.ts';
 import { notify, NotificationTone } from 'MageObsidian_Storefront::js/notifications';
 import { setButtonBusy } from 'MageObsidian_Storefront::js/button-state';
 
+const CART_ADD_PATH = /(?:^|\/)checkout\/cart\/add(?:\/|$)/;
+
+export function isCartAddForm(form: HTMLFormElement): boolean {
+    let target: URL;
+    try {
+        target = new URL(form.getAttribute('action') ?? '', document.baseURI);
+    } catch {
+        return false;
+    }
+    if (target.origin !== window.location.origin) {
+        return false;
+    }
+    return CART_ADD_PATH.test(target.pathname.replace(/\/{2,}/g, '/'));
+}
+
 function init(): void {
     // FPC-safe form key: the baked key may be stale on cached HTML.
     ensureFormKey();
@@ -22,7 +37,7 @@ function init(): void {
 
     document.addEventListener('submit', async (event) => {
         const form = (event.target as HTMLElement | null)?.closest?.<HTMLFormElement>('form[data-add-to-cart]');
-        if (!form) {
+        if (!form || !isCartAddForm(form)) {
             return;
         }
         event.preventDefault();

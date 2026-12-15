@@ -95,6 +95,22 @@ describe("compare events", () => {
         __resetEvents();
     });
 
+    it("sends the options chosen in the canonical buy form of the same product", async () => {
+        const fetchMock = mockFetch();
+        document.body.innerHTML = `
+            <form data-buy-form data-product-id="12"><input name="super_attribute[93]" value="52"></form>
+            <form data-add-to-compare data-product-id="12" action="https://shop.test/catalog/product_compare/add/">
+                <input name="product" value="12">
+            </form>`;
+
+        await useCompare().add(document.querySelector("[data-add-to-compare]") as HTMLFormElement);
+
+        const body = (fetchMock.mock.calls[0][1] as RequestInit).body as FormData;
+        expect(body.get("product")).toBe("12");
+        expect(body.get("super_attribute[93]")).toBe("52");
+        document.body.innerHTML = "";
+    });
+
     it("announces before and after around an add", async () => {
         mockFetch(true);
         const form = document.createElement("form");

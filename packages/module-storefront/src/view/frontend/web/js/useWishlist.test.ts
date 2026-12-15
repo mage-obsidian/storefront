@@ -61,6 +61,42 @@ describe("useWishlist", () => {
         expect(reload.calls).toContainEqual([["wishlist"]]);
     });
 
+    it("sends the options chosen in the canonical buy form of the same product", async () => {
+        const fetchMock = mockFetch();
+        document.body.innerHTML = `
+            <form data-buy-form data-product-id="12">
+                <input name="product" value="12">
+                <input name="super_attribute[93]" value="52">
+                <input name="qty" value="2">
+            </form>
+            <form data-add-to-wishlist data-product-id="12" action="https://shop.test/wishlist/index/add/">
+                <input name="product" value="12">
+            </form>`;
+
+        await useWishlist().add(document.querySelector("[data-add-to-wishlist]") as HTMLFormElement);
+
+        const body = (fetchMock.mock.calls[0][1] as RequestInit).body as FormData;
+        expect(body.get("product")).toBe("12");
+        expect(body.get("super_attribute[93]")).toBe("52");
+        expect(body.get("qty")).toBe("2");
+        document.body.innerHTML = "";
+    });
+
+    it("does not borrow options from the buy form of another product", async () => {
+        const fetchMock = mockFetch();
+        document.body.innerHTML = `
+            <form data-buy-form data-product-id="99"><input name="qty" value="5"></form>
+            <form data-add-to-wishlist data-product-id="12" action="https://shop.test/wishlist/index/add/">
+                <input name="product" value="12">
+            </form>`;
+
+        await useWishlist().add(document.querySelector("[data-add-to-wishlist]") as HTMLFormElement);
+
+        const body = (fetchMock.mock.calls[0][1] as RequestInit).body as FormData;
+        expect(body.get("qty")).toBeNull();
+        document.body.innerHTML = "";
+    });
+
     it("removes via the per-product url from the section", async () => {
         const fetchMock = mockFetch();
         __setSection("wishlist", { saved: { "12": "https://shop.test/wishlist/index/remove/item/5/" } });

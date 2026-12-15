@@ -14,6 +14,7 @@ import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
 import events from 'MageObsidian_ModernFrontend::js/events';
 import { map, shape, text } from 'MageObsidian_ModernFrontend::js/payload';
 import { getFormKey } from 'MageObsidian_Storefront::js/useCart';
+import { withBuyFormData } from 'MageObsidian_Storefront::js/buy-form';
 import {
     MutationPhase,
     mutationEvent,
@@ -105,7 +106,11 @@ export function useWishlist() {
     }
 
     function add(form: HTMLFormElement): Promise<boolean> {
-        return post(WishlistOperation.Add, form.action, new FormData(form));
+        return post(
+            WishlistOperation.Add,
+            form.action,
+            withBuyFormData(new FormData(form), form.dataset.productId),
+        );
     }
 
     function remove(productId: number | string): Promise<boolean> {

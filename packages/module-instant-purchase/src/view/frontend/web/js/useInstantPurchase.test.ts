@@ -15,7 +15,7 @@ function fakeStore(section: unknown) {
 function pdpDocument(): Document {
     document.body.innerHTML = `
         <div data-pdp>
-            <form class="pdp__form">
+            <form class="pdp__form" data-buy-form data-product-id="42">
                 <input type="hidden" name="product" value="42">
                 <input type="hidden" name="form_key" value="abc123">
                 <input name="qty" value="2">
@@ -66,6 +66,34 @@ describe("createInstantPurchase", () => {
         expect(body.get("instant_purchase_shipping")).toBe("flatrate");
         expect(result).toEqual({ ok: true, message: "Order placed" });
         expect(store.reload).toHaveBeenCalledOnce();
+    });
+
+    it("serializes the buy form that matches the given product id", async () => {
+        const fetchMock = vi.fn(async () => new Response(JSON.stringify({ response: "ok" }), { status: 200 }));
+        vi.stubGlobal("fetch", fetchMock);
+        document.body.innerHTML = `
+            <form data-buy-form data-product-id="1"><input name="product" value="1"></form>
+            <form data-buy-form data-product-id="2">
+                <input name="product" value="2">
+                <input name="super_attribute[93]" value="52">
+            </form>`;
+
+        await createInstantPurchase("/buy", document, fakeStore(SECTION), 2).placeOrder();
+
+        const body = (fetchMock.mock.calls[0] as [string, RequestInit])[1].body as FormData;
+        expect(body.get("product")).toBe("2");
+        expect(body.get("super_attribute[93]")).toBe("52");
+    });
+
+    it("does not read a form that is not the canonical buy form", async () => {
+        const fetchMock = vi.fn(async () => new Response(JSON.stringify({ response: "ok" }), { status: 200 }));
+        vi.stubGlobal("fetch", fetchMock);
+        document.body.innerHTML = `<div data-pdp><form class="pdp__form"><input name="product" value="42"></form></div>`;
+
+        await createInstantPurchase("/buy", document, fakeStore(SECTION), 42).placeOrder();
+
+        const body = (fetchMock.mock.calls[0] as [string, RequestInit])[1].body as FormData;
+        expect(body.get("product")).toBeNull();
     });
 
     it("reports a failed HTTP response without reloading sections", async () => {

@@ -9,14 +9,14 @@
  * addresses + shipping method, populated only when a tokenizing gateway is
  * configured) and, on confirm, POSTs the native place-order controller with those
  * instant-purchase params plus the product-form fields. The product fields are
- * serialized from the PDP simple form (`form.pdp__form`), so simple/simple-with-
- * options work; configurable/bundle (island-only, no plain form) submit without
- * their selected options and are left unverified — there is no tokenizing gateway
- * in this environment to exercise the charge path.
+ * serialized from the canonical `form[data-buy-form][data-product-id]` through
+ * `buyFormData`. There is no tokenizing gateway in this environment to exercise the
+ * charge path.
  */
 import { computed, type ComputedRef } from 'vue';
 import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
 import { bool, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
+import { buyFormData } from 'MageObsidian_Storefront::js/buy-form';
 
 const address = shape({ id: text(''), summary: text('') });
 
@@ -60,6 +60,7 @@ export function createInstantPurchase(
     purchaseUrl: string,
     doc: Document = document,
     store: SectionStore = useCustomerData() as unknown as SectionStore,
+    productId: number | string | null = null,
 ): InstantPurchaseController {
     const data = computed<InstantPurchaseSection>(
         () => instantPurchaseSection(store.section('instant-purchase')) ?? UNAVAILABLE,
@@ -68,9 +69,9 @@ export function createInstantPurchase(
 
     function buildBody(): FormData {
         const body = new FormData();
-        const form = doc.querySelector<HTMLFormElement>('[data-pdp] form.pdp__form');
-        if (form) {
-            for (const [key, value] of new FormData(form).entries()) {
+        const fields = buyFormData(productId, doc);
+        if (fields) {
+            for (const [key, value] of fields.entries()) {
                 body.append(key, value);
             }
         }

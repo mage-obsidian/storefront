@@ -100,6 +100,9 @@ export default defineConfig({
             "MageObsidian_Storefront::compare/CompareCount": fileURLToPath(
                 new URL("./src/view/frontend/web/components/compare/CompareCount.vue", import.meta.url),
             ),
+            "MageObsidian_Storefront::js/buy-form": fileURLToPath(
+                new URL("./src/view/frontend/web/js/buy-form.ts", import.meta.url),
+            ),
             "MageObsidian_Storefront::js/useWishlist": fileURLToPath(
                 new URL("./src/view/frontend/web/js/useWishlist.ts", import.meta.url),
             ),

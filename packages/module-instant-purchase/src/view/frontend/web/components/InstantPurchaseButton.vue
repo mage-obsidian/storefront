@@ -21,13 +21,14 @@ interface Labels {
 const props = withDefaults(
     defineProps<{
         purchaseUrl: string;
+        productId?: number | string | null;
         buttonText?: string;
         labels?: Labels;
     }>(),
-    { buttonText: "Instant Purchase", labels: () => ({}) },
+    { productId: null, buttonText: "Instant Purchase", labels: () => ({}) },
 );
 
-const ip = createInstantPurchase(props.purchaseUrl);
+const ip = createInstantPurchase(props.purchaseUrl, document, undefined, props.productId);
 const confirming = ref(false);
 const placing = ref(false);
 const message = ref("");

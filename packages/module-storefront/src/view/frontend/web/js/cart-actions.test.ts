@@ -83,4 +83,63 @@ describe("cart-actions add-to-cart enhancer", () => {
 
         expect(event.defaultPrevented).toBe(true);
     });
+
+    it.each([
+        ["/wishlist/index/add/product/7/"],
+        ["/productalert/add/stock/product_id/7/"],
+        ["/checkout/cart/addgroup/"],
+        ["/checkout/cart/update/"],
+        ["https://other.example/checkout/cart/add/product/7/"],
+        ["/api/custom-endpoint"],
+        [""],
+    ])("leaves a data-add-to-cart form posting to %s to the browser", async (action) => {
+        const { toast } = await loadCartActions();
+        document.body.innerHTML = `
+            <form data-add-to-cart action="${action}" method="post">
+                <input type="hidden" name="product" value="7">
+                <button type="submit">Go</button>
+            </form>`;
+        const form = document.querySelector("form") as HTMLFormElement;
+        const event = new Event("submit", { bubbles: true, cancelable: true });
+
+        form.dispatchEvent(event);
+        await Promise.resolve();
+
+        expect(event.defaultPrevented).toBe(false);
+        expect(fetch).not.toHaveBeenCalled();
+        expect(toast).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["/checkout/cart/add/product/7/"],
+        ["/checkout/cart/add/uenc/aHR0cDovL3Nob3A,/product/7/"],
+        ["/en/checkout/cart/add/product/7/"],
+        ["/index.php/checkout/cart/add/"],
+        ["/checkout//cart/add"],
+        ["http://localhost:3000/checkout/cart/add/"],
+    ])("still intercepts a data-add-to-cart form posting to %s", async (action) => {
+        await loadCartActions();
+        document.body.innerHTML = `
+            <form data-add-to-cart action="${action}" method="post">
+                <input type="hidden" name="product" value="7">
+                <button type="submit">Add</button>
+            </form>`;
+        const form = document.querySelector("form") as HTMLFormElement;
+        const event = new Event("submit", { bubbles: true, cancelable: true });
+
+        form.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    it("ignores a form that is not marked data-add-to-cart even when it targets the cart", async () => {
+        await loadCartActions();
+        document.body.innerHTML = `<form action="/checkout/cart/add/" method="post"><button type="submit">Add</button></form>`;
+        const form = document.querySelector("form") as HTMLFormElement;
+        const event = new Event("submit", { bubbles: true, cancelable: true });
+
+        form.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(false);
+    });
 });
