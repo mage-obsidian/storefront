@@ -487,15 +487,6 @@ class ProductView implements ArgumentInterface
         return $this->moneyFormatter->format($amount, false);
     }
 
-    /**
-     * Custom option surcharge as shown to the shopper: a fixed price is
-     * converted from the base to the display currency and formatted, a percent
-     * price stays a percentage of the product price and is never converted.
-     *
-     * @param float $price
-     * @param string $priceType
-     * @return string
-     */
     public function formatOptionPrice(float $price, string $priceType = 'fixed'): string
     {
         if ($priceType === 'percent') {

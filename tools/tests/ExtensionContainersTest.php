@@ -37,9 +37,6 @@ final class ExtensionContainersTest extends TestCase
             => 'packages/module-multishipping/src/view/frontend/layout/multishipping_checkout_shipping.xml',
     ];
 
-    /**
-     * @return array<string, list<string>>
-     */
     private static function declarations(): array
     {
         $root = dirname(__DIR__, 2);

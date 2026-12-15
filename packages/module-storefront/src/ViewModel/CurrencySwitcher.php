@@ -22,9 +22,7 @@ use Throwable;
  * The native `directory/currency/switch` controller is a GET action, so a plain
  * link works — no POST or form key, unlike the legacy Luma template. A `uenc`
  * return param is added so the switch redirects back to the current page.
- * Renders only when more than one currency is allowed. A currency without a
- * valid exchange rate from the base currency is left out: switching to it
- * would price the whole catalog at zero.
+ * Renders only when more than one currency is allowed.
  */
 class CurrencySwitcher implements ArgumentInterface
 {

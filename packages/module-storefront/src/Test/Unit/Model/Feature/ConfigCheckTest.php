@@ -16,12 +16,6 @@ use PHPUnit\Framework\TestCase;
 
 class ConfigCheckTest extends TestCase
 {
-    /**
-     * @param array<string, bool> $modules
-     * @param array<string, bool> $flags
-     * @param array<int, string> $requiredModules
-     * @param array<int, string> $requiredFlags
-     */
     private function check(array $modules, array $flags, array $requiredModules, array $requiredFlags): ConfigCheck
     {
         $moduleManager = $this->createStub(ModuleManager::class);

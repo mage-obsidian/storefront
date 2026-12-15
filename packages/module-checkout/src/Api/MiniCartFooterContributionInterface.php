@@ -11,8 +11,5 @@ namespace MageObsidian\Checkout\Api;
 
 interface MiniCartFooterContributionInterface
 {
-    /**
-     * @return array<int|string, array<string, mixed>>
-     */
     public function getFooterItems(): array;
 }

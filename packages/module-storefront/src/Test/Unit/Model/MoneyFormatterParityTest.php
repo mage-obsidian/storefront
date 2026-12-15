@@ -19,9 +19,6 @@ use PHPUnit\Framework\TestCase;
 
 class MoneyFormatterParityTest extends TestCase
 {
-    /**
-     * @return iterable<string, array{string, string, array<string, mixed>, int|float, string}>
-     */
     public static function fixtureCases(): iterable
     {
         $fixture = json_decode(
@@ -44,9 +41,6 @@ class MoneyFormatterParityTest extends TestCase
         }
     }
 
-    /**
-     * @param array<string, mixed> $format
-     */
     #[DataProvider('fixtureCases')]
     public function testFormatsEveryFixtureAmountByteForByte(
         string $currency,
@@ -60,9 +54,6 @@ class MoneyFormatterParityTest extends TestCase
         $this->assertSame($expected, $formatter->format($amount, false, $currency));
     }
 
-    /**
-     * @param array<string, mixed> $format
-     */
     private function formatterFor(
         string $locale,
         string $currency,

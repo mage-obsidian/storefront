@@ -18,9 +18,6 @@ use Throwable;
 
 class MoneyFormatter
 {
-    /**
-     * @var array<string, int>
-     */
     private array $precisions = [];
 
     public function __construct(

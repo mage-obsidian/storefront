@@ -15,9 +15,6 @@ use Throwable;
 
 class FeatureAvailability implements FeatureAvailabilityInterface
 {
-    /**
-     * @param array<string, mixed> $checks
-     */
     public function __construct(private readonly array $checks = [])
     {
     }

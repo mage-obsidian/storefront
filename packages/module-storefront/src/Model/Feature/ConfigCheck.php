@@ -16,10 +16,6 @@ use MageObsidian\Storefront\Api\FeatureCheckInterface;
 
 class ConfigCheck implements FeatureCheckInterface
 {
-    /**
-     * @param array<int, string> $modules
-     * @param array<int, string> $flags
-     */
     public function __construct(
         private readonly ModuleManager $moduleManager,
         private readonly ScopeConfigInterface $scopeConfig,

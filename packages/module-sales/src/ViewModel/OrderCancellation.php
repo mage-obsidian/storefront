@@ -37,9 +37,6 @@ class OrderCancellation implements ArgumentInterface
         return $this->delegate('canCancel', $orderId, false) === true;
     }
 
-    /**
-     * @return array<int|string, mixed>
-     */
     public function getCancellationReasons(int $orderId): array
     {
         $reasons = $this->delegate('getCancellationReasons', $orderId, []);

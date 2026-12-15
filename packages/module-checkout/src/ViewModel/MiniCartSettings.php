@@ -20,9 +20,6 @@ class MiniCartSettings implements ArgumentInterface
     private const DISPLAY_PATH = 'checkout/sidebar/display';
     private const MAX_ITEMS_PATH = 'checkout/sidebar/max_items_display_count';
 
-    /**
-     * @param array<int|string, mixed> $footer
-     */
     public function __construct(
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly array $footer = []
@@ -39,9 +36,6 @@ class MiniCartSettings implements ArgumentInterface
         return max(1, (int)$this->scopeConfig->getValue(self::MAX_ITEMS_PATH, ScopeInterface::SCOPE_STORE));
     }
 
-    /**
-     * @return list<array{id: string, label: string, url: string}>
-     */
     public function getFooterItems(): array
     {
         $candidates = [];
@@ -64,9 +58,6 @@ class MiniCartSettings implements ArgumentInterface
         );
     }
 
-    /**
-     * @return array<int|string, mixed>
-     */
     private function definitions(int|string $key, mixed $contribution): array
     {
         if ($contribution instanceof MiniCartFooterContributionInterface) {
@@ -80,9 +71,6 @@ class MiniCartSettings implements ArgumentInterface
         return is_array($contribution) ? [$key => $contribution] : [];
     }
 
-    /**
-     * @return array{id: string, label: string, url: string, sortOrder: int}|null
-     */
     private function normalise(string $fallbackId, mixed $definition): ?array
     {
         if (!is_array($definition)) {
