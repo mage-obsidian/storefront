@@ -11,6 +11,7 @@
         <policy id="connect-src">
             <values>
                 <value id="mage_obsidian_google_ads_doubleclick" type="host">ad.doubleclick.net</value>
+                <value id="mage_obsidian_google_ads_1p_conversion" type="host">www.google.com</value>
             </values>
         </policy>
         <policy id="img-src">
