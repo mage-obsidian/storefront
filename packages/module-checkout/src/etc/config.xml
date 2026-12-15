@@ -10,7 +10,7 @@
     <default>
         <checkout>
             <mage_obsidian>
-                <withdraw_incompletable_methods>0</withdraw_incompletable_methods>
+                <withdraw_incompletable_methods>1</withdraw_incompletable_methods>
             </mage_obsidian>
         </checkout>
     </default>
