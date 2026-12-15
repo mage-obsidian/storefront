@@ -42,6 +42,10 @@
         <plugin name="mage_obsidian_checkout_uncacheable"
                 type="MageObsidian\Checkout\Plugin\Layout\MakeCheckoutUncacheable"/>
     </type>
+    <type name="Magento\Checkout\CustomerData\Cart">
+        <plugin name="mage_obsidian_strip_luma_extra_actions"
+                type="MageObsidian\Checkout\Plugin\CustomerData\StripLumaExtraActions"/>
+    </type>
     <type name="MageObsidian\Checkout\Model\Payment\StoreScopedConfigProviders">
         <arguments>
             <argument name="excluded" xsi:type="array">

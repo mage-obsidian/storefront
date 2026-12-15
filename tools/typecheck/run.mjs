@@ -39,7 +39,9 @@ export function findVueTsFiles(rootDir) {
         if (!pkg.isDirectory()) {
             continue;
         }
-        const webDir = join(packagesDir, pkg.name, "src/view/frontend/web");
+        const webDir = pkg.name.startsWith("theme-")
+            ? join(packagesDir, pkg.name)
+            : join(packagesDir, pkg.name, "src/view/frontend/web");
         if (existsSync(webDir)) {
             walk(webDir);
         }

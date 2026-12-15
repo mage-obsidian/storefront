@@ -202,20 +202,20 @@ export function missingFields(
 }
 
 export const ADDRESS_FIELD_LABELS: Record<string, string> = {
-    firstname: 'First name',
-    lastname: 'Last name',
+    firstname: 'First Name',
+    lastname: 'Last Name',
     prefix: 'Prefix',
     middlename: 'Middle name',
     suffix: 'Suffix',
     company: 'Company',
     fax: 'Fax',
-    vatId: 'VAT number',
-    street: 'Street address',
+    vatId: 'VAT Number',
+    street: 'Street Address',
     city: 'City',
     country: 'Country',
-    region: 'State / Province',
-    postcode: 'ZIP / Postal code',
-    telephone: 'Phone number',
+    region: 'State/Province',
+    postcode: 'Zip/Postal Code',
+    telephone: 'Phone Number',
 };
 
 const LABEL_KEY_OF: Record<string, string> = { street0: 'street', countryId: 'country' };

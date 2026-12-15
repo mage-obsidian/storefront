@@ -384,7 +384,7 @@ class ProductView implements ArgumentInterface
             return (string)__('Update Wish List');
         }
 
-        return (string)($this->isConfigureMode() ? __('Update Cart') : __('Add to cart'));
+        return (string)($this->isConfigureMode() ? __('Update Cart') : __('Add to Cart'));
     }
 
     /**

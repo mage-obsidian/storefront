@@ -10,4 +10,9 @@
     <features>
         <compatibility>true</compatibility>
     </features>
+    <covers>
+        <module name="Magento_AdvancedSearch"/>
+        <module name="Magento_CatalogSearch"/>
+        <module name="Magento_Search"/>
+    </covers>
 </config>

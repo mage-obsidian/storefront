@@ -34,6 +34,32 @@ export function resolveSwitchTarget(responseUrl: string, currentUrl: string): Sw
         : { action: "reload" };
 }
 
+export function encodeUenc(url: string): string {
+    const bytes = new TextEncoder().encode(url);
+    let binary = "";
+    for (const byte of bytes) {
+        binary += String.fromCharCode(byte);
+    }
+
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "~");
+}
+
+export function withClientUenc(switchUrl: string, currentUrl: string): string {
+    if (!currentUrl) {
+        return switchUrl;
+    }
+    const cleaned = switchUrl.replace(/\/uenc\/[^/?#]*/g, "");
+    const isAbsolute = /^(?:https?:)?\/\//i.test(cleaned);
+    try {
+        const parsed = new URL(cleaned, currentUrl);
+        parsed.searchParams.set("uenc", encodeUenc(currentUrl));
+        const formatted = isAbsolute ? parsed.href : `${parsed.pathname}${parsed.search}${parsed.hash}`;
+        return formatted.replace(/%7E/gi, "~");
+    } catch {
+        return switchUrl;
+    }
+}
+
 function close(details: HTMLDetailsElement, returnFocus: boolean): void {
     details.open = false;
     if (returnFocus) {
@@ -42,16 +68,18 @@ function close(details: HTMLDetailsElement, returnFocus: boolean): void {
 }
 
 export async function switchTo(url: string, deps: SwitchDeps): Promise<void> {
+    const current = deps.currentUrl();
+    const targetUrl = withClientUenc(url, current);
     try {
-        const response = await deps.fetch(url, { credentials: "same-origin", redirect: "follow" });
-        const target = resolveSwitchTarget(response.url ?? "", deps.currentUrl());
+        const response = await deps.fetch(targetUrl, { credentials: "same-origin", redirect: "follow" });
+        const target = resolveSwitchTarget(response.url ?? "", current);
         if (target.action === "assign") {
             deps.assign(target.url);
         } else {
             deps.reload();
         }
     } catch {
-        deps.assign(url);
+        deps.assign(targetUrl);
     }
 }
 

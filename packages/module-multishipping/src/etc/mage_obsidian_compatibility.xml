@@ -10,4 +10,7 @@
     <features>
         <compatibility>true</compatibility>
     </features>
+    <covers>
+        <module name="Magento_Multishipping"/>
+    </covers>
 </config>

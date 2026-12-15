@@ -20,6 +20,7 @@ class MetaDescription
 {
     public const string DEFAULT_DESCRIPTION_PATH = 'design/head/default_description';
     private const array BODY_FIELDS = ['short_description', 'description'];
+    private const string CMS_CONTENT_FIELD = 'content';
 
     public function __construct(
         private readonly PageConfig $pageConfig,
@@ -36,7 +37,9 @@ class MetaDescription
             return '';
         }
 
-        $entity = $this->currentEntity->getProduct() ?? $this->currentEntity->getCategory();
+        $catalogEntity = $this->currentEntity->getProduct() ?? $this->currentEntity->getCategory();
+        $cmsPage = $catalogEntity === null ? $this->currentEntity->getCmsPage() : null;
+        $entity = $catalogEntity ?? $cmsPage;
         if ($entity === null) {
             return '';
         }
@@ -48,6 +51,10 @@ class MetaDescription
 
         if (!$this->currentIsStoreDefault()) {
             return '';
+        }
+
+        if ($cmsPage !== null) {
+            return $this->summarizer->summarize((string)$cmsPage->getData(self::CMS_CONTENT_FIELD));
         }
 
         return $this->fromBody($entity);

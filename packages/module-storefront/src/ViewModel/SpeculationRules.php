@@ -43,6 +43,14 @@ class SpeculationRules implements ArgumentInterface
      * `nofollow` target is one the site already declined to vouch for, and the
      * `target` variants leave this document, so the speculation is wasted.
      */
+    public const array FIXED_EXCLUDED_PATTERNS = [
+        '/*directory/currency/switch*',
+        '/*stores/store/switch*',
+        '/*stores/store/redirect*',
+        '/*customer/account/logout*',
+        '/*checkout/*',
+    ];
+
     private const array UNSAFE_SELECTORS = [
         '[rel=nofollow]',
         '[target=_blank]',
@@ -161,6 +169,10 @@ class SpeculationRules implements ArgumentInterface
             $conditions[] = [
                 'not' => ['href_matches' => '/*(' . implode('|', $paths) . ')/*'],
             ];
+        }
+
+        foreach (self::FIXED_EXCLUDED_PATTERNS as $pattern) {
+            $conditions[] = ['not' => ['href_matches' => $pattern]];
         }
 
         foreach ($this->getExcludedExtensions() as $extension) {

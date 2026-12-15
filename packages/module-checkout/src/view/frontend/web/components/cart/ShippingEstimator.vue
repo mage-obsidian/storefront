@@ -162,7 +162,7 @@ async function onSelect(rate: ShippingRate): Promise<void> {
                 v-if="hasRegions"
                 id="estimator-region"
                 v-model="regionId"
-                :label="t('region', 'State / Province')"
+                :label="t('region', 'State/Province')"
                 type="select"
                 :options="regionOptions"
             />
@@ -170,13 +170,13 @@ async function onSelect(rate: ShippingRate): Promise<void> {
                 v-else
                 id="estimator-region"
                 v-model="regionText"
-                :label="t('region', 'State / Province')"
+                :label="t('region', 'State/Province')"
             />
 
             <Field
                 id="estimator-postcode"
                 v-model="postcode"
-                :label="t('postcode', 'ZIP / Postal code')"
+                :label="t('postcode', 'Zip/Postal Code')"
                 autocomplete="postal-code"
             />
 
@@ -186,14 +186,14 @@ async function onSelect(rate: ShippingRate): Promise<void> {
                 class="btn btn--outline btn--sm w-fit"
                 @click="onEstimate"
             >
-                {{ estimator.loadingRates.value ? t("loading", "Loading…") : t("estimate", "Estimate") }}
+                {{ estimator.loadingRates.value ? t("loading", "Loading...") : t("estimate", "Estimate") }}
             </button>
 
             <section v-if="estimator.methods.value.length > 0" aria-labelledby="estimator-methods-heading">
                 <h3 id="estimator-methods-heading" class="mb-3 font-mono text-xs uppercase tracking-eyebrow text-ink-soft">
-                    {{ t("methodsHeading", "Shipping method") }}
+                    {{ t("methodsHeading", "Shipping Method") }}
                 </h3>
-                <div class="flex flex-col gap-2" role="radiogroup" :aria-label="t('methodsHeading', 'Shipping method')">
+                <div class="flex flex-col gap-2" role="radiogroup" :aria-label="t('methodsHeading', 'Shipping Method')">
                     <label
                         v-for="rate in estimator.methods.value"
                         :key="estimator.rateKey(rate)"

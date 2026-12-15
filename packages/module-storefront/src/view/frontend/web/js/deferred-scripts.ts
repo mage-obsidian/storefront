@@ -25,7 +25,18 @@ const SIGNALS = ["pointerdown", "keydown", "touchstart", "wheel", "scroll"] as c
 
 const armed = new WeakSet<Element>();
 
+const RESERVED_SCRIPT_ATTRIBUTES: ReadonlySet<string> = new Set([
+    "src",
+    "type",
+    "nomodule",
+    "integrity",
+    "crossorigin",
+]);
+
 const isEventHandler = (name: string): boolean => name.trim().toLowerCase().startsWith("on");
+
+const isReservedScriptAttribute = (name: string): boolean =>
+    RESERVED_SCRIPT_ATTRIBUTES.has(name.trim().toLowerCase());
 
 export function permittedScriptSource(src: string, doc: Document = document): string | null {
     try {
@@ -55,7 +66,7 @@ export function loadDeferredScript(element: HTMLElement, doc: Document = documen
         attributes = {};
     }
     Object.entries(attributes)
-        .filter(([name]) => !isEventHandler(name))
+        .filter(([name]) => !isEventHandler(name) && !isReservedScriptAttribute(name))
         .forEach(([name, value]) => script.setAttribute(name, value));
 
     doc.head.appendChild(script);

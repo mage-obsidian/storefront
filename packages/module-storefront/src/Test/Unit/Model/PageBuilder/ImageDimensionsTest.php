@@ -9,8 +9,11 @@ declare(strict_types=1);
 
 namespace MageObsidian\Storefront\Test\Unit\Model\PageBuilder;
 
+use Magento\Framework\App\Cache\Type\Block as BlockCache;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Filesystem\Directory\ReadInterface;
+use Magento\Framework\Serialize\Serializer\Json;
+use MageObsidian\Storefront\Model\Cache\BlockCacheGuard;
 use MageObsidian\Storefront\Model\PageBuilder\ImageDimensions;
 use PHPUnit\Framework\TestCase;
 
@@ -98,6 +101,37 @@ class ImageDimensionsTest extends TestCase
         $html = '<div data-content-type="text"><p>Words</p></div>';
 
         $this->assertSame($html, $this->dimensions()->inject($html));
+    }
+
+    public function testReadsAndWritesProbedDimensionsInBlockCacheWhenEnabled(): void
+    {
+        $html = '<img src="https://shop.test/media/wysiwyg/hero.png" data-element="desktop_image">';
+        $serializer = new Json();
+        $expectedKey = 'mageobsidian_image_dimensions_' . sha1('wysiwyg/hero.png');
+
+        $media = $this->createMock(ReadInterface::class);
+        $media->expects($this->once())->method('isExist')->willReturn(true);
+        $media->expects($this->once())->method('getAbsolutePath')->willReturn($this->file);
+        $filesystem = $this->createMock(Filesystem::class);
+        $filesystem->method('getDirectoryRead')->willReturn($media);
+
+        $cache = $this->createMock(BlockCache::class);
+        $cache->expects($this->exactly(2))
+            ->method('load')
+            ->with($expectedKey)
+            ->willReturnOnConsecutiveCalls(false, $serializer->serialize([640, 360]));
+        $cache->expects($this->once())
+            ->method('save')
+            ->with($serializer->serialize([320, 180]), $expectedKey, [], 86400);
+
+        $guard = $this->createStub(BlockCacheGuard::class);
+        $guard->method('isEnabled')->willReturn(true);
+
+        $first = (new ImageDimensions($filesystem, $cache, $serializer, 86400, $guard))->inject($html);
+        $second = (new ImageDimensions($filesystem, $cache, $serializer, 86400, $guard))->inject($html);
+
+        $this->assertStringContainsString('width="320" height="180"', $first);
+        $this->assertStringContainsString('width="640" height="360"', $second);
     }
 
     private function dimensions(bool $exists = true): ImageDimensions

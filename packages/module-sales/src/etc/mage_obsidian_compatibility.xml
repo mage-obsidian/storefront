@@ -10,4 +10,11 @@
     <features>
         <compatibility>true</compatibility>
     </features>
+    <covers>
+        <module name="Magento_ConfigurableProductSales"/>
+        <module name="Magento_OrderCancellation"/>
+        <module name="Magento_OrderCancellationUi"/>
+        <module name="Magento_Sales"/>
+        <module name="Magento_Shipping"/>
+    </covers>
 </config>

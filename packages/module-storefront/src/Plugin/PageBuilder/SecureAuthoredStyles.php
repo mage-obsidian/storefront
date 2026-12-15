@@ -12,6 +12,7 @@ namespace MageObsidian\Storefront\Plugin\PageBuilder;
 use Magento\Framework\Filter\Template;
 use MageObsidian\ModernFrontend\Service\Theme\ObsidianThemeDetector;
 use MageObsidian\Storefront\Model\PageBuilder\Enhancer;
+use MageObsidian\Storefront\Model\PageBuilder\HistoryBackLink;
 use MageObsidian\Storefront\Model\PageBuilder\ImageDimensions;
 use MageObsidian\Storefront\Model\PageBuilder\MapProvider;
 use MageObsidian\Storefront\Model\PageBuilder\StyleBlock;
@@ -36,13 +37,17 @@ class SecureAuthoredStyles
      * @param MapProvider $mapProvider
      * @param ObsidianThemeDetector $themeDetector
      */
+    private readonly HistoryBackLink $historyBackLink;
+
     public function __construct(
         private readonly StyleBlock $styleBlock,
         private readonly Enhancer $enhancer,
         private readonly ImageDimensions $imageDimensions,
         private readonly MapProvider $mapProvider,
-        private readonly ObsidianThemeDetector $themeDetector
+        private readonly ObsidianThemeDetector $themeDetector,
+        ?HistoryBackLink $historyBackLink = null
     ) {
+        $this->historyBackLink = $historyBackLink ?? new HistoryBackLink();
     }
 
     /**
@@ -59,8 +64,10 @@ class SecureAuthoredStyles
         }
 
         return $this->enhancer->enhance(
-            $this->mapProvider->inject(
-                $this->imageDimensions->inject($this->styleBlock->rewrite((string)$result))
+            $this->historyBackLink->rewrite(
+                $this->mapProvider->inject(
+                    $this->imageDimensions->inject($this->styleBlock->rewrite((string)$result))
+                )
             )
         );
     }

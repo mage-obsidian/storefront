@@ -94,6 +94,7 @@ class IndexTest extends TestCase
         $this->assertArrayHasKey('Cache-Control', $this->headers);
         $this->assertStringContainsString('public', $this->headers['Cache-Control']);
         $this->assertStringContainsString('max-age=' . Index::CACHE_LIFETIME, $this->headers['Cache-Control']);
+        $this->assertSame(Index::CACHE_TAG, $this->headers['X-Magento-Tags'] ?? null);
     }
 
     public function testDoesNotAdvertiseCacheabilityWhenItAnswersNotFound(): void

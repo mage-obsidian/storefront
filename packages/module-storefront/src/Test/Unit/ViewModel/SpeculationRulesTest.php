@@ -122,7 +122,7 @@ class SpeculationRulesTest extends TestCase
         }
     }
 
-    public function testEmptyExclusionsStillProduceAValidRuleset(): void
+    public function testEmptyExclusionsStillProduceAValidRulesetWithFixedMutatingRouteExclusions(): void
     {
         $viewModel = $this->viewModel([
             SpeculationRules::CONFIG_EXCLUDE_PATHS => '',
@@ -133,7 +133,10 @@ class SpeculationRulesTest extends TestCase
         $conditions = $this->conditions($viewModel);
 
         self::assertSame(['href_matches' => '/*'], $conditions[0]);
-        self::assertCount(5, $conditions);
+        foreach (SpeculationRules::FIXED_EXCLUDED_PATTERNS as $pattern) {
+            self::assertContains(['not' => ['href_matches' => $pattern]], $conditions);
+        }
+        self::assertCount(5 + count(SpeculationRules::FIXED_EXCLUDED_PATTERNS), $conditions);
     }
 
     public function testJsonKeepsSlashesReadable(): void

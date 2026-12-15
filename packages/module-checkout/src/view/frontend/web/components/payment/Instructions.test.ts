@@ -9,7 +9,7 @@ import Instructions from "./Instructions.vue";
 const CHEQUE_CONFIG = {
     payableTo: "Obsidian Fixtures Ltd",
     mailingAddress: "1 Cheque Lane\nDallas, TX 75201",
-    labels: { payableTo: "Make check payable to", mailingAddress: "Send check to" },
+    labels: { payableTo: "Make Check payable to", mailingAddress: "Send Check to" },
 };
 
 function render(props: Record<string, unknown> = {}) {
@@ -35,19 +35,19 @@ describe("Instructions payment renderer", () => {
     });
 
     it("leaves out a label that is not text", () => {
-        const config = { ...CHEQUE_CONFIG, labels: { payableTo: { text: "x" }, mailingAddress: "Send check to" } };
+        const config = { ...CHEQUE_CONFIG, labels: { payableTo: { text: "x" }, mailingAddress: "Send Check to" } };
         const details = render({ config }).find('[data-payment-instructions="checkmo"]');
 
         expect(details.text()).not.toContain("\"text\"");
-        expect(details.text()).toContain("Send check to");
+        expect(details.text()).toContain("Send Check to");
     });
 
     it("shows who the cheque is payable to and where to send it once selected", () => {
         const details = render().find('[data-payment-instructions="checkmo"]');
 
-        expect(details.text()).toContain("Make check payable to");
+        expect(details.text()).toContain("Make Check payable to");
         expect(details.text()).toContain("Obsidian Fixtures Ltd");
-        expect(details.text()).toContain("Send check to");
+        expect(details.text()).toContain("Send Check to");
         expect(details.text()).toContain("1 Cheque Lane");
         expect(details.text()).toContain("Dallas, TX 75201");
     });

@@ -10,4 +10,28 @@
     <features>
         <compatibility>true</compatibility>
     </features>
+    <covers>
+        <module name="Magento_Cms"/>
+        <module name="Magento_Contact"/>
+        <module name="Magento_Cookie"/>
+        <module name="Magento_Directory"/>
+        <module name="Magento_GoogleAdwords"/>
+        <module name="Magento_GoogleGtag"/>
+        <module name="Magento_LoginAsCustomerAssistance"/>
+        <module name="Magento_PageBuilder"/>
+        <module name="Magento_PageCache"/>
+        <module name="Magento_ReCaptchaContact"/>
+        <module name="Magento_ReCaptchaFrontendUi"/>
+        <module name="Magento_ReCaptchaNewsletter"/>
+        <module name="Magento_ReCaptchaUi"/>
+        <module name="Magento_Robots"/>
+        <module name="Magento_Rss"/>
+        <module name="Magento_Sitemap"/>
+        <module name="Magento_Store"/>
+        <module name="Magento_Theme"/>
+        <module name="Magento_Ui"/>
+        <module name="Magento_UrlRewrite"/>
+    </covers>
+    <adopts module="Magento_NewRelicReporting"/>
+    <adopts module="Magento_Widget"/>
 </config>

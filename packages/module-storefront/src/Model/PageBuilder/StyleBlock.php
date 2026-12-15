@@ -66,8 +66,13 @@ class StyleBlock
 
     private const string PLAIN_RULE = '/\\s*(?<selectors>[^@{}]+)' . self::DECLARATIONS . '/';
 
+    private const string DATA_ATTRIBUTE_SELECTOR = '\\[data-[a-z0-9-]+(?:=(["\'])[A-Za-z0-9_-]+\\2|=[A-Za-z0-9_-]+)?\\]';
+
     private const string GENERATED_SELECTOR = '/^(?:#html-body \\[data-pb-style=(["\']?)[A-Za-z0-9_-]+\\1\\]'
-        . '[\\w\\s.:>#()-]*|\\.background-image-[0-9a-f]{13,})$/';
+        . '(?:[\\w\\s.:>#()*+~-]|' . self::DATA_ATTRIBUTE_SELECTOR . ')*'
+        . '|\\.background-image-[0-9a-f]{13,})$/';
+
+    private const string UNSAFE_DECLARATION = '/(?:expression\\s*\\(|(?:behavior|-moz-binding)\\s*:|url\\s*\\(\\s*["\']?\\s*(?:javascript|vbscript|data\\s*:\\s*(?!image\\/))[^)]*\\))/i';
 
     /**
      * @param SecureHtmlRenderer $secureRenderer
@@ -150,7 +155,7 @@ class StyleBlock
 
     private function isGenerated(string $css): bool
     {
-        if (trim($css) === '') {
+        if (trim($css) === '' || preg_match(self::UNSAFE_DECLARATION, $css) === 1) {
             return false;
         }
 

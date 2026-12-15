@@ -230,8 +230,8 @@ describe("OnePageCheckout — why the payment section is not there yet", () => {
 
         const notice = wrapper.find("[data-payment-blockers]");
         expect(notice.exists()).toBe(true);
-        expect(notice.text()).toContain("First name");
-        expect(notice.text()).toContain("Last name");
+        expect(notice.text()).toContain("First Name");
+        expect(notice.text()).toContain("Last Name");
         expect(notice.text()).not.toContain("City");
         expect(wrapper.find("#onepage-payment-pending-heading").text()).toContain("Payment");
     });
@@ -284,7 +284,7 @@ describe("OnePageCheckout — why the payment section is not there yet", () => {
         await settle();
 
         expect(wrapper.find("#onepage-payment").exists()).toBe(false);
-        expect(wrapper.find("[data-payment-blockers]").text()).toContain("First name");
+        expect(wrapper.find("[data-payment-blockers]").text()).toContain("First Name");
     });
 
     it("sends the shopper to the field behind the item they clicked", async () => {

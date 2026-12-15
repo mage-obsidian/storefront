@@ -98,7 +98,7 @@ class MethodConfigTest extends TestCase
                 'checkmo' => [
                     'mailingAddress' => "1 Lane\nDallas & Co",
                     'payableTo' => 'Obsidian & Sons',
-                    'labels' => ['payableTo' => 'Make check payable to', 'mailingAddress' => 'Send check to'],
+                    'labels' => ['payableTo' => 'Make Check payable to', 'mailingAddress' => 'Send Check to'],
                 ],
             ],
             $config->getConfig()

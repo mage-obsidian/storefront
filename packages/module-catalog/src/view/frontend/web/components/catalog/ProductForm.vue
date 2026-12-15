@@ -372,7 +372,7 @@ async function add() {
                 :class="{ 'is-loading': adding }"
             >
                 <span class="btn__label">
-                    {{ allSelected ? (props.labels.addToCart ?? "Add to cart") : (props.labels.selectOptions ?? "Select options") }}
+                    {{ allSelected ? (props.labels.addToCart ?? "Add to Cart") : (props.labels.selectOptions ?? "Select options") }}
                 </span>
                 <span v-if="adding" class="btn__spinner"></span>
             </button>

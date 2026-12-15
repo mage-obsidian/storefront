@@ -161,14 +161,14 @@ async function toPayment(): Promise<void> {
     <div class="flex flex-col gap-10">
         <section aria-labelledby="shipping-address-heading">
             <h3 id="shipping-address-heading" class="mb-5 font-mono text-xs uppercase tracking-label text-ink-soft">
-                {{ t("addressHeading", "Shipping address") }}
+                {{ t("addressHeading", "Shipping Address") }}
             </h3>
             <SavedAddressPicker
                 v-if="checkout.savedAddresses.length > 0"
                 data-saved-addresses
                 class="mb-6"
                 name="checkout-saved-address"
-                :legend="t('savedAddress', 'Ship to')"
+                :legend="t('savedAddress', 'Ship To')"
                 :options="addressOptions"
                 :current="currentAddressValue"
                 @pick="pickAddress"
@@ -205,7 +205,7 @@ async function toPayment(): Promise<void> {
 
         <section aria-labelledby="shipping-methods-heading">
             <h3 id="shipping-methods-heading" class="mb-4 font-mono text-xs uppercase tracking-label text-ink-soft">
-                {{ t("methodsHeading", "Shipping method") }}
+                {{ t("methodsHeading", "Shipping Method") }}
             </h3>
 
             <div aria-live="polite" data-rates-status>
@@ -246,7 +246,7 @@ async function toPayment(): Promise<void> {
                 @failed="checkout.withdrawShippingRenderer"
             />
 
-            <div v-if="listedMethods.length > 0 && takenOverBy === ''" class="mt-4 flex flex-col gap-3" role="radiogroup" :aria-label="t('methodsHeading', 'Shipping method')">
+            <div v-if="listedMethods.length > 0 && takenOverBy === ''" class="mt-4 flex flex-col gap-3" role="radiogroup" :aria-label="t('methodsHeading', 'Shipping Method')">
                 <div v-for="method in listedMethods" :key="`${method.carrier_code}_${method.method_code}`">
                     <label
                         class="field-radio-card flex flex-wrap items-center justify-between gap-x-4 gap-y-1"

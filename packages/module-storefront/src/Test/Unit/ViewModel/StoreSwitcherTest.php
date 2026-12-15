@@ -220,4 +220,32 @@ class StoreSwitcherTest extends TestCase
         $this->assertSame([], $this->subject()->getGroups());
         $this->assertFalse($this->subject()->hasMultipleGroups());
     }
+
+    public function testStripsServerBakedUencFromStoreAndGroupUrlsForEsiSafety(): void
+    {
+        $en = $this->websiteStore(1, 1);
+        $es = $this->websiteStore(2, 1);
+        $outlet = $this->websiteStore(5, 2);
+
+        $this->storeManager->method('getStore')->willReturn($en);
+        $this->storeManager->method('getStores')->willReturn([$en, $es]);
+        $this->storeManager->method('getGroups')->willReturn([
+            $this->group(1, 'Main', 1, 1, [$en, $es]),
+            $this->group(2, 'Outlet', 1, 5, [$outlet]),
+        ]);
+        $this->urlProvider->method('getTargetStoreRedirectUrl')->willReturnCallback(
+            static fn (StoreInterface $s): string => (int)$s->getId() === 2
+                ? 'https://shop.test/stores/store/redirect/___store/es/uenc/cGFnZV9jYWNoZS9ibG9jay9lc2k~/'
+                : 'https://shop.test/stores/store/switch/?___store=outlet&uenc=cGFnZV9jYWNoZQ~~&___from_store=en'
+        );
+
+        $subject = $this->subject();
+        $items = $subject->getItems();
+        $groups = $subject->getGroups();
+
+        $this->assertSame('https://shop.test/stores/store/redirect/___store/es/', $items[1]['url']);
+        $this->assertSame('https://shop.test/stores/store/switch/?___store=outlet&___from_store=en', $groups[1]['url']);
+        $this->assertStringNotContainsString('uenc', $items[1]['url']);
+        $this->assertStringNotContainsString('uenc', $groups[1]['url']);
+    }
 }

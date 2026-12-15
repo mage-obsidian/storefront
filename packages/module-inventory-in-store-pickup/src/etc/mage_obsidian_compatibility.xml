@@ -10,4 +10,8 @@
     <features>
         <compatibility>true</compatibility>
     </features>
+    <covers>
+        <module name="Magento_InventoryInStorePickupFrontend"/>
+        <module name="Magento_ReCaptchaStorePickup"/>
+    </covers>
 </config>

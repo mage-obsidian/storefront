@@ -24,20 +24,25 @@ export function __setStale(value: boolean): void {
 interface ReloadFn {
     (...args: unknown[]): Promise<void>;
     calls: unknown[][];
+    impl?: (...args: unknown[]) => Promise<void>;
 }
 
 export const reload: ReloadFn = Object.assign(
     (...args: unknown[]): Promise<void> => {
         reload.calls.push(args);
+        if (reload.impl) {
+            return reload.impl(...args);
+        }
         return Promise.resolve();
     },
-    { calls: [] as unknown[][] },
+    { calls: [] as unknown[][], impl: undefined as ((...args: unknown[]) => Promise<void>) | undefined },
 );
 
 export function __reset(): void {
     sections.value = {};
     stale.value = false;
     reload.calls = [];
+    reload.impl = undefined;
 }
 
 export function useCustomerData() {

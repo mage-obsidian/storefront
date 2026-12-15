@@ -62,7 +62,7 @@ class StoreSwitcher implements ArgumentInterface
                 }
                 $items[] = [
                     'label' => (string)$store->getName(),
-                    'url' => (string)$this->urlProvider->getTargetStoreRedirectUrl($store),
+                    'url' => $this->withoutReturnUrl((string)$this->urlProvider->getTargetStoreRedirectUrl($store)),
                     'current' => (int)$store->getId() === $currentId,
                 ];
             }
@@ -114,7 +114,7 @@ class StoreSwitcher implements ArgumentInterface
                 }
                 $items[] = [
                     'label' => (string)$group->getName(),
-                    'url' => (string)$this->urlProvider->getTargetStoreRedirectUrl($target),
+                    'url' => $this->withoutReturnUrl((string)$this->urlProvider->getTargetStoreRedirectUrl($target)),
                     'current' => (int)$group->getId() === $currentGroupId,
                 ];
             }
@@ -143,5 +143,12 @@ class StoreSwitcher implements ArgumentInterface
         }
 
         return $active[0] ?? null;
+    }
+
+    private function withoutReturnUrl(string $url): string
+    {
+        $stripped = (string)preg_replace('~/uenc/[^/?#]*~', '', $url);
+
+        return rtrim((string)preg_replace('~([?&])uenc=[^&#]*&?~', '$1', $stripped), '?&');
     }
 }

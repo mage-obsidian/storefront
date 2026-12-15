@@ -17,7 +17,6 @@ use Magento\Framework\Controller\Result\Raw;
 use Magento\Framework\Controller\Result\RawFactory;
 use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\View\Result\PageFactory;
-use Magento\PageCache\Model\Config as PageCacheConfig;
 use MageObsidian\Catalog\Block\Recent\Cards as CardsBlock;
 use MageObsidian\Catalog\Model\Recent\ProductSelection;
 use MageObsidian\ModernFrontend\Service\Theme\ObsidianThemeDetector;
@@ -37,7 +36,6 @@ class Cards implements HttpGetActionInterface
         private readonly RawFactory $rawFactory,
         private readonly PageFactory $pageFactory,
         private readonly ProductSelection $selection,
-        private readonly PageCacheConfig $pageCacheConfig,
         ?ObsidianThemeDetector $themeDetector = null
     ) {
         $this->themeDetector = $themeDetector ?? ObjectManager::getInstance()->get(ObsidianThemeDetector::class);
@@ -117,9 +115,7 @@ class Cards implements HttpGetActionInterface
 
     private function cachedFor(Raw $result, array $ids): Raw
     {
-        $ttl = max(0, (int)$this->pageCacheConfig->getTtl());
-        $result->setHeader('Cache-Control', sprintf('public, max-age=%1$d, s-maxage=%1$d', $ttl), true);
-        $result->setHeader('Pragma', 'cache', true);
+        $result->setHeader('Cache-Control', 'no-store, private', true);
         $result->setHeader(
             'X-Magento-Tags',
             implode(',', array_map(static fn(int $id): string => Product::CACHE_TAG . '_' . $id, $ids)),

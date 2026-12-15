@@ -9,8 +9,11 @@ declare(strict_types=1);
 
 namespace MageObsidian\Storefront\Model\PageBuilder;
 
+use Magento\Framework\App\Cache\Type\Block as BlockCache;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Filesystem;
+use Magento\Framework\Serialize\SerializerInterface;
+use MageObsidian\Storefront\Model\Cache\BlockCacheGuard;
 use Throwable;
 
 class ImageDimensions
@@ -19,11 +22,17 @@ class ImageDimensions
 
     private const string MEDIA_SEGMENT = '/media/';
 
+    private const string CACHE_PREFIX = 'mageobsidian_image_dimensions';
+
     /** @var array<string, array{0: int, 1: int}|null> */
     private array $measured = [];
 
     public function __construct(
-        private readonly Filesystem $filesystem
+        private readonly Filesystem $filesystem,
+        private readonly ?BlockCache $cache = null,
+        private readonly ?SerializerInterface $serializer = null,
+        private readonly int $cacheLifetime = 86400,
+        private readonly ?BlockCacheGuard $cacheGuard = null
     ) {
     }
 
@@ -74,9 +83,64 @@ class ImageDimensions
             return $this->measured[$relative];
         }
 
-        $this->measured[$relative] = $this->read($relative);
+        $this->measured[$relative] = $this->cached($relative) ?? $this->probe($relative);
 
         return $this->measured[$relative];
+    }
+
+    private function canCache(): bool
+    {
+        return $this->cache !== null
+            && $this->serializer !== null
+            && ($this->cacheGuard === null || $this->cacheGuard->isEnabled());
+    }
+
+    private function probe(string $relative): ?array
+    {
+        $size = $this->read($relative);
+        if ($size === null || !$this->canCache()) {
+            return $size;
+        }
+
+        try {
+            $this->cache?->save(
+                $this->serializer->serialize($size),
+                $this->cacheKey($relative),
+                [],
+                $this->cacheLifetime
+            );
+        } catch (Throwable) {
+            return $size;
+        }
+
+        return $size;
+    }
+
+    private function cached(string $relative): ?array
+    {
+        if (!$this->canCache()) {
+            return null;
+        }
+
+        try {
+            $stored = $this->cache?->load($this->cacheKey($relative));
+            $size = is_string($stored) && $stored !== '' ? $this->serializer?->unserialize($stored) : null;
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (!is_array($size) || !array_is_list($size) || count($size) !== 2) {
+            return null;
+        }
+
+        return is_int($size[0]) && is_int($size[1]) && $size[0] > 0 && $size[1] > 0
+            ? [$size[0], $size[1]]
+            : null;
+    }
+
+    private function cacheKey(string $relative): string
+    {
+        return self::CACHE_PREFIX . '_' . sha1($relative);
     }
 
     /**

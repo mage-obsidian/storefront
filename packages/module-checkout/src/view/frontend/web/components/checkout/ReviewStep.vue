@@ -139,7 +139,7 @@ const paymentTitle = (): string =>
 
         <section aria-labelledby="recap-heading">
             <h3 id="recap-heading" class="mb-4 font-mono text-xs uppercase tracking-label text-ink-soft">
-                {{ t("recapHeading", "Order review") }}
+                {{ t("recapHeading", "Order Review") }}
             </h3>
             <dl class="flex flex-col gap-2 text-sm text-ink-soft">
                 <div class="flex gap-2">
@@ -175,7 +175,7 @@ const paymentTitle = (): string =>
                 class="btn btn--solid btn--lg btn--block lg:w-fit"
                 @click="checkout.placeOrder()"
             >
-                {{ checkout.placingOrder ? t("placing", "Placing order…") : t("placeOrder", "Place order") }}
+                {{ checkout.placingOrder ? t("placing", "Placing order…") : t("placeOrder", "Place Order") }}
             </button>
             <p v-if="shippingPending" data-shipping-pending aria-live="polite" class="font-mono text-xs text-ink-soft">
                 {{ shippingBusy

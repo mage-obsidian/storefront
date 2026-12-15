@@ -100,7 +100,7 @@
         </field>
         <field name="prop_locationName" formElement="input" sortOrder="10">
             <settings>
-                <label translate="true">Location name</label>
+                <label translate="true">Location Name</label>
                 <dataType>text</dataType>
                 <dataScope>prop_locationName</dataScope>
             </settings>

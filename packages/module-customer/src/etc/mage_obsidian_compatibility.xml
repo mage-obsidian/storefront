@@ -10,4 +10,11 @@
     <features>
         <compatibility>true</compatibility>
     </features>
+    <covers>
+        <module name="Magento_Captcha"/>
+        <module name="Magento_Customer"/>
+        <module name="Magento_LoginAsCustomerFrontendUi"/>
+        <module name="Magento_Newsletter"/>
+        <module name="Magento_ReCaptchaCustomer"/>
+    </covers>
 </config>

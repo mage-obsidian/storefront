@@ -124,7 +124,7 @@
         </field>
         <field name="prop_buttonUrl" formElement="input" sortOrder="40">
             <settings>
-                <label translate="true">Button link</label>
+                <label translate="true">Button Link</label>
                 <dataType>text</dataType>
                 <dataScope>prop_buttonUrl</dataScope>
             </settings>

@@ -10,4 +10,8 @@
     <features>
         <compatibility>true</compatibility>
     </features>
+    <covers>
+        <module name="Magento_ReCaptchaSendFriend"/>
+        <module name="Magento_SendFriend"/>
+    </covers>
 </config>

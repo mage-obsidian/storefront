@@ -68,7 +68,7 @@ async function confirm(): Promise<void> {
                     <dd class="text-ink">{{ ip.data.value.paymentToken.summary }}</dd>
                 </div>
                 <div v-if="ip.data.value.shippingAddress" class="flex justify-between gap-3">
-                    <dt>{{ t("shipping", "Shipping to") }}</dt>
+                    <dt>{{ t("shipping", "Shipping To") }}</dt>
                     <dd class="text-ink">{{ ip.data.value.shippingAddress.summary }}</dd>
                 </div>
                 <div v-if="ip.data.value.shippingMethod" class="flex justify-between gap-3">

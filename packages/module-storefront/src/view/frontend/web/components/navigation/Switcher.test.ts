@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
+import { encodeUenc } from "../../js/switcher.ts";
 import Switcher from "./Switcher.vue";
 
 // Reusable store/language/currency switcher. The dropdown is a DISCLOSURE (a
@@ -172,10 +173,13 @@ describe("Switcher (FPC-safe revalidation)", () => {
         await wrapper.get("a[href='/switch?currency=EUR']").trigger("click");
         await flushPromises();
 
-        expect(fetch).toHaveBeenCalledWith("/switch?currency=EUR", {
-            credentials: "same-origin",
-            redirect: "follow",
-        });
+        expect(fetch).toHaveBeenCalledWith(
+            `/switch?currency=EUR&uenc=${encodeUenc(window.location.href)}`,
+            {
+                credentials: "same-origin",
+                redirect: "follow",
+            },
+        );
         expect(reload).toHaveBeenCalled();
         expect(assign).not.toHaveBeenCalled();
 
@@ -202,7 +206,7 @@ describe("Switcher (FPC-safe revalidation)", () => {
         await wrapper.get("a[href='/switch?currency=EUR']").trigger("click");
         await flushPromises();
 
-        expect(assign).toHaveBeenCalledWith("/switch?currency=EUR");
+        expect(assign).toHaveBeenCalledWith(`/switch?currency=EUR&uenc=${encodeUenc(window.location.href)}`);
 
         wrapper.unmount();
     });

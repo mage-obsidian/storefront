@@ -181,6 +181,40 @@ class RenderListingFragmentTest extends TestCase
         $this->assertSame([null, true, true, true], $this->plugin()->beforeLoadLayout($view));
     }
 
+    public function testStampsVaryHeaderOnJsonFragmentAndMergesExistingVary(): void
+    {
+        $layout = $this->createMock(LayoutInterface::class);
+        $page = $this->createMock(Page::class);
+        $page->method('getLayout')->willReturn($layout);
+
+        $existing = $this->createStub(\Laminas\Http\Header\HeaderInterface::class);
+        $existing->method('getFieldValue')->willReturn('Accept-Encoding');
+
+        $this->gate->method('isRequested')->willReturn(true);
+        $this->renderer->method('render')->willReturn(self::SECTIONS);
+        $this->response->method('getHeader')->with('Vary')->willReturn($existing);
+        $this->response->expects($this->once())
+            ->method('setHeader')
+            ->with('Vary', 'Accept-Encoding, Accept, X-Magento-Vary', true);
+
+        $this->plugin()->aroundExecute($this->controller, fn () => $page);
+    }
+
+    public function testStampsDefaultVaryHeaderOnOldStyleControllerFragment(): void
+    {
+        $layout = $this->createMock(LayoutInterface::class);
+        $view = $this->createMock(ViewInterface::class);
+        $view->method('getLayout')->willReturn($layout);
+
+        $this->gate->method('isRequested')->willReturn(true);
+        $this->renderer->method('render')->willReturn(self::SECTIONS);
+        $this->response->expects($this->once())
+            ->method('setHeader')
+            ->with('Vary', 'Accept, X-Magento-Vary', true);
+
+        $this->plugin()->aroundRenderLayout($view, static fn () => $view);
+    }
+
     private function plugin(): RenderListingFragment
     {
         $request = $this->createMock(HttpRequest::class);

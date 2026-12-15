@@ -134,8 +134,8 @@ class MethodConfig
 
         if ($converted) {
             $value['labels'] = [
-                'payableTo' => (string)__('Make check payable to'),
-                'mailingAddress' => (string)__('Send check to'),
+                'payableTo' => (string)__('Make Check payable to'),
+                'mailingAddress' => (string)__('Send Check to'),
             ];
         }
 

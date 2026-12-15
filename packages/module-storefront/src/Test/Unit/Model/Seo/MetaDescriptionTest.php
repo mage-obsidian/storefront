@@ -124,6 +124,58 @@ class MetaDescriptionTest extends TestCase
     {
         $this->currentEntity->method('getProduct')->willReturn(null);
         $this->currentEntity->method('getCategory')->willReturn(null);
+        $this->currentEntity->method('getCmsPage')->willReturn(null);
+
+        $this->assertSame('', $this->subject()->derive());
+    }
+
+    public function testUsesTheCmsPagesExplicitMetaDescriptionWhenPresent(): void
+    {
+        $this->currentEntity->method('getProduct')->willReturn(null);
+        $this->currentEntity->method('getCategory')->willReturn(null);
+        $this->currentEntity->method('getCmsPage')->willReturn(new DataObject([
+            'meta_description' => 'Handcrafted wool garments from southern Chile.',
+            'content' => '<p>Body copy that should not replace the explicit meta description.</p>',
+        ]));
+        $this->pageConfig->method('getDescription')->willReturn(self::STORE_DEFAULT);
+
+        $this->assertSame('Handcrafted wool garments from southern Chile.', $this->subject()->derive());
+    }
+
+    public function testDerivesSanitizedTruncatedMetaDescriptionFromCmsPageContentWhenBlank(): void
+    {
+        $body = '<style>#html-body [data-pb-style="A"]{color:#111}</style>'
+            . '{{widget type="Magento\\Cms\\Block\\Widget\\Block" block_id="1"}}'
+            . '<p>Our   <strong>patagonia</strong>   workshop crafts durable outerwear '
+            . 'built for wind, rain, snow, and everyday mountain travel across every season '
+            . 'with recycled fabrics and lifetime repairs.</p>';
+
+        $this->currentEntity->method('getProduct')->willReturn(null);
+        $this->currentEntity->method('getCategory')->willReturn(null);
+        $this->currentEntity->method('getCmsPage')->willReturn(new DataObject([
+            'meta_description' => '   ',
+            'content' => $body,
+        ]));
+        $this->pageConfig->method('getDescription')->willReturn('');
+
+        $derived = $this->subject()->derive();
+
+        $this->assertStringStartsWith('Our patagonia workshop crafts durable outerwear', $derived);
+        $this->assertStringNotContainsString('data-pb-style', $derived);
+        $this->assertStringNotContainsString('widget', $derived);
+        $this->assertLessThanOrEqual(TextSummarizer::DEFAULT_LENGTH + 1, mb_strlen($derived));
+        $this->assertStringEndsWith('…', $derived);
+    }
+
+    public function testLeavesCmsPageAloneWhenAnotherExtensionAlreadySetSpecificDescription(): void
+    {
+        $this->currentEntity->method('getProduct')->willReturn(null);
+        $this->currentEntity->method('getCategory')->willReturn(null);
+        $this->currentEntity->method('getCmsPage')->willReturn(new DataObject([
+            'meta_description' => '',
+            'content' => '<p>CMS body copy that would otherwise be derived.</p>',
+        ]));
+        $this->pageConfig->method('getDescription')->willReturn('Custom landing description.');
 
         $this->assertSame('', $this->subject()->derive());
     }

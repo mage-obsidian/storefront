@@ -18,7 +18,7 @@ import { NOTIFICATION_EVENT } from "MageObsidian_Storefront::js/notifications";
 
 const LABELS = {
     chooseFor: "Choose %1",
-    addToCart: "Add to cart",
+    addToCart: "Add to Cart",
     selectOptions: "Select options",
     qty: "Qty",
     added: "Added",
@@ -110,7 +110,7 @@ describe("ProductForm", () => {
 
         expect(wrapper.find('[data-option-id="5"]').attributes("aria-checked")).toBe("true");
         expect(wrapper.find('[data-option-id="7"]').attributes("aria-checked")).toBe("true");
-        expect(wrapper.find("button[type=submit]").text()).toBe("Add to cart");
+        expect(wrapper.find("button[type=submit]").text()).toBe("Add to Cart");
     });
 
     it("ignores an address option the product does not offer", async () => {
@@ -152,7 +152,7 @@ describe("ProductForm", () => {
         await wrapper.find('[data-option-id="7"]').trigger("click"); // S → variant 11
 
         expect(wrapper.text()).toContain("$25.00"); // old price struck through
-        expect(wrapper.find("button[type=submit]").text()).toBe("Add to cart");
+        expect(wrapper.find("button[type=submit]").text()).toBe("Add to Cart");
         expect(variantImage).toHaveBeenCalledTimes(1);
         expect(variantImage.mock.calls[0][0].large).toBe("/red.jpg");
 

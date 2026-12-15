@@ -45,6 +45,8 @@ class RenderListingFragment
 {
     private const int STATUS_ERROR = 500;
 
+    private const array DEFAULT_VARY_HEADERS = ['Accept', 'X-Magento-Vary'];
+
     /**
      * Layout handle that strips the page furniture. It has to be added before
      * the layout is built — generating a block tree costs real time even when
@@ -60,7 +62,8 @@ class RenderListingFragment
         private readonly HttpResponse $response,
         private readonly JsonFactory $jsonFactory,
         private readonly JsonSerializer $jsonSerializer,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly array $varyHeaders = self::DEFAULT_VARY_HEADERS
     ) {
     }
 
@@ -139,6 +142,7 @@ class RenderListingFragment
     {
         $sections = $this->sections($layout);
         $this->cacheTags->apply($layout, $this->response);
+        $this->applyVaryHeaders();
 
         $result = $this->jsonFactory->create();
         $result->setData([PayloadKey::Sections->value => $sections]);
@@ -160,9 +164,38 @@ class RenderListingFragment
     private function respond(array $sections, LayoutInterface $layout): void
     {
         $this->cacheTags->apply($layout, $this->response);
+        $this->applyVaryHeaders();
         $this->response->representJson(
             $this->jsonSerializer->serialize([PayloadKey::Sections->value => $sections])
         );
+    }
+
+    private function applyVaryHeaders(): void
+    {
+        $tokens = [];
+        $seen = [];
+
+        $existingHeader = $this->response->getHeader('Vary');
+        $rawExisting = $existingHeader instanceof \Laminas\Http\Header\HeaderInterface
+            ? $existingHeader->getFieldValue()
+            : '';
+
+        foreach ([...explode(',', $rawExisting), ...$this->varyHeaders] as $candidate) {
+            $trimmed = trim((string)$candidate);
+            if ($trimmed === '') {
+                continue;
+            }
+            $lower = strtolower($trimmed);
+            if (isset($seen[$lower])) {
+                continue;
+            }
+            $seen[$lower] = true;
+            $tokens[] = $trimmed;
+        }
+
+        if ($tokens !== []) {
+            $this->response->setHeader('Vary', implode(', ', $tokens), true);
+        }
     }
 
     /**

@@ -28,9 +28,9 @@ describe("loadDeferredScript", () => {
     });
 
     it("carries the attributes the declaration asked for", () => {
-        const script = loadDeferredScript(declare(`data-attributes='{"crossorigin":"anonymous"}'`));
+        const script = loadDeferredScript(declare(`data-attributes='{"data-tag-id":"gtm-1"}'`));
 
-        expect(script?.getAttribute("crossorigin")).toBe("anonymous");
+        expect(script?.getAttribute("data-tag-id")).toBe("gtm-1");
     });
 
     it("leaves out an attribute whose value is not text", () => {
@@ -48,6 +48,21 @@ describe("loadDeferredScript", () => {
         expect(script!.hasAttribute("onload")).toBe(false);
         expect(script!.hasAttribute("onerror")).toBe(false);
         expect(script!.getAttribute("id")).toBe("tag");
+    });
+
+    it("blocks reserved script execution attributes regardless of casing", () => {
+        const script = loadDeferredScript(
+            declare(
+                `data-attributes='{"src":"javascript:alert(1)","SRC":"https://evil.test/x.js","type":"module","Type":"importmap","nomodule":"","NoModule":"true","integrity":"sha256-bad","Integrity":"sha384-bad","crossorigin":"use-credentials","CrossOrigin":"anonymous","data-client":"ok"}'`,
+            ),
+        );
+
+        expect(script!.getAttribute("src")).toBe("https://cdn.test/tag.js");
+        expect(script!.hasAttribute("type")).toBe(false);
+        expect(script!.hasAttribute("nomodule")).toBe(false);
+        expect(script!.hasAttribute("integrity")).toBe(false);
+        expect(script!.hasAttribute("crossorigin")).toBe(false);
+        expect(script!.getAttribute("data-client")).toBe("ok");
     });
 
     it("loads a script once however often it is asked", () => {

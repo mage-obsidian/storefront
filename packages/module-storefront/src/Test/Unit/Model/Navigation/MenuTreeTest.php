@@ -18,6 +18,7 @@ use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
+use MageObsidian\Storefront\Model\Cache\BlockCacheGuard;
 use MageObsidian\Storefront\Model\Category\PermissionScope;
 use MageObsidian\Storefront\Model\Category\RequestPathResolver;
 use MageObsidian\Storefront\Model\Navigation\MenuTree;
@@ -383,5 +384,31 @@ class MenuTreeTest extends TestCase
             $this->cache,
             $this->serializer
         ))->get(1);
+    }
+
+    public function testSkipsBlockCacheReadAndWriteWhenBlockCacheGuardDisallowsIt(): void
+    {
+        $guard = $this->createStub(BlockCacheGuard::class);
+        $guard->method('isEnabled')->willReturn(false);
+
+        $this->cache->expects($this->never())->method('load');
+        $this->cache->expects($this->never())->method('save');
+        $this->collectionsReturning([[$this->category('Staged Sale', 'https://shop.test/staged', 99)]]);
+
+        $subject = new MenuTree(
+            $this->collectionFactory,
+            $this->storeManager,
+            $this->requestPathResolver,
+            $this->cache,
+            $this->serializer,
+            3600,
+            $this->permissionScope,
+            $guard
+        );
+
+        $items = $subject->get(1);
+
+        $this->assertCount(1, $items);
+        $this->assertSame('Staged Sale', $items[0]['label']);
     }
 }

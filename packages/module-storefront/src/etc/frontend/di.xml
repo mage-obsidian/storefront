@@ -17,6 +17,11 @@
                 sortOrder="10"/>
     </type>
 
+    <type name="MageObsidian\ModernFrontend\Controller\Cms\Css">
+        <plugin name="mage_obsidian_cms_css_not_cacheable"
+                type="MageObsidian\Storefront\Plugin\Cms\MarkDeltaCssNotCacheable"/>
+    </type>
+
     <!--
         Which og properties another block already writes into the head, so the
         product page is complemented instead of duplicated. Keyed by block name,
@@ -108,6 +113,14 @@
         </arguments>
     </virtualType>
 
+    <virtualType name="MageObsidian\Storefront\Model\PageBuilder\Detector\HistoryBack"
+                 type="MageObsidian\Storefront\Model\PageBuilder\Detector\MarkerDetector">
+        <arguments>
+            <argument name="marker" xsi:type="string">data-history-back</argument>
+            <argument name="module" xsi:type="string">MageObsidian_Storefront::js/history-back</argument>
+        </arguments>
+    </virtualType>
+
     <type name="MageObsidian\Storefront\Model\PageBuilder\Enhancer">
         <arguments>
             <argument name="detectors" xsi:type="array">
@@ -120,6 +133,7 @@
                 <item name="map" xsi:type="object">MageObsidian\Storefront\Model\PageBuilder\Detector\Map</item>
                 <item name="reveal_overlay" xsi:type="object">MageObsidian\Storefront\Model\PageBuilder\Detector\RevealOverlay</item>
                 <item name="reveal_button" xsi:type="object">MageObsidian\Storefront\Model\PageBuilder\Detector\RevealButton</item>
+                <item name="history_back" xsi:type="object">MageObsidian\Storefront\Model\PageBuilder\Detector\HistoryBack</item>
             </argument>
         </arguments>
     </type>

@@ -15,12 +15,21 @@ use PHPUnit\Framework\TestCase;
 final class ThemeBaseImportMapTest extends TestCase
 {
     private const TEMPLATE = '/packages/theme-base/Magento_Theme/templates/html/head/head_additional.phtml';
+    private const HEAD_LAYOUT = '/packages/theme-base/Magento_Theme/layout/default_head_blocks.xml';
+    private const NO_ROUTE_TEMPLATE = '/packages/theme-base/Magento_Cms/templates/default/no-route.phtml';
 
-    private function render(array $importMap, ?string $stylesheet = null): string
+    private array $lastExcludedBlocks = [];
+
+    private function render(array $importMap, ?string $stylesheet = null, array $childHtml = []): string
     {
-        $block = new class ($importMap, $stylesheet) {
-            public function __construct(private readonly array $importMap, private readonly ?string $stylesheet)
-            {
+        $capturedExclusions = &$this->lastExcludedBlocks;
+        $block = new class ($importMap, $stylesheet, $childHtml, $capturedExclusions) {
+            public function __construct(
+                private readonly array $importMap,
+                private readonly ?string $stylesheet,
+                private readonly array $childHtml,
+                private array &$capturedExclusions
+            ) {
             }
 
             public function getConfigProvider(): object
@@ -47,7 +56,7 @@ final class ThemeBaseImportMapTest extends TestCase
                 return (string) $this->stylesheet;
             }
 
-            public function getCriticalCss(): ?object
+            public function getCriticalCss(): null
             {
                 return null;
             }
@@ -64,7 +73,7 @@ final class ThemeBaseImportMapTest extends TestCase
 
             public function getChildHtml(string $name): string
             {
-                return '';
+                return (string) ($this->childHtml[$name] ?? '');
             }
 
             public function getBlockHtml(string $name): string
@@ -79,7 +88,8 @@ final class ThemeBaseImportMapTest extends TestCase
 
             public function getChildHtmlWithExclusions(array $excludedBlocks): string
             {
-                return '';
+                $this->capturedExclusions = $excludedBlocks;
+                return (string) ($this->childHtml['__tail__'] ?? '');
             }
         };
         $secureRenderer = new class {
@@ -133,5 +143,34 @@ final class ThemeBaseImportMapTest extends TestCase
 
         self::assertSame('{"imports":{"vue":"https://cdn.test/vue.js?a=1\u0026b=2"}}', $encoded);
         self::assertSame($importMap, json_decode($encoded, true, 512, JSON_THROW_ON_ERROR));
+    }
+
+    public function testHeadCriticalSlotRendersBeforeImportMapAndIsNotRepeatedAfterIt(): void
+    {
+        $nrSnippet = '<script nonce="nr">window.NREUM||(NREUM={});</script>';
+        $html = $this->render(
+            ['imports' => ['vue' => '/static/vue.js']],
+            '/static/style.css',
+            ['head.critical' => $nrSnippet, '__tail__' => '<meta name="tail" content="1"/>']
+        );
+
+        $criticalPos = strpos($html, $nrSnippet);
+        $importMapPos = strpos($html, '<script type="importmap">');
+
+        self::assertNotFalse($criticalPos);
+        self::assertNotFalse($importMapPos);
+        self::assertLessThan($importMapPos, $criticalPos);
+        self::assertContains('head.critical', $this->lastExcludedBlocks);
+
+        $layoutXml = (string) file_get_contents(dirname(__DIR__, 2) . self::HEAD_LAYOUT);
+        self::assertStringContainsString('name="head.critical"', $layoutXml);
+    }
+
+    public function testNoRouteTemplateContainsZeroInlineOnclickHandlers(): void
+    {
+        $noRoutePath = dirname(__DIR__, 2) . self::NO_ROUTE_TEMPLATE;
+        self::assertFileExists($noRoutePath);
+        $templateSource = (string) file_get_contents($noRoutePath);
+        self::assertStringNotContainsStringIgnoringCase('onclick', $templateSource);
     }
 }

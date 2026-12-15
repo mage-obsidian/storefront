@@ -20,6 +20,7 @@ class Index implements HttpGetActionInterface
 {
     public const string CONTENT_TYPE = 'application/manifest+json';
     public const int CACHE_LIFETIME = 86400;
+    public const string CACHE_TAG = 'mage_obsidian_manifest';
 
     public function __construct(
         private readonly RawFactory $resultRawFactory,
@@ -40,6 +41,7 @@ class Index implements HttpGetActionInterface
         $result->setHeader('Content-Type', self::CONTENT_TYPE, true);
         $result->setHeader('Cache-Control', 'public, max-age=' . self::CACHE_LIFETIME, true);
         $result->setHeader('Pragma', 'cache', true);
+        $result->setHeader('X-Magento-Tags', self::CACHE_TAG, true);
         $result->setHeader('Expires', gmdate('D, d M Y H:i:s', time() + self::CACHE_LIFETIME) . ' GMT', true);
 
         return $result->setContents(

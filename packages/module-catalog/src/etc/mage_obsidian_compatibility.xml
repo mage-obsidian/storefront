@@ -10,4 +10,16 @@
     <features>
         <compatibility>true</compatibility>
     </features>
+    <covers>
+        <module name="Magento_Bundle"/>
+        <module name="Magento_Catalog"/>
+        <module name="Magento_CatalogInventory"/>
+        <module name="Magento_CatalogWidget"/>
+        <module name="Magento_ConfigurableProduct"/>
+        <module name="Magento_GroupedProduct"/>
+        <module name="Magento_LayeredNavigation"/>
+        <module name="Magento_Msrp"/>
+        <module name="Magento_Reports"/>
+        <module name="Magento_Swatches"/>
+    </covers>
 </config>

@@ -15,6 +15,7 @@ use Magento\Framework\App\Cache\Type\Block as BlockCache;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Serialize\SerializerInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use MageObsidian\Storefront\Model\Cache\BlockCacheGuard;
 use MageObsidian\Storefront\Model\Category\PermissionScope;
 use MageObsidian\Storefront\Model\Category\RequestPathResolver;
 
@@ -65,7 +66,8 @@ class MenuTree
         private readonly BlockCache $cache,
         private readonly SerializerInterface $serializer,
         private readonly int $cacheLifetime = 3600,
-        ?PermissionScope $permissionScope = null
+        ?PermissionScope $permissionScope = null,
+        private readonly ?BlockCacheGuard $cacheGuard = null
     ) {
         $this->permissionScope = $permissionScope ?? ObjectManager::getInstance()->get(PermissionScope::class);
     }
@@ -111,7 +113,8 @@ class MenuTree
             return $this->resolved[$cacheKey];
         }
 
-        $cached = $this->cache->load($cacheKey);
+        $cacheable = $this->cacheGuard === null || $this->cacheGuard->isEnabled();
+        $cached = $cacheable ? $this->cache->load($cacheKey) : false;
         if (is_string($cached) && $cached !== '') {
             $tree = $this->serializer->unserialize($cached);
             if (is_array($tree) && isset($tree['items'], $tree['ids'])) {
@@ -128,12 +131,14 @@ class MenuTree
             'ids' => array_keys($categoriesById),
         ];
 
-        $this->cache->save(
-            $this->serializer->serialize($tree),
-            $cacheKey,
-            $this->cacheTags($tree['ids']),
-            $this->cacheLifetime
-        );
+        if ($cacheable) {
+            $this->cache->save(
+                $this->serializer->serialize($tree),
+                $cacheKey,
+                $this->cacheTags($tree['ids']),
+                $this->cacheLifetime
+            );
+        }
 
         return $this->resolved[$cacheKey] = $tree;
     }

@@ -61,6 +61,24 @@ const SELECTOR = "[data-analytics]";
 const ADS_SELECTOR = "[data-google-ads]";
 const LIBRARY = "https://www.googletagmanager.com/gtag/js?id=";
 
+export const ALLOWED_GOOGLE_ADS_HOSTS: ReadonlySet<string> = new Set([
+    "www.googletagmanager.com",
+    "www.googleadservices.com",
+    "googleads.g.doubleclick.net",
+]);
+
+export function permittedGoogleAdsSource(src: string): string | null {
+    try {
+        const url = new URL(src);
+        if (url.protocol !== "https:" || url.username !== "" || url.password !== "") {
+            return null;
+        }
+        return ALLOWED_GOOGLE_ADS_HOSTS.has(url.host) ? url.href : null;
+    } catch {
+        return null;
+    }
+}
+
 export function mayReport(config: AnalyticsConfig, doc: Document = document): boolean {
     if (!config.googleAnalyticsAvailable || !config.pageTrackingData?.measurementId) {
         return false;
@@ -162,14 +180,15 @@ export function startAnalytics(root: ParentNode = document, view: Window = windo
         } catch {
             return;
         }
-        if (config === null || !mayAdvertise(config, doc)) {
+        const adsSrc = config ? permittedGoogleAdsSource(config.src) : null;
+        if (config === null || adsSrc === null || !mayAdvertise(config, doc)) {
             return;
         }
 
         advertise(config, view);
 
         const until = (element.getAttribute("data-until") as DeferUntil | null) ?? "interaction";
-        whenReady(until, () => fetchLibrary(doc, config.src), view);
+        whenReady(until, () => fetchLibrary(doc, adsSrc), view);
     });
 }
 

@@ -16,6 +16,13 @@ import type { RegionData } from "MageObsidian_Storefront::js/address";
 const PRIVATE_SECTION = "obsidian-checkout";
 const BYPASS_PARAM = "obsidian_shell";
 const PRIVATE_TIMEOUT_MS = 8000;
+const SECTION_STORAGE_KEY = "mage-cache-storage";
+const CROSS_TAB_STORAGE_KEYS = new Set([
+    SECTION_STORAGE_KEY,
+    `${SECTION_STORAGE_KEY}-section-version`,
+    `${SECTION_STORAGE_KEY}-session`,
+    `${SECTION_STORAGE_KEY}-website`,
+]);
 
 // Root of the Vue one-page checkout, replacing Magento's Knockout flow. It mounts
 // eager (it IS the page) and is seeded from the server-primed CheckoutConfig +
@@ -99,11 +106,70 @@ function belongsToThisPage(section): boolean {
     return stamp.storeCode === props.config.storeCode && stamp.currencyCode === props.config.currencyCode;
 }
 
+function evictTabPrivateSection(): void {
+    try {
+        if (typeof sessionStorage === "undefined") {
+            return;
+        }
+        const raw = sessionStorage.getItem(SECTION_STORAGE_KEY);
+        if (!raw) {
+            return;
+        }
+        const parsed: unknown = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            sessionStorage.removeItem(SECTION_STORAGE_KEY);
+            return;
+        }
+        const map = parsed as Record<string, unknown>;
+        delete map[PRIVATE_SECTION];
+        if (Object.keys(map).length === 0) {
+            sessionStorage.removeItem(SECTION_STORAGE_KEY);
+        } else {
+            sessionStorage.setItem(SECTION_STORAGE_KEY, JSON.stringify(map));
+        }
+    } catch {
+        return;
+    }
+}
+
+let preReloadStaleSection: Record<string, unknown> | null =
+    !quoteWasInlined && customerData.isStale() ? customerData.section(PRIVATE_SECTION) : null;
+let reloadInFlight = false;
 const privateIsFresh = ref(quoteWasInlined);
+
+function requestPrivateReload(): void {
+    if (reloadInFlight) {
+        return;
+    }
+    reloadInFlight = true;
+    privateIsFresh.value = false;
+    void customerData.reload([PRIVATE_SECTION]).then(
+        () => {
+            reloadInFlight = false;
+            privateIsFresh.value = true;
+        },
+        () => {
+            reloadInFlight = false;
+        },
+    );
+}
+
 if (!quoteWasInlined) {
-    void customerData.reload([PRIVATE_SECTION]).then(() => {
-        privateIsFresh.value = true;
-    });
+    requestPrivateReload();
+}
+
+function handleCrossTabStorage(event: StorageEvent): void {
+    if (event.key !== null && !CROSS_TAB_STORAGE_KEYS.has(event.key)) {
+        return;
+    }
+    evictTabPrivateSection();
+    revalidated = false;
+    preReloadStaleSection = customerData.section(PRIVATE_SECTION);
+    requestPrivateReload();
+}
+
+if (typeof window !== "undefined") {
+    window.addEventListener("storage", handleCrossTabStorage);
 }
 
 watchEffect(() => {
@@ -111,10 +177,10 @@ watchEffect(() => {
     if (!section || !privateIsFresh.value) {
         return;
     }
-    // A cart mutation reloads `cart` alone, leaving this section holding the
-    // pre-mutation quote. Acting on it sends a shopper who just added an item
-    // back to the bag page. The store's hydrate is already refetching.
-    if (customerData.isStale()) {
+    if (preReloadStaleSection !== null && section !== preReloadStaleSection) {
+        preReloadStaleSection = null;
+    }
+    if (customerData.isStale() && preReloadStaleSection !== null) {
         return;
     }
     if (!belongsToThisPage(section) && !revalidated) {
@@ -164,6 +230,9 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+    if (typeof window !== "undefined") {
+        window.removeEventListener("storage", handleCrossTabStorage);
+    }
     if (fallbackTimer !== null) {
         clearTimeout(fallbackTimer);
     }
@@ -199,7 +268,7 @@ const steps = computed(() => {
         { key: CheckoutStep.Identification, label: t("stepIdentification", "Identification") },
         { key: CheckoutStep.Shipping, label: t("stepShipping", "Shipping") },
         { key: CheckoutStep.Payment, label: t("stepPayment", "Payment") },
-        { key: CheckoutStep.Review, label: t("stepReview", "Order review") },
+        { key: CheckoutStep.Review, label: t("stepReview", "Order Review") },
     ];
     const current = checkout.stepIndex;
     const furthest = checkout.furthestStepIndex;
@@ -295,7 +364,7 @@ const grandTotalLabel = computed(() => {
             >
                 <div id="checkout-summary-panel" class="checkout-summary__panel flex flex-col gap-6 p-6">
                     <h2 id="checkout-summary-heading" class="font-mono text-xs uppercase tracking-label text-ink-soft">
-                        {{ t('summary', 'Order summary') }}
+                        {{ t('summary', 'Order Summary') }}
                     </h2>
 
                     <p v-if="isEmpty" class="text-ink-soft">{{ t('empty', 'Your bag is empty.') }}</p>

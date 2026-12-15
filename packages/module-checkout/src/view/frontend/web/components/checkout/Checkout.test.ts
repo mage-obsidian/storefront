@@ -173,7 +173,7 @@ describe("Checkout.vue", () => {
 
     it("names the last step after the order review, not a product review", () => {
         const wrapper = render();
-        expect(wrapper.findAll(".step-rail__item")[3].text()).toContain("Order review");
+        expect(wrapper.findAll(".step-rail__item")[3].text()).toContain("Order Review");
     });
 
     it("uses provided i18n labels", () => {
@@ -517,14 +517,14 @@ describe("Checkout.vue — empty cart on a cached shell", () => {
     // measured: with the shell on, an empty-cart visitor gets 200 instead of 302.
     it("sends an empty cart to the bag page, restoring the native redirect", async () => {
         __setSection("obsidian-checkout", EMPTY_SECTION);
-        mount(Checkout, { props: { config: PUBLIC_ONLY, labels: {} }, global: { plugins: [pinia] } });
+        track(mount(Checkout, { props: { config: PUBLIC_ONLY, labels: {} }, global: { plugins: [pinia] } }));
         await settle();
 
         expect(window.location.assign).toHaveBeenCalledWith("https://shop.test/checkout/cart/");
     });
 
     it("does not redirect while the quote is still unknown", async () => {
-        mount(Checkout, { props: { config: PUBLIC_ONLY, labels: {} }, global: { plugins: [pinia] } });
+        track(mount(Checkout, { props: { config: PUBLIC_ONLY, labels: {} }, global: { plugins: [pinia] } }));
         await nextTick();
 
         expect(window.location.assign).not.toHaveBeenCalled();
@@ -535,7 +535,7 @@ describe("Checkout.vue — empty cart on a cached shell", () => {
             ...EMPTY_SECTION,
             quote: { items: [{ id: 1, name: "X", qty: 1, rowTotal: "$1.00" }], subtotal: "$1.00", grandTotal: "$1.00" },
         });
-        mount(Checkout, { props: { config: PUBLIC_ONLY, labels: {} }, global: { plugins: [pinia] } });
+        track(mount(Checkout, { props: { config: PUBLIC_ONLY, labels: {} }, global: { plugins: [pinia] } }));
         await nextTick();
 
         expect(window.location.assign).not.toHaveBeenCalled();
@@ -635,6 +635,66 @@ describe("Checkout.vue — an unsynced snapshot cannot decide the cart is empty"
         await nextTick();
 
         expect(window.location.assign).toHaveBeenCalledWith("https://shop.test/checkout/cart/");
+    });
+
+    it("hydrates cold-start obsidian-checkout immediately when partial reload completes while global store remains stale", async () => {
+        __setStale(true);
+        reload.impl = async (names?: unknown) => {
+            if (Array.isArray(names) && names.includes("obsidian-checkout")) {
+                __setSection("obsidian-checkout", FILLED_SECTION);
+            }
+        };
+
+        const wrapper = render();
+        await settle();
+
+        expect(useCheckout().ready).toBe(true);
+        expect(wrapper.text()).toContain("Joust Duffle Bag");
+        expect(window.location.assign).not.toHaveBeenCalled();
+    });
+
+    it("evicts sessionStorage obsidian-checkout and revalidates when another tab invalidates the session", async () => {
+        const UPDATED_SECTION = {
+            ...FILLED_SECTION,
+            isLoggedIn: true,
+            customerEmail: "ada@shop.test",
+            quote: {
+                items: [{ id: 2, name: "Wayfarer Messenger", qty: 1, rowTotal: "$45.00" }],
+                subtotal: "$45.00",
+                grandTotal: "$45.00",
+            },
+        };
+
+        sessionStorage.setItem(
+            "mage-cache-storage",
+            JSON.stringify({ "obsidian-checkout": FILLED_SECTION }),
+        );
+        __setSection("obsidian-checkout", FILLED_SECTION);
+
+        const wrapper = render();
+        await settle();
+        expect(useCheckout().ready).toBe(true);
+        expect(wrapper.text()).toContain("Joust Duffle Bag");
+
+        reload.impl = async (names?: unknown) => {
+            if (Array.isArray(names) && names.includes("obsidian-checkout")) {
+                __setSection("obsidian-checkout", UPDATED_SECTION);
+            }
+        };
+
+        window.dispatchEvent(
+            new StorageEvent("storage", {
+                key: "mage-cache-storage-session",
+                oldValue: "session-a",
+                newValue: "session-b",
+            }),
+        );
+        await settle();
+
+        const storedAfterEvent = JSON.parse(sessionStorage.getItem("mage-cache-storage") ?? "{}");
+        expect(storedAfterEvent["obsidian-checkout"]).toBeUndefined();
+        expect(reload.calls.filter((c) => Array.isArray(c[0]) && c[0].includes("obsidian-checkout"))).toHaveLength(2);
+        expect(wrapper.text()).toContain("Wayfarer Messenger");
     });
 });
 

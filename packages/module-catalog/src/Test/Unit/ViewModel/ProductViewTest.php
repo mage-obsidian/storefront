@@ -282,7 +282,7 @@ class ProductViewTest extends TestCase
 
         $this->assertFalse($view->isConfigureMode());
         $this->assertStringContainsString('checkout/cart/add', $view->getAddToCartAction());
-        $this->assertSame('Add to cart', $view->getSubmitLabel());
+        $this->assertSame('Add to Cart', $view->getSubmitLabel());
     }
 
     public function testWishlistConfigureModeSwitchesActionAndLabel(): void

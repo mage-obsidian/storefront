@@ -7,6 +7,7 @@ import {
     advertise,
     mayAdvertise,
     mayReport,
+    permittedGoogleAdsSource,
     report,
     startAnalytics,
     type AdsConfig,
@@ -294,5 +295,37 @@ describe("startAnalytics for Google Ads", () => {
         document.body.innerHTML = '<div data-google-ads="{oops"></div>';
 
         expect(() => startAnalytics(document, window)).not.toThrow();
+    });
+
+    it.each([
+        "https://www.googletagmanager.com/gtag/js?id=AW-123456",
+        "https://www.googleadservices.com/pagead/conversion_async.js",
+        "https://googleads.g.doubleclick.net/pagead/viewthroughconversion/123/",
+    ])("permits allowlisted HTTPS Google Ads host %s", (src) => {
+        expect(permittedGoogleAdsSource(src)).toBe(src);
+        declareAds({ src }, 'data-until="now"');
+
+        startAnalytics(document, window);
+
+        expect(document.head.querySelectorAll("script")).toHaveLength(1);
+    });
+
+    it.each([
+        "http://www.googletagmanager.com/gtag/js?id=AW-123456",
+        "javascript:alert(1)",
+        "data:text/javascript,alert(1)",
+        "https://evil.example/gtag.js",
+        "https://www.googletagmanager.com.evil.example/gtag.js",
+        "https://www.googletagmanager.com:8443/gtag/js?id=AW-123456",
+        "https://user@www.googletagmanager.com/gtag/js?id=AW-123456",
+        "/local/gtag.js",
+        "",
+    ])("refuses untrusted or non-HTTPS Google Ads source %s", (src) => {
+        expect(permittedGoogleAdsSource(src)).toBeNull();
+        declareAds({ src }, 'data-until="now"');
+
+        startAnalytics(document, window);
+
+        expect(document.head.querySelectorAll("script")).toHaveLength(0);
     });
 });

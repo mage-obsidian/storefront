@@ -88,12 +88,12 @@ function toReview(): void {
     <div class="flex flex-col gap-10">
         <section aria-labelledby="payment-methods-heading">
             <h3 id="payment-methods-heading" class="mb-4 font-mono text-xs uppercase tracking-label text-ink-soft">
-                {{ t("methodsHeading", "Payment method") }}
+                {{ t("methodsHeading", "Payment Method") }}
             </h3>
             <p v-if="checkout.offeredMethods.length === 0" class="font-mono text-sm text-ink-soft">
                 {{ t("noMethods", "No payment methods available.") }}
             </p>
-            <div v-else class="flex flex-col gap-3" role="radiogroup" :aria-label="t('methodsHeading', 'Payment method')">
+            <div v-else class="flex flex-col gap-3" role="radiogroup" :aria-label="t('methodsHeading', 'Payment Method')">
                 <template v-for="method in checkout.offeredMethods" :key="method.code">
                     <PaymentMethodRenderer
                         v-if="checkout.rendererFor(method.code)"
@@ -125,7 +125,7 @@ function toReview(): void {
 
         <section v-if="billingVisible" aria-labelledby="billing-heading">
             <h3 id="billing-heading" class="mb-4 font-mono text-xs uppercase tracking-label text-ink-soft">
-                {{ t("billingHeading", "Billing address") }}
+                {{ t("billingHeading", "Billing Address") }} }}
             </h3>
             <p
                 v-if="checkout.displayBillingOnPayment && selectedMethodTitle"
@@ -177,7 +177,7 @@ function toReview(): void {
             class="checkout-cta btn btn--solid btn--lg btn--block lg:w-fit"
             @click="toReview"
         >
-            {{ t("continue", "Review order") }}
+            {{ t("continue", "Review Order") }}
         </button>
     </div>
 </template>

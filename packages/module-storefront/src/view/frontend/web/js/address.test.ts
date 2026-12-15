@@ -122,7 +122,7 @@ describe("addressFieldLabel", () => {
     });
 
     it("maps the two field names that differ from their label key", () => {
-        expect(addressFieldLabel("street0")).toBe("Street address");
+        expect(addressFieldLabel("street0")).toBe("Street Address");
         expect(addressFieldLabel("countryId")).toBe("Country");
     });
 

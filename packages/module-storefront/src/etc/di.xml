@@ -73,6 +73,20 @@
                 sortOrder="100"/>
     </type>
 
+    <type name="MageObsidian\Storefront\Model\Navigation\MenuTree">
+        <arguments>
+            <argument name="cacheGuard" xsi:type="object">MageObsidian\Storefront\Model\Cache\BlockCacheGuard</argument>
+        </arguments>
+    </type>
+
+    <type name="MageObsidian\Storefront\Model\PageBuilder\ImageDimensions">
+        <arguments>
+            <argument name="cache" xsi:type="object">Magento\Framework\App\Cache\Type\Block</argument>
+            <argument name="serializer" xsi:type="object">Magento\Framework\Serialize\SerializerInterface</argument>
+            <argument name="cacheGuard" xsi:type="object">MageObsidian\Storefront\Model\Cache\BlockCacheGuard</argument>
+        </arguments>
+    </type>
+
     <!-- The islands this module allows to be placed from content. The Page
          Builder content types write the same components into their saved
          markup, so registering them here is what also makes them reachable by

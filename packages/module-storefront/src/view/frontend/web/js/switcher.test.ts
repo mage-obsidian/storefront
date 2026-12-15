@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { isPlainClick, resolveSwitchTarget, bindSwitchers, type SwitchDeps } from "./switcher.ts";
+import { isPlainClick, resolveSwitchTarget, bindSwitchers, encodeUenc, withClientUenc, type SwitchDeps } from "./switcher.ts";
 
 function makeSwitcher(urls: string[]): HTMLElement {
     const root = document.createElement("div");
@@ -85,7 +85,9 @@ describe("bindSwitchers", () => {
         click(root.querySelector("a[data-switch-link]")!);
         await vi.waitFor(() => expect(deps.calls).toContain("reload"));
 
-        expect(deps.calls[0]).toBe("fetch:https://shop.test/switch/eur");
+        expect(deps.calls[0]).toBe(
+            `fetch:https://shop.test/switch/eur?uenc=${encodeUenc("https://shop.test/current")}`,
+        );
         expect(details.open).toBe(false);
     });
 
@@ -108,7 +110,26 @@ describe("bindSwitchers", () => {
 
         click(document.querySelector("a[data-switch-link]")!);
         await vi.waitFor(() =>
-            expect(deps.calls).toContain("assign:https://shop.test/switch/eur"),
+            expect(deps.calls).toContain(
+                `assign:https://shop.test/switch/eur?uenc=${encodeUenc("https://shop.test/current")}`,
+            ),
+        );
+    });
+
+    it("replaces stale ESI uenc segments and params with client-computed current page uenc", () => {
+        const current = "https://shop.test/women/tops-women.html?color=49";
+        const expectedUenc = "aHR0cHM6Ly9zaG9wLnRlc3Qvd29tZW4vdG9wcy13b21lbi5odG1sP2NvbG9yPTQ5";
+        expect(encodeUenc(current)).toBe(expectedUenc);
+        expect(
+            withClientUenc(
+                "https://shop.test/stores/store/redirect/___store/es/uenc/cGFnZV9jYWNoZQ~~/?___from_store=en",
+                current,
+            ),
+        ).toBe(
+            `https://shop.test/stores/store/redirect/___store/es/?___from_store=en&uenc=${expectedUenc}`,
+        );
+        expect(withClientUenc("/directory/currency/switch/?currency=EUR&uenc=OLD", current)).toBe(
+            `/directory/currency/switch/?currency=EUR&uenc=${expectedUenc}`,
         );
     });
 

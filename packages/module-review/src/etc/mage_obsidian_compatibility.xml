@@ -10,4 +10,8 @@
     <features>
         <compatibility>true</compatibility>
     </features>
+    <covers>
+        <module name="Magento_ReCaptchaReview"/>
+        <module name="Magento_Review"/>
+    </covers>
 </config>

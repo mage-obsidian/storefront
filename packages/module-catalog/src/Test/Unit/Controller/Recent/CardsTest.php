@@ -18,7 +18,6 @@ use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Framework\View\Result\Page;
 use Magento\Framework\View\Result\PageFactory;
-use Magento\PageCache\Model\Config as PageCacheConfig;
 use MageObsidian\Catalog\Block\Recent\Cards as CardsBlock;
 use MageObsidian\Catalog\Controller\Recent\Cards;
 use MageObsidian\Catalog\Model\Recent\ProductSelection;
@@ -91,13 +90,10 @@ class CardsTest extends TestCase
             $this->selection->method('load')->willReturn($found);
         }
 
-        $cacheConfig = $this->createStub(PageCacheConfig::class);
-        $cacheConfig->method('getTtl')->willReturn(86400);
-
         $detector = $this->createStub(ObsidianThemeDetector::class);
         $detector->method('isActive')->willReturn($obsidianTheme);
 
-        return new Cards($request, $rawFactory, $this->pageFactory, $this->selection, $cacheConfig, $detector);
+        return new Cards($request, $rawFactory, $this->pageFactory, $this->selection, $detector);
     }
 
     public function testReturnsNotFoundWithoutLoadingProductsOutsideAnObsidianTheme(): void
@@ -140,15 +136,17 @@ class CardsTest extends TestCase
         $controller->execute();
     }
 
-    public function testTheAnswerIsCacheableAndTaggedWithEveryRequestedProduct(): void
+    public function testTheAnswerIsNotPubliclyBrowserCachedAndIsTaggedWithEveryRequestedProduct(): void
     {
         $this->controller(['ids' => '9,4'], [])->execute();
 
-        $this->assertSame('public, max-age=86400, s-maxage=86400', $this->headers['Cache-Control']);
+        $this->assertSame('no-store, private', $this->headers['Cache-Control']);
+        $this->assertStringNotContainsString('public', $this->headers['Cache-Control']);
+        $this->assertStringNotContainsString('max-age', $this->headers['Cache-Control']);
         $this->assertSame('cat_p_9,cat_p_4', $this->headers['X-Magento-Tags']);
     }
 
-    public function testARenderedAnswerIsCacheableToo(): void
+    public function testARenderedAnswerDoesNotEmitUnvariedPublicBrowserMaxAge(): void
     {
         $products = [$this->createStub(Product::class)];
         $block = $this->createStub(CardsBlock::class);
@@ -157,7 +155,8 @@ class CardsTest extends TestCase
 
         $this->controller(['ids' => '1'], $products, $block)->execute();
 
-        $this->assertStringStartsWith('public', $this->headers['Cache-Control']);
+        $this->assertSame('no-store, private', $this->headers['Cache-Control']);
+        $this->assertStringNotContainsString('public', $this->headers['Cache-Control']);
         $this->assertSame('cat_p_1', $this->headers['X-Magento-Tags']);
     }
 
@@ -246,8 +245,7 @@ class CardsTest extends TestCase
             $request,
             $rawFactory,
             $this->createStub(PageFactory::class),
-            $selection,
-            $this->createStub(PageCacheConfig::class)
+            $selection
         ))->execute();
 
         $this->assertSame(404, $this->code);

@@ -98,7 +98,7 @@ const t = computed(() => ({
     postcode: props.labels.postcode ?? ADDRESS_FIELD_LABELS.postcode,
     telephone: props.labels.telephone ?? ADDRESS_FIELD_LABELS.telephone,
     required: props.labels.required ?? "This field is required.",
-    optional: props.labels.optional ?? "optional",
+    optional: props.labels.optional ?? "Optional",
 }));
 
 const rule = (code: string) => props.rules.fields[code] ?? { visible: false, required: false, options: [] };
