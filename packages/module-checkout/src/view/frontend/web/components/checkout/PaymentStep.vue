@@ -119,6 +119,7 @@ function toReview(): void {
                         :code="method.code"
                         :title="method.title"
                         :component="checkout.rendererFor(method.code).component"
+                        :scripts="checkout.rendererFor(method.code).scripts"
                         :selected="checkout.selectedPayment === method.code"
                         :config="checkout.configFor(method.code)"
                         :customer-data="checkout.dataFor(method.code)"

@@ -2,9 +2,18 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import PaymentMethodRenderer from "./PaymentMethodRenderer.vue";
+import {
+    descriptorFixture,
+    mountPaymentRenderer,
+    rendererStub,
+    scriptFixture,
+    settle as settleKit,
+    stubScriptLoading,
+    type ScriptHost,
+} from "../../../../../Test/Kit/payment-contract.ts";
 
 const settle = async (): Promise<void> => {
     for (let pass = 0; pass < 10; pass += 1) {
@@ -70,5 +79,91 @@ describe("PaymentMethodRenderer", () => {
         await settle();
 
         expect(wrapper.emitted("failed")?.[0]).toEqual(["verification_probe"]);
+    });
+});
+
+describe("PaymentMethodRenderer — the scripts a method requires", () => {
+    let host: ScriptHost;
+
+    afterEach(() => {
+        host?.restore();
+    });
+
+    it("loads the scripts before it mounts the renderer", async () => {
+        host = stubScriptLoading();
+        const wrapper = mountPaymentRenderer(descriptorFixture());
+        await settleKit();
+
+        expect(host.requested.map((element) => element.src)).toEqual(["https://js.gateway.test/sdk.js"]);
+        expect(wrapper.find("[data-gateway-renderer]").exists()).toBe(true);
+    });
+
+    it("mounts a renderer that declared no scripts without touching the page", async () => {
+        host = stubScriptLoading();
+        const wrapper = mountPaymentRenderer(descriptorFixture({ scripts: [] }));
+        await settleKit();
+
+        expect(host.requested).toHaveLength(0);
+        expect(wrapper.find("[data-gateway-renderer]").exists()).toBe(true);
+    });
+
+    it("withdraws the method when a required script fails to load", async () => {
+        host = stubScriptLoading({ "https://js.gateway.test/sdk.js": "error" });
+        const wrapper = mountPaymentRenderer(descriptorFixture());
+        await settleKit();
+
+        expect(wrapper.emitted("failed")?.[0]).toEqual(["gateway"]);
+        expect(wrapper.find("[data-gateway-renderer]").exists()).toBe(false);
+    });
+
+    it("withdraws the method when a required script breaks the policy", async () => {
+        host = stubScriptLoading();
+        const wrapper = mountPaymentRenderer(
+            descriptorFixture({ scripts: [scriptFixture({ src: "http://js.gateway.test/sdk.js" })] }),
+        );
+        await settleKit();
+
+        expect(wrapper.emitted("failed")?.[0]).toEqual(["gateway"]);
+        expect(host.requested).toHaveLength(0);
+    });
+
+    it("keeps the method when only an optional script fails", async () => {
+        host = stubScriptLoading({ "https://js.gateway.test/extra.js": "error" });
+        const wrapper = mountPaymentRenderer(
+            descriptorFixture({
+                scripts: [scriptFixture(), scriptFixture({ src: "https://js.gateway.test/extra.js", required: false })],
+            }),
+        );
+        await settleKit();
+
+        expect(wrapper.emitted("failed")).toBeUndefined();
+        expect(wrapper.find("[data-gateway-renderer]").exists()).toBe(true);
+    });
+
+    it("never fetches the renderer itself while a required script is missing", async () => {
+        host = stubScriptLoading({ "https://js.gateway.test/sdk.js": "error" });
+        const wrapper = mountPaymentRenderer(descriptorFixture({ component: "/no/such/renderer.js" }));
+        await settleKit();
+
+        expect(wrapper.emitted("failed")).toHaveLength(1);
+    });
+});
+
+describe("PaymentMethodRenderer — what the renderer reports", () => {
+    let host: ScriptHost;
+
+    afterEach(() => {
+        host?.restore();
+    });
+
+    it("relays readiness, the headers it wants on the order and its takeover as state", async () => {
+        host = stubScriptLoading();
+        const wrapper = mountPaymentRenderer(descriptorFixture({ component: rendererStub("GatewayRenderer") }));
+        await settleKit();
+
+        const patches = (wrapper.emitted("state") ?? []).map(([patch]) => patch);
+        expect(patches).toContainEqual({ ready: false, reason: "Confirm in the gateway" });
+        expect(patches).toContainEqual({ headers: { "X-Idempotency-Key": "key-1" } });
+        expect(patches).toContainEqual({ takesOver: true });
     });
 });

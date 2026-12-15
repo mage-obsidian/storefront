@@ -6,16 +6,20 @@
 -->
 <script setup lang="ts">
 import { defineAsyncComponent, markRaw, onErrorCaptured, ref } from "vue";
-import { rendererSource } from "MageObsidian_Checkout::js/renderer-source";
+import { loadRendererScripts, rendererSource, type RendererScript } from "MageObsidian_Checkout::js/renderer-source";
 
-const props = defineProps<{
-    code: string;
-    title: string;
-    component: string;
-    selected: boolean;
-    config: Record<string, unknown>;
-    customerData: Record<string, unknown>;
-}>();
+const props = withDefaults(
+    defineProps<{
+        code: string;
+        title: string;
+        component: string;
+        selected: boolean;
+        config: Record<string, unknown>;
+        customerData: Record<string, unknown>;
+        scripts?: RendererScript[];
+    }>(),
+    { scripts: () => [] },
+);
 
 const emit = defineEmits<{
     (event: "select"): void;
@@ -27,13 +31,18 @@ const broken = ref(false);
 
 const source = rendererSource(props.component, import.meta.url);
 
-const renderer = markRaw(
-    defineAsyncComponent(() =>
-        source === null
-            ? Promise.reject(new Error(`Refusing a renderer outside the static base: ${props.component}`))
-            : import(/* @vite-ignore */ source),
-    ),
-);
+async function loadRenderer() {
+    if (source === null) {
+        throw new Error(`Refusing a renderer outside the static base: ${props.component}`);
+    }
+    const { failedRequired, failed } = await loadRendererScripts(props.scripts);
+    if (failedRequired) {
+        throw new Error(`A script the payment method requires did not load: ${failed.join(", ")}`);
+    }
+    return import(/* @vite-ignore */ source);
+}
+
+const renderer = markRaw(defineAsyncComponent(loadRenderer));
 
 onErrorCaptured(() => {
     broken.value = true;
@@ -55,5 +64,6 @@ onErrorCaptured(() => {
         @ready="(ready: boolean, reason?: string) => emit('state', { ready, reason: reason ?? '' })"
         @data="(data: Record<string, unknown>) => emit('state', { data })"
         @takeover="(takesOver: boolean) => emit('state', { takesOver })"
+        @headers="(headers: Record<string, string>) => emit('state', { headers })"
     />
 </template>
