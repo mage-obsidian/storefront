@@ -139,6 +139,36 @@ describe("cart-page enhancer", () => {
     });
 });
 
+describe("a submit another listener already cancelled", () => {
+    it("does not post the coupon a second time", async () => {
+        const form = document.querySelector("[data-cart-coupon]");
+        const guard = (event: Event) => event.preventDefault();
+        document.addEventListener("submit", guard, true);
+
+        const event = new Event("submit", { bubbles: true, cancelable: true });
+        form.dispatchEvent(event);
+        await Promise.resolve();
+        document.removeEventListener("submit", guard, true);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(fetch).not.toHaveBeenCalled();
+        expect(reload.calls).toHaveLength(0);
+    });
+
+    it("leaves the cart form alone too", async () => {
+        const form = document.querySelector("[data-cart-form]");
+        const guard = (event: Event) => event.preventDefault();
+        document.addEventListener("submit", guard, true);
+
+        form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+        await Promise.resolve();
+        document.removeEventListener("submit", guard, true);
+
+        expect(fetch).not.toHaveBeenCalled();
+        expect(reload.calls).toHaveLength(0);
+    });
+});
+
 describe("coupon challenge", () => {
     it("asks for a fresh challenge after every attempt, since a token is good for one", async () => {
         const { resets, reset } = await import("MageObsidian_Storefront::js/recaptcha");

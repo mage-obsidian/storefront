@@ -127,7 +127,10 @@ export async function mountReCaptcha(element: HTMLElement, doc: Document = docum
         size: settings.invisible ? "invisible" : settings.size || "normal",
         theme: settings.theme || "light",
         ...(settings.badge ? { badge: settings.badge } : {}),
-        callback: (token: string) => settle(widget, token),
+        callback: (token: string) => {
+            clearError(element);
+            settle(widget, token);
+        },
         "expired-callback": () => settle(widget, ""),
     });
 
@@ -168,31 +171,92 @@ export function resetToken(formKey: string, doc: Document = document): void {
     }
 }
 
-/**
- * An invisible challenge has nothing for the shopper to click, so the token has
- * to be fetched between the submit and the POST. A visible one already wrote its
- * token into the form, and is left alone.
- */
-function guardInvisibleSubmits(root: ParentNode & EventTarget, doc: Document): void {
+const ERROR = "[data-recaptcha-error]";
+const RESPONSE = '[name="g-recaptcha-response"]';
+
+function scopeOf(element: HTMLElement): ParentNode {
+    return element.closest("form") ?? element.parentElement ?? element.ownerDocument;
+}
+
+function errorRegion(element: HTMLElement): HTMLElement {
+    const existing = scopeOf(element).querySelector<HTMLElement>(ERROR);
+    if (existing) {
+        return existing;
+    }
+
+    const region = element.ownerDocument.createElement("div");
+    region.setAttribute("data-recaptcha-error", "");
+    region.setAttribute("role", "alert");
+    region.setAttribute("aria-live", "assertive");
+    region.setAttribute("tabindex", "-1");
+    element.insertAdjacentElement("afterend", region);
+
+    return region;
+}
+
+function announceError(element: HTMLElement, form: HTMLFormElement): void {
+    const region = errorRegion(element);
+    region.textContent = element.dataset.errRequired ?? form.dataset.errRequired ?? "";
+    region.focus();
+}
+
+function clearError(element: HTMLElement): void {
+    const region = scopeOf(element).querySelector<HTMLElement>(ERROR);
+    if (region) {
+        region.textContent = "";
+    }
+}
+
+function hasVisibleToken(form: HTMLFormElement, settings: ReCaptchaSettings, doc: Document): boolean {
+    if (form.querySelector<HTMLTextAreaElement>(RESPONSE)?.value) {
+        return true;
+    }
+
+    const widget = widgets.get(settings.formKey);
+    const api = (doc.defaultView as unknown as Holder | null)?.grecaptcha;
+
+    return Boolean(widget && api?.getResponse(widget.id));
+}
+
+function resubmit(form: HTMLFormElement): void {
+    form.dataset.recaptchaCleared = "1";
+    try {
+        form.requestSubmit();
+    } finally {
+        delete form.dataset.recaptchaCleared;
+    }
+}
+
+function guardReCaptchaSubmits(root: ParentNode & EventTarget, doc: Document): void {
     root.addEventListener(
         "submit",
         (event) => {
             const form = event.target;
-            if (!(form instanceof HTMLFormElement)) {
+            if (!(form instanceof HTMLFormElement) || form.dataset.recaptchaCleared === "1") {
                 return;
             }
 
             const element = form.querySelector<HTMLElement>(FIELD);
             const settings = element ? settingsOf(element) : null;
-            if (!settings?.invisible || form.dataset.recaptchaCleared === "1") {
+            if (!element || !settings) {
+                return;
+            }
+
+            if (!settings.invisible) {
+                if (!hasVisibleToken(form, settings, doc)) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    announceError(element, form);
+                }
                 return;
             }
 
             event.preventDefault();
-            void tokenFor(settings.formKey, doc).then(() => {
-                form.dataset.recaptchaCleared = "1";
-                form.requestSubmit();
-            });
+            event.stopImmediatePropagation();
+            tokenFor(settings.formKey, doc).then(
+                () => resubmit(form),
+                () => announceError(element, form),
+            );
         },
         true,
     );
@@ -212,7 +276,7 @@ export function bindReCaptchaFields(root: ParentNode & EventTarget = document, d
     }
     bound.add(root);
 
-    guardInvisibleSubmits(root, doc);
+    guardReCaptchaSubmits(root, doc);
     root.querySelectorAll<HTMLElement>(FIELD).forEach((element) => {
         void mountReCaptcha(element, doc).catch(() => undefined);
     });

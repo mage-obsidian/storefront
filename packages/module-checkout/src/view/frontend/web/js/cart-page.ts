@@ -270,6 +270,10 @@ async function applyCoupon(form: HTMLFormElement): Promise<void> {
 }
 
 document.addEventListener("submit", (event) => {
+    if (event.defaultPrevented) {
+        return;
+    }
+
     const coupon = (event.target as HTMLElement | null)?.closest?.<HTMLFormElement>("[data-cart-coupon]");
     if (within(coupon)) {
         event.preventDefault();

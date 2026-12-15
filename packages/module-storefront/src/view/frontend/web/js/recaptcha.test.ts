@@ -248,19 +248,230 @@ describe("bindReCaptchaFields", () => {
         expect(submitted).toHaveBeenCalled();
     });
 
-    // A visible checkbox has already written its token into the form, so holding
-    // the submit would only delay it.
-    it("lets a visible challenge submit on its own", async () => {
-        stubApi();
+    it("lets a solved visible challenge submit on its own", async () => {
+        const { responses } = stubApi();
         const element = render();
         const form = element.closest("form") as HTMLFormElement;
 
         bindReCaptchaFields(document.body);
-        await Promise.resolve();
+        await mountReCaptcha(element);
+        responses.set(0, "ticked-token");
 
         const event = new Event("submit", { bubbles: true, cancelable: true });
         form.dispatchEvent(event);
 
         expect(event.defaultPrevented).toBe(false);
+    });
+});
+
+const mountedForm = async (over: Record<string, unknown> = {}): Promise<HTMLFormElement> => {
+    const element = render(settings(over));
+    element.setAttribute("data-err-required", "Please verify that you are not a robot.");
+    const form = element.closest("form") as HTMLFormElement;
+    bindReCaptchaFields(document.body);
+    await vi.waitFor(() => expect(element.isConnected).toBe(true));
+    await mountReCaptcha(element);
+    return form;
+};
+
+const trySubmit = (form: HTMLFormElement): Event => {
+    const event = new Event("submit", { bubbles: true, cancelable: true });
+    form.dispatchEvent(event);
+    return event;
+};
+
+describe("an invisible challenge guarding a form another listener also submits", () => {
+    const listenersSeeing = (form: HTMLFormElement): { reached: Event[]; stop: () => void } => {
+        const reached: Event[] = [];
+        const listener = (event: Event) => {
+            if (!event.defaultPrevented) {
+                reached.push(event);
+            }
+        };
+        document.addEventListener("submit", listener);
+        form.requestSubmit = () => {
+            trySubmit(form);
+        };
+        return { reached, stop: () => document.removeEventListener("submit", listener) };
+    };
+
+    it("lets the bubbling listeners see one submit, the one carrying the token", async () => {
+        stubApi();
+        const form = await mountedForm({ invisible: true });
+        const { reached, stop } = listenersSeeing(form);
+
+        const first = trySubmit(form);
+
+        expect(first.defaultPrevented).toBe(true);
+        expect(reached).toHaveLength(0);
+        await vi.waitFor(() => expect(reached).toHaveLength(1));
+        stop();
+    });
+
+    it("stops the original event from reaching other document listeners", async () => {
+        stubApi();
+        const form = await mountedForm({ invisible: true });
+        const later = vi.fn();
+        document.addEventListener("submit", later);
+        form.requestSubmit = vi.fn();
+
+        trySubmit(form);
+
+        expect(later).not.toHaveBeenCalled();
+        document.removeEventListener("submit", later);
+    });
+
+    it("clears the marker right after the resubmit", async () => {
+        stubApi();
+        const form = await mountedForm({ invisible: true });
+        form.requestSubmit = vi.fn();
+
+        trySubmit(form);
+
+        await vi.waitFor(() => expect(form.requestSubmit).toHaveBeenCalled());
+        expect(form.dataset.recaptchaCleared).toBeUndefined();
+    });
+
+    it("clears the marker even when the resubmit throws", async () => {
+        stubApi();
+        const form = await mountedForm({ invisible: true });
+        const failure = new Error("blocked");
+        form.requestSubmit = vi.fn(() => {
+            throw failure;
+        });
+        const unhandled = vi.fn();
+        process.on("unhandledRejection", unhandled);
+
+        trySubmit(form);
+
+        await vi.waitFor(() => expect(form.requestSubmit).toHaveBeenCalled());
+        expect(form.dataset.recaptchaCleared).toBeUndefined();
+        process.off("unhandledRejection", unhandled);
+    });
+
+    it("guards the next attempt again after a completed one", async () => {
+        stubApi();
+        const form = await mountedForm({ invisible: true });
+        form.requestSubmit = vi.fn();
+
+        const first = trySubmit(form);
+        await vi.waitFor(() => expect(form.requestSubmit).toHaveBeenCalledTimes(1));
+        const second = trySubmit(form);
+
+        expect(first.defaultPrevented).toBe(true);
+        expect(second.defaultPrevented).toBe(true);
+        await vi.waitFor(() => expect(form.requestSubmit).toHaveBeenCalledTimes(2));
+    });
+
+    it("announces the failure when the token cannot be had", async () => {
+        const { api } = stubApi();
+        const form = await mountedForm({ invisible: true });
+        form.requestSubmit = vi.fn();
+        api.getResponse = () => {
+            throw new Error("quota");
+        };
+
+        trySubmit(form);
+
+        await vi.waitFor(() => {
+            const region = form.querySelector("[data-recaptcha-error]") as HTMLElement;
+            expect(region.textContent).toBe("Please verify that you are not a robot.");
+        });
+        expect(form.requestSubmit).not.toHaveBeenCalled();
+        expect(form.dataset.recaptchaCleared).toBeUndefined();
+    });
+});
+
+describe("a visible challenge left unsolved", () => {
+    it("blocks the submit and keeps it from reaching other listeners", async () => {
+        stubApi();
+        const form = await mountedForm();
+        const later = vi.fn();
+        document.addEventListener("submit", later);
+
+        const event = trySubmit(form);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(later).not.toHaveBeenCalled();
+        document.removeEventListener("submit", later);
+    });
+
+    it("announces the localized error in an assertive live region and moves focus to it", async () => {
+        stubApi();
+        const form = await mountedForm();
+
+        trySubmit(form);
+
+        const region = form.querySelector("[data-recaptcha-error]") as HTMLElement;
+        expect(region.getAttribute("role")).toBe("alert");
+        expect(region.getAttribute("aria-live")).toBe("assertive");
+        expect(region.textContent).toBe("Please verify that you are not a robot.");
+        expect(document.activeElement).toBe(region);
+    });
+
+    it("reuses the error region the page already carries", async () => {
+        stubApi();
+        const element = render();
+        element.setAttribute("data-err-required", "Verify first.");
+        element.insertAdjacentHTML("afterend", '<p data-recaptcha-error role="alert" aria-live="assertive"></p>');
+        const form = element.closest("form") as HTMLFormElement;
+        bindReCaptchaFields(document.body);
+        await mountReCaptcha(element);
+
+        trySubmit(form);
+
+        expect(form.querySelectorAll("[data-recaptcha-error]")).toHaveLength(1);
+        expect((form.querySelector("[data-recaptcha-error]") as HTMLElement).textContent).toBe("Verify first.");
+    });
+
+    it("falls back to the form's required message when the widget has none", async () => {
+        stubApi();
+        const element = render();
+        const form = element.closest("form") as HTMLFormElement;
+        form.setAttribute("data-err-required", "This is a required field.");
+        bindReCaptchaFields(document.body);
+        await mountReCaptcha(element);
+
+        trySubmit(form);
+
+        expect((form.querySelector("[data-recaptcha-error]") as HTMLElement).textContent).toBe(
+            "This is a required field.",
+        );
+    });
+
+    it("clears the error once the shopper completes the challenge", async () => {
+        const { rendered } = stubApi();
+        const form = await mountedForm();
+        trySubmit(form);
+
+        (rendered[0].parameters.callback as (token: string) => void)("solved");
+
+        expect((form.querySelector("[data-recaptcha-error]") as HTMLElement).textContent).toBe("");
+    });
+
+    it("lets the submit through once the widget holds a response", async () => {
+        const { responses } = stubApi();
+        const form = await mountedForm();
+        responses.set(0, "ticked-token");
+
+        const event = trySubmit(form);
+
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    it("lets the submit through when the token already sits in the form's response field", async () => {
+        stubApi();
+        const form = await mountedForm();
+        form.insertAdjacentHTML("beforeend", '<textarea name="g-recaptcha-response">token</textarea>');
+
+        expect(trySubmit(form).defaultPrevented).toBe(false);
+    });
+
+    it("blocks a form whose widget never mounted rather than posting an empty token", async () => {
+        const element = render();
+        const form = element.closest("form") as HTMLFormElement;
+        bindReCaptchaFields(document.body);
+
+        expect(trySubmit(form).defaultPrevented).toBe(true);
     });
 });
