@@ -88,6 +88,16 @@
             </argument>
         </arguments>
     </type>
+    <type name="MageObsidian\Checkout\Model\Handover\RedirectPolicy">
+        <arguments>
+            <argument name="allowedHosts" xsi:type="array"/>
+        </arguments>
+    </type>
+    <type name="MageObsidian\Checkout\Model\Handover\FormActionPolicy">
+        <arguments>
+            <argument name="collector" xsi:type="object">Magento\Csp\Model\CompositePolicyCollector</argument>
+        </arguments>
+    </type>
     <type name="MageObsidian\Checkout\Model\Payment\ScriptPolicy">
         <arguments>
             <argument name="allowedOrigins" xsi:type="array"/>

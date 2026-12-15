@@ -13,6 +13,7 @@ namespace MageObsidian\Checkout\Controller\Onepage;
 use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\Controller\Result\Redirect;
 use Magento\Framework\Controller\Result\RedirectFactory;
+use MageObsidian\Checkout\Model\Handover\RedirectPolicy;
 use MageObsidian\Checkout\Model\PlaceRedirect;
 
 /**
@@ -26,13 +27,19 @@ use MageObsidian\Checkout\Model\PlaceRedirect;
  */
 class Handover implements HttpGetActionInterface
 {
+    public const string SUCCESS_PATH = 'checkout/onepage/success';
+
+    public const string POST_PATH = 'mage-obsidian-checkout/handover/post';
+
     /**
      * @param RedirectFactory $redirectFactory
      * @param PlaceRedirect $placeRedirect
+     * @param RedirectPolicy $redirectPolicy
      */
     public function __construct(
         private readonly RedirectFactory $redirectFactory,
-        private readonly PlaceRedirect $placeRedirect
+        private readonly PlaceRedirect $placeRedirect,
+        private readonly RedirectPolicy $redirectPolicy
     ) {
     }
 
@@ -42,10 +49,14 @@ class Handover implements HttpGetActionInterface
     public function execute(): Redirect
     {
         $redirect = $this->redirectFactory->create();
+        if ($this->placeRedirect->hasPost()) {
+            return $redirect->setPath(self::POST_PATH);
+        }
+
         $url = $this->placeRedirect->take();
 
-        return $url === ''
-            ? $redirect->setPath('checkout/onepage/success')
-            : $redirect->setUrl($url);
+        return $url !== '' && $this->redirectPolicy->allows($url)
+            ? $redirect->setUrl($url)
+            : $redirect->setPath(self::SUCCESS_PATH);
     }
 }

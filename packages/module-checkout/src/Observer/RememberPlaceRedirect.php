@@ -39,5 +39,12 @@ class RememberPlaceRedirect implements ObserverInterface
         $payment = $quote?->getPayment();
 
         $this->placeRedirect->remember($payment ? (string)$payment->getOrderPlaceRedirectUrl() : '');
+
+        $post = $payment ? $payment->getAdditionalInformation(PlaceRedirect::POST_PAYMENT_KEY) : null;
+        if (is_array($post) && is_string($post['action'] ?? null)) {
+            $this->placeRedirect->rememberPost($post['action'], (array)($post['fields'] ?? []));
+            return;
+        }
+        $this->placeRedirect->rememberPost('', []);
     }
 }

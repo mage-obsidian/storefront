@@ -31,9 +31,12 @@ class RememberPlaceRedirectTest extends TestCase
         return $observer;
     }
 
-    private function quotePaying(?string $redirectUrl): DataObject
+    private function quotePaying(?string $redirectUrl, ?array $post = null): DataObject
     {
-        $payment = new DataObject(['order_place_redirect_url' => $redirectUrl]);
+        $payment = new DataObject([
+            'order_place_redirect_url' => $redirectUrl,
+            'additional_information' => $post === null ? [] : [PlaceRedirect::POST_PAYMENT_KEY => $post],
+        ]);
 
         return new DataObject(['payment' => $payment]);
     }
@@ -62,5 +65,25 @@ class RememberPlaceRedirectTest extends TestCase
         $redirect->expects($this->once())->method('remember')->with('');
 
         (new RememberPlaceRedirect($redirect))->execute($this->observerFor(null));
+    }
+
+    public function testAPostFormTheMethodAskedForIsRemembered(): void
+    {
+        $redirect = $this->createMock(PlaceRedirect::class);
+        $redirect->expects($this->once())
+            ->method('rememberPost')
+            ->with('https://gateway.test/pay', ['token' => 'abc']);
+
+        (new RememberPlaceRedirect($redirect))->execute($this->observerFor(
+            $this->quotePaying(null, ['action' => 'https://gateway.test/pay', 'fields' => ['token' => 'abc']])
+        ));
+    }
+
+    public function testAMethodWithoutAPostFormClearsWhateverFormWasThere(): void
+    {
+        $redirect = $this->createMock(PlaceRedirect::class);
+        $redirect->expects($this->once())->method('rememberPost')->with('', []);
+
+        (new RememberPlaceRedirect($redirect))->execute($this->observerFor($this->quotePaying(null)));
     }
 }

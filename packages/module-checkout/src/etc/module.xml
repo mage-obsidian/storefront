@@ -22,6 +22,7 @@
             <!-- The Vue checkout talks to the native quote REST endpoints. -->
             <module name="Magento_Quote"/>
             <module name="Magento_CheckoutAgreements"/>
+            <module name="Magento_Csp"/>
         </sequence>
     </module>
 </config>

@@ -97,4 +97,51 @@ class PlaceRedirectTest extends TestCase
 
         $this->assertSame('', $redirect->take());
     }
+
+    public function testAPostFormSurvivesUntilItIsTaken(): void
+    {
+        $store = [];
+        $redirect = new PlaceRedirect($this->sessionOver($store));
+        $redirect->rememberPost('https://gateway.test/pay', ['token' => 'abc', 'amount' => 12]);
+
+        $this->assertTrue($redirect->hasPost());
+        $this->assertSame(
+            ['action' => 'https://gateway.test/pay', 'fields' => ['token' => 'abc', 'amount' => '12']],
+            $redirect->takePost()
+        );
+        $this->assertFalse($redirect->hasPost());
+        $this->assertNull($redirect->takePost());
+    }
+
+    public function testAnEmptyPostActionClearsTheForm(): void
+    {
+        $store = [PlaceRedirect::POST_SESSION_KEY => ['action' => 'https://gateway.test/stale', 'fields' => []]];
+        $redirect = new PlaceRedirect($this->sessionOver($store));
+        $redirect->rememberPost('  ', []);
+
+        $this->assertFalse($redirect->hasPost());
+    }
+
+    public function testPostFieldsWithUnsafeNamesOrStructuredValuesAreDropped(): void
+    {
+        $store = [];
+        $redirect = new PlaceRedirect($this->sessionOver($store));
+        $redirect->rememberPost(
+            'https://gateway.test/pay',
+            ['ok_name' => 'v', 'bad name"' => 'x', 'nested' => ['a'], 'items[0]' => 'y', 'none' => null]
+        );
+
+        $this->assertSame(
+            ['ok_name' => 'v', 'items[0]' => 'y', 'none' => ''],
+            $redirect->takePost()['fields']
+        );
+    }
+
+    public function testAMalformedStoredFormIsIgnored(): void
+    {
+        $store = [PlaceRedirect::POST_SESSION_KEY => ['action' => 5]];
+        $redirect = new PlaceRedirect($this->sessionOver($store));
+
+        $this->assertNull($redirect->takePost());
+    }
 }
