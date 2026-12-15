@@ -32,6 +32,8 @@ interface SearchLabels {
     submit?: string;
     close?: string;
     results?: string;
+    suggestionCount?: string;
+    noSuggestions?: string;
 }
 
 const props = withDefaults(
@@ -62,6 +64,8 @@ const text = computed(() => ({
     submit: props.labels.submit ?? "Search",
     close: props.labels.close ?? "Close search",
     results: props.labels.results ?? "Search suggestions",
+    suggestionCount: props.labels.suggestionCount ?? "{count} suggestions available",
+    noSuggestions: props.labels.noSuggestions ?? "No suggestions",
 }));
 
 const open = ref(false);
@@ -70,6 +74,7 @@ const searchSuggestions = list(shape({ title: plainText(""), num_results: plainT
 
 const suggestions = ref<SearchSuggestion[]>([]);
 const activeIndex = ref(-1);
+const statusMessage = ref("");
 
 const root = ref<HTMLElement | null>(null);
 const trigger = ref<HTMLElement | null>(null);
@@ -77,7 +82,14 @@ const input = ref<HTMLInputElement | null>(null);
 const listboxId = useId();
 
 let debounce: ReturnType<typeof setTimeout> | undefined;
-let requestToken = 0;
+let activeController: AbortController | null = null;
+
+function cancelRequest(): void {
+    activeController?.abort();
+    activeController = null;
+}
+
+const isAbort = (error: unknown): boolean => error instanceof DOMException && error.name === "AbortError";
 
 const showList = computed(() => open.value && suggestions.value.length > 0);
 const optionId = (index: number): string => `${listboxId}-opt-${index}`;
@@ -94,11 +106,16 @@ const resultUrlFor = (query: string): string => {
 };
 
 async function fetchSuggestions(query: string): Promise<void> {
+    cancelRequest();
     if (!props.suggestionsEnabled || !props.suggestUrl || query.length < props.minLength) {
         suggestions.value = [];
         activeIndex.value = -1;
+        statusMessage.value = "";
         return;
     }
+
+    const controller = new AbortController();
+    activeController = controller;
 
     const request = await events.dispatch(searchEvent(MutationPhase.Before), {
         operation: SearchOperation.Suggest,
@@ -106,30 +123,38 @@ async function fetchSuggestions(query: string): Promise<void> {
         query,
         url: suggestUrlFor(query),
     });
-    if (request.cancelled) {
+    if (request.cancelled || controller.signal.aborted) {
         return;
     }
 
-    const token = ++requestToken;
     let result: SearchSuggestion[] = [];
     let failed = false;
     try {
         const response = await fetch(request.url, {
             headers: { "X-Requested-With": "XMLHttpRequest" },
+            signal: controller.signal,
         });
         if (!response.ok) {
             failed = true;
         } else {
             result = searchSuggestions(await response.json()).filter((item) => item.title);
         }
-    } catch {
+    } catch (error) {
+        if (isAbort(error) || controller.signal.aborted) {
+            return;
+        }
         failed = true;
     }
 
-    // Ignore a stale response that resolved after a newer keystroke.
-    if (token === requestToken) {
-        suggestions.value = failed ? [] : result;
-        activeIndex.value = -1;
+    if (controller.signal.aborted) {
+        return;
+    }
+
+    suggestions.value = failed ? [] : result;
+    activeIndex.value = -1;
+    statusMessage.value = failed ? "" : announce(result.length);
+    if (activeController === controller) {
+        activeController = null;
     }
 
     await events.dispatch(searchEvent(MutationPhase.After), { ...request, result });
@@ -137,6 +162,9 @@ async function fetchSuggestions(query: string): Promise<void> {
         await events.dispatch(searchEvent(MutationPhase.Failed), { ...request, result });
     }
 }
+
+const announce = (count: number): string =>
+    count > 0 ? text.value.suggestionCount.replace("{count}", String(count)) : text.value.noSuggestions;
 
 watch(term, (value) => {
     const query = value.trim();
@@ -156,6 +184,9 @@ function close(returnFocus = true): void {
     }
     open.value = false;
     activeIndex.value = -1;
+    clearTimeout(debounce);
+    cancelRequest();
+    statusMessage.value = "";
     if (returnFocus) {
         trigger.value?.focus();
     }
@@ -188,6 +219,7 @@ function onEnter(event: KeyboardEvent): void {
 
 onBeforeUnmount(() => {
     clearTimeout(debounce);
+    cancelRequest();
 });
 
 defineExpose({ suggestions, activeIndex, open, fetchSuggestions });
@@ -238,6 +270,8 @@ defineExpose({ suggestions, activeIndex, open, fetchSuggestions });
                     <Icon name="magnifying-glass" set="outline" class="h-4 w-4" />
                 </button>
             </form>
+
+            <p class="sr-only" role="status" aria-live="polite" data-search-status>{{ statusMessage }}</p>
 
             <ul
                 v-show="showList"
