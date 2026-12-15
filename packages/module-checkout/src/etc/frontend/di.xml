@@ -13,12 +13,6 @@
       cookie, the localStorage mirror and the batching the storefront already
       does on this page.
     -->
-    <type name="MageObsidian\Checkout\ViewModel\MsrpTotals">
-        <arguments>
-            <argument name="config" xsi:type="object">Magento\Msrp\Model\Config\Proxy</argument>
-            <argument name="msrp" xsi:type="object">Magento\Msrp\Model\Quote\Msrp\Proxy</argument>
-        </arguments>
-    </type>
     <type name="Magento\Customer\CustomerData\SectionPoolInterface">
         <arguments>
             <argument name="sectionSourceMap" xsi:type="array">

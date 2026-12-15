@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace MageObsidian\Checkout\Test\Unit\ViewModel;
 
 use Magento\Framework\Module\Manager as ModuleManager;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Quote\Model\Quote;
 use MageObsidian\Checkout\ViewModel\MsrpTotals;
 use PHPUnit\Framework\TestCase;
@@ -57,6 +58,23 @@ class MsrpTotalsTest extends TestCase
         };
     }
 
+    private function makeViewModel(bool $moduleEnabled, ?object $config = null, ?object $msrp = null): MsrpTotals
+    {
+        $configClass = $config !== null ? $config::class : 'MageObsidian\\Checkout\\Test\\MissingMsrpConfig';
+        $msrpClass = $msrp !== null ? $msrp::class : 'MageObsidian\\Checkout\\Test\\MissingMsrpQuote';
+
+        $objectManager = $this->createStub(ObjectManagerInterface::class);
+        $objectManager->method('get')->willReturnCallback(
+            static fn (string $type): ?object => match ($type) {
+                $configClass => $config,
+                $msrpClass => $msrp,
+                default => null,
+            }
+        );
+
+        return new MsrpTotals($this->moduleManager($moduleEnabled), $objectManager, $configClass, $msrpClass);
+    }
+
     private function quote(int $expectedCollects = 0): Quote
     {
         $quote = $this->createMock(Quote::class);
@@ -68,7 +86,7 @@ class MsrpTotalsTest extends TestCase
 
     public function testAppliesWhenThePlatformSaysTheQuoteIsUnderMsrp(): void
     {
-        $viewModel = new MsrpTotals($this->moduleManager(true), $this->config(true), $this->msrp(true));
+        $viewModel = $this->makeViewModel(true, $this->config(true), $this->msrp(true));
 
         $this->assertTrue($viewModel->isAvailable());
         $this->assertTrue($viewModel->appliesTo($this->quote()));
@@ -76,14 +94,14 @@ class MsrpTotalsTest extends TestCase
 
     public function testRecollectsTotalsOnceBeforeGivingUpOnAQuoteNotYetEvaluated(): void
     {
-        $viewModel = new MsrpTotals($this->moduleManager(true), $this->config(true), $this->msrp(false, true));
+        $viewModel = $this->makeViewModel(true, $this->config(true), $this->msrp(false, true));
 
         $this->assertTrue($viewModel->appliesTo($this->quote(1)));
     }
 
     public function testDoesNotRecollectWhenMsrpIsOffForTheStore(): void
     {
-        $viewModel = new MsrpTotals($this->moduleManager(true), $this->config(false), $this->msrp(false));
+        $viewModel = $this->makeViewModel(true, $this->config(false), $this->msrp(false));
 
         $this->assertFalse($viewModel->appliesTo($this->quote()));
     }
@@ -91,7 +109,7 @@ class MsrpTotalsTest extends TestCase
     public function testNeverAppliesWhenTheModuleIsDisabled(): void
     {
         $msrp = $this->msrp(true);
-        $viewModel = new MsrpTotals($this->moduleManager(false), $this->config(true), $msrp);
+        $viewModel = $this->makeViewModel(false, $this->config(true), $msrp);
 
         $this->assertFalse($viewModel->isAvailable());
         $this->assertFalse($viewModel->appliesTo($this->quote()));
@@ -100,7 +118,7 @@ class MsrpTotalsTest extends TestCase
 
     public function testNeverAppliesWithoutThePlatformCollaborators(): void
     {
-        $viewModel = new MsrpTotals($this->moduleManager(true));
+        $viewModel = $this->makeViewModel(true);
 
         $this->assertFalse($viewModel->isAvailable());
         $this->assertFalse($viewModel->appliesTo($this->quote()));
@@ -108,7 +126,7 @@ class MsrpTotalsTest extends TestCase
 
     public function testNeverAppliesWithoutAQuote(): void
     {
-        $viewModel = new MsrpTotals($this->moduleManager(true), $this->config(true), $this->msrp(true));
+        $viewModel = $this->makeViewModel(true, $this->config(true), $this->msrp(true));
 
         $this->assertFalse($viewModel->appliesTo(null));
     }
@@ -121,8 +139,15 @@ class MsrpTotalsTest extends TestCase
                 throw new RuntimeException('no table');
             }
         };
-        $viewModel = new MsrpTotals($this->moduleManager(true), $this->config(true), $msrp);
+        $viewModel = $this->makeViewModel(true, $this->config(true), $msrp);
 
         $this->assertFalse($viewModel->appliesTo($this->quote()));
+    }
+
+    public function testDoesNotUseObjectArgumentForOptionalScalarTypedConstructorParametersInDiXml(): void
+    {
+        $diXml = (string)file_get_contents(__DIR__ . '/../../../etc/frontend/di.xml');
+
+        $this->assertStringNotContainsString(MsrpTotals::class, $diXml);
     }
 }
