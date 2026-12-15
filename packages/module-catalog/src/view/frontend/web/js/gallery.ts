@@ -63,6 +63,18 @@ function init(): void {
     };
     const labelPattern = strip?.dataset.thumbLabel ?? "Show image %1";
     const baseVideo = { embed: playButton?.dataset.videoEmbed, title: playButton?.dataset.videoTitle };
+    const badgeTemplate =
+        strip?.querySelector<HTMLElement>("[data-gallery-video-badge]")?.cloneNode(true) ?? null;
+
+    function videoBadge(): HTMLElement {
+        if (badgeTemplate) {
+            return badgeTemplate.cloneNode(true) as HTMLElement;
+        }
+        const badge = document.createElement("span");
+        badge.setAttribute("data-gallery-video-badge", "");
+        badge.setAttribute("aria-hidden", "true");
+        return badge;
+    }
 
     function stopVideo(): void {
         videoStage?.replaceChildren();
@@ -181,6 +193,11 @@ function init(): void {
         delete button.dataset.videoEmbed;
         delete button.dataset.videoTitle;
         li.querySelector("[data-gallery-video-badge]")?.remove();
+        if (tile.video?.embed) {
+            button.dataset.videoEmbed = tile.video.embed;
+            button.dataset.videoTitle = tile.video.title ?? tile.label ?? "";
+            button.appendChild(videoBadge());
+        }
         button.dataset.large = tile.large;
         button.dataset.largeSrcset = tile.largeSrcset ?? "";
         button.dataset.label = tile.label ?? "";
@@ -236,7 +253,14 @@ function init(): void {
 
     function onGalleryChange(detail: ProductGalleryChangeEvent): void {
         stopVideo();
-        offerVideo(detail.reset ? baseVideo.embed : undefined, baseVideo.title);
+        const tiles = Array.isArray(detail.tiles) ? detail.tiles : [];
+        const mainTile =
+            tiles.find((tile) => tile.large === detail.large) ?? (tiles.length ? tiles[0] : undefined);
+        if (detail.reset) {
+            offerVideo(baseVideo.embed, baseVideo.title);
+        } else {
+            offerVideo(mainTile?.video?.embed, mainTile?.video?.title ?? mainTile?.label);
+        }
         if (detail.reset) {
             transition(() => {
                 if (strip && base.thumbs != null) {

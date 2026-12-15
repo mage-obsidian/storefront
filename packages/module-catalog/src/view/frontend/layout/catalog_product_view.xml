@@ -51,6 +51,7 @@
                     <argument name="view" xsi:type="object">MageObsidian\Catalog\ViewModel\ProductView</argument>
                     <argument name="gallery" xsi:type="object">MageObsidian\Catalog\ViewModel\ProductGallery</argument>
                     <argument name="stock" xsi:type="object">MageObsidian\Catalog\ViewModel\ProductStock</argument>
+                    <argument name="variant_fpt" xsi:type="object">MageObsidian\Catalog\ViewModel\ProductVariantFpt</argument>
                 </arguments>
                 <!-- Data source only: core assembles the variant index / prices /
                      images / swatch config; we read it and hand it to the island.

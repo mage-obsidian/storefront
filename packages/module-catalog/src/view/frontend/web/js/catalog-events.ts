@@ -21,11 +21,18 @@ export interface BundleSelectionChangeEvent {
     selections: unknown;
 }
 
+export interface GalleryTileVideo {
+    embed: string;
+    title?: string;
+    provider?: string;
+}
+
 export interface GalleryTile {
     large: string;
     largeSrcset?: string;
     thumb: string;
     label: string;
+    video?: GalleryTileVideo | null;
 }
 
 export interface ProductGalleryChangeEvent {

@@ -33,6 +33,9 @@ const props = defineProps({
     initialQty: { type: [Number, String], default: 1 },
     qtyMin: { type: [Number, String], default: 1 },
     qtyStep: { type: [Number, String], default: 1 },
+    variantFpt: { type: String, default: "{}" },
+    variantVideos: { type: String, default: "{}" },
+    variantStock: { type: String, default: "{}" },
     labels: { type: Object, default: () => ({}) },
 });
 
@@ -47,6 +50,10 @@ function parse(json, fallback) {
 
 const config = parse(props.config, {});
 const swatches = parse(props.swatches, {});
+const variantVideos = parse(props.variantVideos, {});
+const variantStock = parse(props.variantStock, {});
+const fpt = parse(props.variantFpt, {});
+const fptDisplay = fpt.display ?? {};
 const valid = config && config.attributes && Object.keys(config.attributes).length > 0;
 
 const attributes = valid
@@ -58,6 +65,7 @@ const preselected =
 const selected = ref(preselected);
 const qty = ref(Number(props.initialQty) > 0 ? Number(props.initialQty) : 1);
 const adding = ref(false);
+const formEl = ref(null);
 
 const cart = useCart();
 
@@ -67,6 +75,40 @@ const cart = useCart();
 // uploads) to the add-to-cart body. Reuses the shared product-options logic.
 const optionsDelta = ref(0);
 let productOptions = null;
+
+function buyFormFields() {
+    const fields = [["product", String(props.productId)], ["qty", String(qty.value)]];
+    if (variantId.value) {
+        fields.push(["selected_configurable_option", String(variantId.value)]);
+    }
+    attributes.forEach((attr) => {
+        if (selected.value[attr.id] != null) {
+            fields.push([`super_attribute[${attr.id}]`, String(selected.value[attr.id])]);
+        }
+    });
+    return fields;
+}
+
+function syncBuyFormFields() {
+    const form = formEl.value;
+    if (!form) {
+        return;
+    }
+    form.querySelectorAll("input[data-buy-field]").forEach((input) => input.remove());
+    buyFormFields().forEach(([name, value]) => {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = value;
+        input.setAttribute("data-buy-field", "");
+        form.appendChild(input);
+    });
+}
+
+onMounted(() => {
+    syncBuyFormFields();
+    watch([selected, qty, variantId], syncBuyFormFields, { deep: true });
+});
 
 onMounted(() => {
     const root = document.querySelector("[data-pdp] [data-product-options]");
@@ -123,6 +165,9 @@ const variantId = computed(() => {
 
 const formatAmount = (amount) => formatCurrency(config.currencyFormat, amount);
 
+const fptInfo = computed(() => (variantId.value ? (fpt.variants?.[variantId.value] ?? null) : null));
+const fptExcluded = computed(() => (fptDisplay.total && fptInfo.value ? Number(fptInfo.value.total) : 0));
+
 const price = computed(() => {
     const prices = variantId.value && config.optionPrices?.[variantId.value];
     // No variant chosen and no option delta: keep the server-formatted initial
@@ -131,7 +176,39 @@ const price = computed(() => {
         return props.initialPrice;
     }
     const base = prices ? Number(prices.finalPrice.amount) : Number(props.initialPriceAmount ?? 0);
-    return formatAmount(base + optionsDelta.value);
+    return formatAmount(base + optionsDelta.value - fptExcluded.value);
+});
+
+const stockMessage = computed(() => {
+    const stock = variantId.value ? variantStock?.[variantId.value] : null;
+    if (!stock || typeof stock.inStock !== "boolean") {
+        return null;
+    }
+    if (!stock.inStock) {
+        return { state: "out", text: props.labels.outOfStock ?? "Out of stock" };
+    }
+    if (stock.left != null) {
+        return { state: "low", text: (props.labels.onlyLeft ?? "Only %1 left").replace("%1", String(stock.left)) };
+    }
+    return { state: "in", text: props.labels.inStock ?? "In stock" };
+});
+
+const fptLines = computed(() => {
+    if (!fptDisplay.lines || !fptInfo.value) {
+        return [];
+    }
+    return fptInfo.value.lines.map((line) => ({
+        key: line.code,
+        text: `${line.label}: ${formatAmount(Number(line.amount))}`,
+    }));
+});
+
+const fptFinal = computed(() => {
+    const prices = variantId.value && config.optionPrices?.[variantId.value];
+    if (!fptExcluded.value || !prices) {
+        return null;
+    }
+    return formatAmount(Number(prices.finalPrice.amount) + optionsDelta.value);
 });
 
 const showsBothPrices = computed(
@@ -170,6 +247,17 @@ const oldPrice = computed(() => {
     return null;
 });
 
+function videoOf(variant, image) {
+    if (image.type !== "video" || !image.videoUrl) {
+        return null;
+    }
+    const resolved = variantVideos?.[variant]?.[image.videoUrl];
+    if (!resolved || !resolved.embed) {
+        return null;
+    }
+    return { embed: resolved.embed, title: resolved.title || image.caption || "", provider: resolved.provider || "" };
+}
+
 // Fires with null when the selection stops resolving, which is a state of its own.
 watch(variantId, (id) => {
     void events.dispatch(CatalogEvent.ProductVariantChange, { productId: id ? Number(id) : null });
@@ -187,11 +275,15 @@ watch(variantId, (id) => {
     if (!images.length) {
         return;
     }
-    const tiles = images.map((image) => ({
-        large: image.full || image.img,
-        thumb: image.thumb || image.img || image.full,
-        label: image.caption || "",
-    }));
+    const tiles = images.map((image) => {
+        const tile = {
+            large: image.full || image.img,
+            thumb: image.thumb || image.img || image.full,
+            label: image.caption || "",
+        };
+        const video = videoOf(id, image);
+        return video ? { ...tile, video } : tile;
+    });
     const main = images.find((image) => image.isMain) ?? images[0];
     void events.dispatch(CatalogEvent.ProductGalleryChange, {
         large: main.full || main.img,
@@ -281,7 +373,17 @@ async function add() {
 </script>
 
 <template>
-    <form v-if="valid" class="pdp__configurable" novalidate @submit.prevent="add">
+    <form
+        v-if="valid"
+        class="pdp__configurable"
+        ref="formEl"
+        data-buy-form
+        :data-product-id="props.productId"
+        method="post"
+        :action="props.action"
+        novalidate
+        @submit.prevent="add"
+    >
         <div class="pdp__price mb-6 flex items-baseline gap-3" aria-live="polite">
             <span v-if="showsBothPrices" class="flex flex-col gap-1">
                 <span data-price-basis="incl" class="flex items-baseline gap-2">
@@ -300,6 +402,23 @@ async function add() {
         <ul v-if="tierLines.length" class="prices-tier items">
             <li v-for="line in tierLines" :key="line.key" class="item">{{ line.text }}</li>
         </ul>
+
+        <p
+            v-if="stockMessage"
+            class="pdp__variant-stock mb-4 font-mono text-xs text-ink-soft"
+            :data-stock-state="stockMessage.state"
+            data-variant-stock
+            aria-live="polite"
+        >
+            {{ stockMessage.text }}
+        </p>
+
+        <ul v-if="fptLines.length" class="pdp__fpt mb-4" data-fpt-lines>
+            <li v-for="line in fptLines" :key="line.key" class="pdp__fpt-line font-mono text-xs text-ink-soft">{{ line.text }}</li>
+        </ul>
+        <p v-if="fptFinal" class="pdp__fpt-final mb-4 font-mono text-sm text-ink" data-fpt-final>
+            {{ props.labels.fptFinal ?? "Final Price" }}: {{ fptFinal }}
+        </p>
 
         <fieldset
             v-for="attr in attributes"

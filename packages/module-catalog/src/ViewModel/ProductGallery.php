@@ -11,12 +11,16 @@ namespace MageObsidian\Catalog\ViewModel;
 
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Helper\Image as ImageHelper;
+use Magento\Catalog\Model\Product;
+use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Csp\Model\Collector\DynamicCollector;
 use Magento\Csp\Model\Policy\FetchPolicy;
 use Magento\Framework\DataObject;
 use Magento\Framework\Registry;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use MageObsidian\Catalog\Service\Product\VideoEmbed;
+use MageObsidian\Storefront\Api\ImageSourceDecoratorInterface;
+use MageObsidian\Storefront\Model\Image\ImageSource;
 use Throwable;
 
 /**
@@ -47,6 +51,8 @@ class ProductGallery implements ArgumentInterface
 
     private ?array $images = null;
 
+    private ?array $variantVideos = null;
+
     /**
      * @param Registry $registry
      * @param ImageHelper $imageHelper
@@ -55,7 +61,8 @@ class ProductGallery implements ArgumentInterface
         private readonly Registry $registry,
         private readonly ImageHelper $imageHelper,
         private readonly VideoEmbed $videoEmbed,
-        private readonly DynamicCollector $contentSecurityPolicy
+        private readonly DynamicCollector $contentSecurityPolicy,
+        private readonly ImageSourceDecoratorInterface $imageDecorator
     ) {
     }
 
@@ -77,12 +84,19 @@ class ProductGallery implements ArgumentInterface
             }
 
             $images = $this->fromMediaGallery($product);
-            $this->allowVideoFrames($images);
+            $this->allowVideoFrames($images, $this->variantVideosOf($product));
 
             return $this->images = $images === [] ? $this->fromBaseImage($product) : $images;
         } catch (Throwable) {
             return $this->images = [];
         }
+    }
+
+    public function getVariantVideos(): array
+    {
+        $product = $this->registry->registry('current_product');
+
+        return $product instanceof ProductInterface ? $this->variantVideosOf($product) : [];
     }
 
     public function getMainImage(): array
@@ -116,9 +130,10 @@ class ProductGallery implements ArgumentInterface
                 continue;
             }
             $file = (string)$image->getData('file');
+            $large = $this->largeSource($product, $file, $this->scaled($product, self::LARGE_ID, $file));
             $tiles[] = [
-                'large' => $this->scaled($product, self::LARGE_ID, $file),
-                'largeSrcset' => $this->srcset($product, $file),
+                'large' => $large->getSrc(),
+                'largeSrcset' => $large->getSrcset(),
                 'thumb' => $this->scaled($product, self::THUMB_ID, $file),
                 'full' => (string)$image->getData('url'),
                 'label' => (string)($image->getData('label') ?: $product->getName()),
@@ -130,19 +145,56 @@ class ProductGallery implements ArgumentInterface
         return $tiles;
     }
 
-    private function allowVideoFrames(array $tiles): void
+    private function allowVideoFrames(array $tiles, array $variantVideos): void
     {
+        $hasVideo = $variantVideos !== [];
         foreach ($tiles as $tile) {
-            if ($tile['video'] !== null) {
-                $this->contentSecurityPolicy->add(new FetchPolicy(
-                    'frame-src',
-                    false,
-                    [VideoEmbed::YOUTUBE_PLAYER_HOST, VideoEmbed::VIMEO_PLAYER_HOST]
-                ));
-
-                return;
-            }
+            $hasVideo = $hasVideo || $tile['video'] !== null;
         }
+        if (!$hasVideo) {
+            return;
+        }
+
+        $this->contentSecurityPolicy->add(new FetchPolicy(
+            'frame-src',
+            false,
+            [VideoEmbed::YOUTUBE_PLAYER_HOST, VideoEmbed::VIMEO_PLAYER_HOST]
+        ));
+    }
+
+    private function variantVideosOf(ProductInterface $product): array
+    {
+        if ($this->variantVideos !== null) {
+            return $this->variantVideos;
+        }
+
+        $this->variantVideos = [];
+        if (!$product instanceof Product || $product->getTypeId() !== Configurable::TYPE_CODE) {
+            return $this->variantVideos;
+        }
+
+        try {
+            $type = $product->getTypeInstance();
+            if (!$type instanceof Configurable) {
+                return $this->variantVideos;
+            }
+            foreach ($type->getUsedProducts($product) as $child) {
+                $gallery = $child->getMediaGalleryImages();
+                if ($gallery === null) {
+                    continue;
+                }
+                foreach ($gallery as $image) {
+                    $video = $this->videoOf($child, $image);
+                    if (is_array($video) && (int)$image->getData('disabled') !== 1) {
+                        $this->variantVideos[(int)$child->getId()][(string)$image->getData('video_url')] = $video;
+                    }
+                }
+            }
+        } catch (Throwable) {
+            $this->variantVideos = [];
+        }
+
+        return $this->variantVideos;
     }
 
     private function videoOf(ProductInterface $product, DataObject $image): array|null|false
@@ -173,16 +225,17 @@ class ProductGallery implements ArgumentInterface
      */
     private function fromBaseImage(ProductInterface $product): array
     {
-        $large = (string)$this->imageHelper->init($product, self::LARGE_ID)->getUrl();
-        if ($large === '') {
+        $baseUrl = (string)$this->imageHelper->init($product, self::LARGE_ID)->getUrl();
+        if ($baseUrl === '') {
             return [];
         }
+        $large = $this->largeSource($product, null, $baseUrl);
 
         return [[
-            'large' => $large,
-            'largeSrcset' => $this->srcset($product, null),
+            'large' => $large->getSrc(),
+            'largeSrcset' => $large->getSrcset(),
             'thumb' => (string)$this->imageHelper->init($product, self::THUMB_ID)->getUrl(),
-            'full' => $large,
+            'full' => $baseUrl,
             'label' => (string)$product->getName(),
             'isMain' => true,
             'video' => null,
@@ -202,15 +255,14 @@ class ProductGallery implements ArgumentInterface
         return (string)$this->imageHelper->init($product, $imageId)->setImageFile($file)->getUrl();
     }
 
-    /**
-     * Candidate list for the large rendition, which `view.xml` leaves
-     * unconstrained: without it every viewport pulls the original upload.
-     *
-     * @param ProductInterface $product
-     * @param string|null $file Gallery file, or null for the base image.
-     * @return string
-     */
-    private function srcset(ProductInterface $product, ?string $file): string
+    private function largeSource(ProductInterface $product, ?string $file, string $src): ImageSource
+    {
+        $source = new ImageSource($src, $this->candidates($product, $file), self::LARGE_SIZES);
+
+        return $this->imageDecorator->decorate($source);
+    }
+
+    private function candidates(ProductInterface $product, ?string $file): array
     {
         $candidates = [];
         foreach (self::LARGE_WIDTHS as $width) {
@@ -226,10 +278,10 @@ class ProductGallery implements ArgumentInterface
             }
 
             if ($url !== '') {
-                $candidates[] = $url . ' ' . $width . 'w';
+                $candidates[] = ['url' => $url, 'width' => $width];
             }
         }
 
-        return implode(', ', $candidates);
+        return $candidates;
     }
 }

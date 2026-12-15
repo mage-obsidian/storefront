@@ -365,4 +365,83 @@ describe("gallery video facade", () => {
 
         expect(play().hidden).toBe(false);
     });
+
+    describe("variant videos", () => {
+        const CLIP = "https://www.youtube-nocookie.com/embed/abc?autoplay=1&rel=0";
+        const clipTiles = [
+            { large: "/red-main.jpg", thumb: "/red-t1.jpg", label: "Red" },
+            {
+                large: "/red-clip.jpg",
+                thumb: "/red-t2.jpg",
+                label: "Red clip",
+                video: { embed: CLIP, title: "Red unboxing", provider: "youtube" },
+            },
+        ];
+
+        it("keeps the video of a variant tile on its rebuilt thumb with a badge", () => {
+            video();
+
+            fireVariant({ large: "/red-main.jpg", label: "Red", tiles: clipTiles });
+
+            const rebuilt = thumbs();
+            expect(rebuilt).toHaveLength(2);
+            expect(rebuilt[0].hasAttribute("data-video-embed")).toBe(false);
+            expect(rebuilt[1].dataset.videoEmbed).toBe(CLIP);
+            expect(rebuilt[1].dataset.videoTitle).toBe("Red unboxing");
+            expect(rebuilt[1].querySelectorAll("[data-gallery-video-badge]")).toHaveLength(1);
+            expect(rebuilt[0].querySelector("[data-gallery-video-badge]")).toBeNull();
+        });
+
+        it("recreates the badge even when the base product had no video", () => {
+            setup();
+
+            fireVariant({ large: "/red-main.jpg", label: "Red", tiles: clipTiles });
+
+            const rebuilt = document.querySelectorAll<HTMLElement>("[data-gallery-thumb]");
+            expect(rebuilt[1].dataset.videoEmbed).toBe(CLIP);
+            expect(rebuilt[1].querySelector("[data-gallery-video-badge]")).not.toBeNull();
+        });
+
+        it("offers the video of the variant's main tile", () => {
+            video();
+
+            fireVariant({ large: "/red-clip.jpg", label: "Red clip", tiles: clipTiles });
+
+            expect(play().hidden).toBe(false);
+            expect(play().dataset.videoEmbed).toBe(CLIP);
+            expect(play().dataset.videoTitle).toBe("Red unboxing");
+        });
+
+        it("offers no video when the variant's main tile is a plain image", () => {
+            video(true);
+
+            fireVariant({ large: "/red-main.jpg", label: "Red", tiles: clipTiles });
+
+            expect(play().hidden).toBe(true);
+            expect(play().hasAttribute("data-video-embed")).toBe(false);
+        });
+
+        it("plays the variant video after a thumb of the rebuilt strip is chosen", () => {
+            video();
+            fireVariant({ large: "/red-main.jpg", label: "Red", tiles: clipTiles });
+
+            thumbs()[1].click();
+            play().click();
+
+            const frames = stage().querySelectorAll("iframe");
+            expect(frames).toHaveLength(1);
+            expect(frames[0].getAttribute("src")).toBe(CLIP);
+            expect(frames[0].getAttribute("title")).toBe("Red unboxing");
+        });
+
+        it("restores the base video and its badge on reset", () => {
+            video(true);
+            fireVariant({ large: "/red-main.jpg", label: "Red", tiles: clipTiles });
+
+            fireVariant({ reset: true });
+
+            expect(play().hidden).toBe(false);
+            expect(play().dataset.videoEmbed).toBe(EMBED);
+        });
+    });
 });

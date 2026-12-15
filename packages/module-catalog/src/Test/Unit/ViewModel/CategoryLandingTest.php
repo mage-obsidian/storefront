@@ -24,6 +24,9 @@ use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
 use MageObsidian\Catalog\Model\Category\LandingProductStats;
 use MageObsidian\Catalog\ViewModel\CategoryLanding;
+use MageObsidian\Storefront\Api\ImageSourceDecoratorInterface;
+use MageObsidian\Storefront\Model\Image\ImageSource;
+use MageObsidian\Storefront\Model\Image\ImageSourceDecoratorPool;
 use PHPUnit\Framework\TestCase;
 
 class CategoryLandingTest extends TestCase
@@ -41,7 +44,8 @@ class CategoryLandingTest extends TestCase
         ?LandingProductStats $stats = null,
         ?ImageHelper $imageHelper = null,
         ?OutputHelper $outputHelper = null,
-        ?CacheInterface $cache = null
+        ?CacheInterface $cache = null,
+        ?ImageSourceDecoratorInterface $decorator = null
     ): CategoryLanding {
         $registry = $this->createStub(Registry::class);
         $registry->method('registry')->willReturn($currentCategory);
@@ -73,7 +77,8 @@ class CategoryLandingTest extends TestCase
             $storeManager,
             $cache,
             new Json(),
-            $httpContext
+            $httpContext,
+            $decorator ?? new ImageSourceDecoratorPool()
         );
     }
 
@@ -299,5 +304,31 @@ class CategoryLandingTest extends TestCase
         );
 
         $this->assertSame([], $this->viewModel($this->parent(), $factory)->getItems());
+    }
+
+    public function testTileImagesGoThroughTheImageDecorator(): void
+    {
+        $stats = $this->createStub(LandingProductStats::class);
+        $stats->method('read')->willReturn([31 => ['count' => 2, 'product_id' => 101, 'image' => '']]);
+        $imageHelper = $this->createStub(ImageHelper::class);
+        $imageHelper->method('init')->willReturnSelf();
+        $imageHelper->method('getUrl')->willReturn('/media/tops.jpg');
+        $decorator = $this->createStub(ImageSourceDecoratorInterface::class);
+        $decorator->method('decorate')->willReturnCallback(
+            static fn (ImageSource $source): ImageSource => $source->withSrc('https://cdn.test' . $source->getSrc())
+        );
+        $children = [$this->child(31, 'Tops', 'https://shop.test/tops.html')];
+
+        $tiles = $this->viewModel(
+            $this->parent(),
+            $this->childrenFactory($children),
+            $stats,
+            $imageHelper,
+            null,
+            null,
+            $decorator
+        )->getItems();
+
+        $this->assertSame('https://cdn.test/media/tops.jpg', $tiles[0]['image']);
     }
 }

@@ -15,6 +15,8 @@ use Magento\Checkout\Helper\Cart as CartHelper;
 use Magento\Framework\App\ActionInterface;
 use Magento\Framework\Url\Helper\Data as UrlHelper;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
+use MageObsidian\Storefront\Api\ImageSourceDecoratorInterface;
+use MageObsidian\Storefront\Model\Image\ImageSource;
 use Throwable;
 
 /**
@@ -35,11 +37,13 @@ class ProductCard implements ArgumentInterface
      * @param CartHelper $cartHelper
      * @param UrlHelper $urlHelper
      * @param ImageHelper $imageHelper
+     * @param ImageSourceDecoratorInterface $imageDecorator
      */
     public function __construct(
         private readonly CartHelper $cartHelper,
         private readonly UrlHelper $urlHelper,
-        private readonly ImageHelper $imageHelper
+        private readonly ImageHelper $imageHelper,
+        private readonly ImageSourceDecoratorInterface $imageDecorator
     ) {
     }
 
@@ -58,23 +62,21 @@ class ProductCard implements ArgumentInterface
     {
         $base = $this->imageHelper->init($product, $imageId);
 
-        $resolved = [
-            'src' => (string)$base->getUrl(),
-            'srcset' => '',
+        $source = $this->imageDecorator->decorate(new ImageSource(
+            (string)$base->getUrl(),
+            $this->buildCandidates($product, $imageId, $widths === [] ? self::GRID_WIDTHS : $widths)
+        ));
+
+        return [
+            'src' => $source->getSrc(),
+            'srcset' => $source->getSrcset(),
             'width' => (int)$base->getWidth(),
             'height' => (int)$base->getHeight(),
             'label' => (string)$base->getLabel(),
         ];
-
-        $resolved['srcset'] = $this->buildSrcset($product, $imageId, $widths === [] ? self::GRID_WIDTHS : $widths);
-
-        return $resolved;
     }
 
-    /**
-     * @param list<int> $widths
-     */
-    private function buildSrcset(ProductInterface $product, string $imageId, array $widths): string
+    private function buildCandidates(ProductInterface $product, string $imageId, array $widths): array
     {
         $candidates = [];
         foreach ($widths as $width) {
@@ -84,19 +86,17 @@ class ProductCard implements ArgumentInterface
             }
 
             try {
-                $url = $this->imageHelper->init($product, $imageId)->resize($width)->getUrl();
+                $url = (string)$this->imageHelper->init($product, $imageId)->resize($width)->getUrl();
             } catch (Throwable) {
                 continue;
             }
 
             if ($url !== '') {
-                $candidates[$width] = $url . ' ' . $width . 'w';
+                $candidates[$width] = ['url' => $url, 'width' => $width];
             }
         }
 
-        ksort($candidates);
-
-        return implode(', ', $candidates);
+        return array_values($candidates);
     }
 
     /**

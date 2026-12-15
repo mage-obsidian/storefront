@@ -9,9 +9,11 @@ declare(strict_types=1);
 
 namespace MageObsidian\Catalog\Test\Unit\ViewModel;
 
+use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Model\Product;
 use Magento\CatalogSearch\Block\SearchTermsLog;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\Router\ActionList;
 use Magento\Framework\Registry;
 use Magento\Framework\UrlInterface;
 use MageObsidian\Catalog\ViewModel\ReportBeacons;
@@ -27,9 +29,10 @@ class ReportBeaconsTest extends TestCase
     }
 
     private function viewModel(
-        ?Product $product = null,
+        ?ProductInterface $product = null,
         array $flags = [],
-        bool|\Throwable $cacheable = true
+        bool|\Throwable $cacheable = true,
+        ?ActionList $actionList = null
     ): ReportBeacons {
         $registry = $this->createMock(Registry::class);
         $registry->method('registry')->with('current_product')->willReturn($product);
@@ -51,7 +54,12 @@ class ReportBeaconsTest extends TestCase
             $searchTermsLog->method('isPageCacheable')->willReturn($cacheable);
         }
 
-        return new ReportBeacons($registry, $scopeConfig, $urlBuilder, $searchTermsLog);
+        if ($actionList === null) {
+            $actionList = $this->createStub(ActionList::class);
+            $actionList->method('get')->willReturn('Magento\\Reports\\Controller\\Report\\Product\\View');
+        }
+
+        return new ReportBeacons($registry, $scopeConfig, $urlBuilder, $searchTermsLog, $actionList);
     }
 
     private function product(int $id): Product
@@ -103,5 +111,53 @@ class ReportBeaconsTest extends TestCase
     public function testASearchTermsLogThatCannotAnswerMeansNoBeacon(): void
     {
         $this->assertNull($this->viewModel(null, [], new \RuntimeException('no header'))->searchTerms());
+    }
+
+    public function testAnyProductImplementationCarriesTheProductView(): void
+    {
+        $product = $this->createStub(ProductInterface::class);
+        $product->method('getId')->willReturn(7);
+
+        $this->assertSame(
+            ['url' => 'https://shop.test/reports/report_product/view', 'productId' => '7'],
+            $this->viewModel($product)->productView()
+        );
+    }
+
+    public function testAnInstanceWithoutTheProductViewControllerEmitsNoBeacon(): void
+    {
+        $actionList = $this->createMock(ActionList::class);
+        $actionList->expects($this->once())
+            ->method('get')
+            ->with('Magento_Reports', '', 'report_product', 'view')
+            ->willReturn(null);
+
+        $this->assertNull($this->viewModel($this->product(42), [], true, $actionList)->productView());
+    }
+
+    public function testACapabilityLookupThatFailsEmitsNoBeacon(): void
+    {
+        $actionList = $this->createStub(ActionList::class);
+        $actionList->method('get')->willThrowException(new \ReflectionException('no class'));
+
+        $this->assertNull($this->viewModel($this->product(42), [], true, $actionList)->productView());
+    }
+
+    public function testTheControllerIsLookedUpOncePerPage(): void
+    {
+        $actionList = $this->createMock(ActionList::class);
+        $actionList->expects($this->once())->method('get')->willReturn('Some\\Controller');
+        $viewModel = $this->viewModel($this->product(42), [], true, $actionList);
+
+        $viewModel->productView();
+        $viewModel->productView();
+    }
+
+    public function testTheControllerIsNotLookedUpWhenReportsAreSwitchedOff(): void
+    {
+        $actionList = $this->createMock(ActionList::class);
+        $actionList->expects($this->never())->method('get');
+
+        $this->viewModel($this->product(42), ['reports/options/enabled' => false], true, $actionList)->productView();
     }
 }

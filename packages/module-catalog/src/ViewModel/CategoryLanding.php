@@ -24,6 +24,8 @@ use Magento\Framework\Serialize\SerializerInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use MageObsidian\Catalog\Model\Category\LandingProductStats;
+use MageObsidian\Storefront\Api\ImageSourceDecoratorInterface;
+use MageObsidian\Storefront\Model\Image\ImageSource;
 use Throwable;
 
 class CategoryLanding implements ArgumentInterface
@@ -41,7 +43,8 @@ class CategoryLanding implements ArgumentInterface
         private readonly StoreManagerInterface $storeManager,
         private readonly CacheInterface $cache,
         private readonly SerializerInterface $serializer,
-        private readonly HttpContext $httpContext
+        private readonly HttpContext $httpContext,
+        private readonly ImageSourceDecoratorInterface $imageDecorator
     ) {
     }
 
@@ -163,6 +166,8 @@ class CategoryLanding implements ArgumentInterface
             LandingProductStats::IMAGE_ATTRIBUTE => $path !== '' ? $path : null,
         ]);
 
-        return (string)$this->imageHelper->init($product, self::TILE_IMAGE_ID)->getUrl();
+        $url = (string)$this->imageHelper->init($product, self::TILE_IMAGE_ID)->getUrl();
+
+        return $this->imageDecorator->decorate(new ImageSource($url))->getSrc();
     }
 }

@@ -25,6 +25,7 @@ use Magento\Framework\Url\Helper\Data as UrlHelper;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Tax\Helper\Data as TaxHelper;
+use MageObsidian\Catalog\Model\Product\ProductFormRegistry;
 use MageObsidian\Catalog\Service\Product\ConfigurableInitialState;
 use MageObsidian\Catalog\ViewModel\ProductView;
 use MageObsidian\Storefront\Model\MoneyFormatter;
@@ -51,7 +52,8 @@ class ProductViewTest extends TestCase
         ?OutputHelper $output = null,
         ?LayoutInterface $layout = null,
         ?Request $request = null,
-        ?TaxHelper $tax = null
+        ?TaxHelper $tax = null,
+        ?ProductFormRegistry $formRegistry = null
     ): ProductView {
         $registry = $this->createMock(Registry::class);
         $registry->method('registry')->with('current_product')->willReturn($product);
@@ -83,7 +85,8 @@ class ProductViewTest extends TestCase
             $layout ?? $this->createMock(LayoutInterface::class),
             $request,
             new ConfigurableInitialState(),
-            $tax ?? $this->createMock(TaxHelper::class)
+            $tax ?? $this->createMock(TaxHelper::class),
+            $formRegistry ?? new ProductFormRegistry()
         );
     }
 
@@ -260,7 +263,8 @@ class ProductViewTest extends TestCase
             $this->createMock(LayoutInterface::class),
             $this->createMock(Request::class),
             new ConfigurableInitialState(),
-            $this->createMock(TaxHelper::class)
+            $this->createMock(TaxHelper::class),
+            new ProductFormRegistry()
         );
 
         $this->assertSame('$%s', $view->getCurrencyFormat());
@@ -278,7 +282,8 @@ class ProductViewTest extends TestCase
             $this->createMock(LayoutInterface::class),
             $this->createMock(Request::class),
             new ConfigurableInitialState(),
-            $this->createMock(TaxHelper::class)
+            $this->createMock(TaxHelper::class),
+            new ProductFormRegistry()
         );
     }
 
@@ -453,5 +458,23 @@ class ProductViewTest extends TestCase
     public function testSpecificationsAreEmptyOffAProductPage(): void
     {
         $this->assertSame([], $this->viewModel(null)->getSpecifications());
+    }
+
+    public function testResolvesTheFormTemplateFromTheRegistryByTypeId(): void
+    {
+        $product = $this->createMock(Product::class);
+        $product->method('getTypeId')->willReturn('bundle');
+        $registry = new ProductFormRegistry(['simple' => 'a.twig', 'bundle' => 'b.twig']);
+
+        $this->assertSame('b.twig', $this->viewModel($product, null, null, null, null, $registry)->getFormTemplate());
+    }
+
+    public function testFallsBackToTheSimpleFormForAnUnregisteredType(): void
+    {
+        $product = $this->createMock(Product::class);
+        $product->method('getTypeId')->willReturn('giftcard');
+        $registry = new ProductFormRegistry(['simple' => 'a.twig']);
+
+        $this->assertSame('a.twig', $this->viewModel($product, null, null, null, null, $registry)->getFormTemplate());
     }
 }

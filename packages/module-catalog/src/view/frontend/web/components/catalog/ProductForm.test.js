@@ -69,7 +69,7 @@ function swatches() {
     });
 }
 
-function build() {
+function build(extra = {}) {
     return mount(ProductForm, {
         props: {
             config: config(),
@@ -79,6 +79,7 @@ function build() {
             uenc: "ENC",
             initialPrice: "$20.00",
             labels: LABELS,
+            ...extra,
         },
     });
 }
@@ -425,5 +426,215 @@ describe("ProductForm swatch types", () => {
         const wrapper = withSwatches({ 5: { value: "#ff0000" } });
 
         expect(wrapper.find('[data-option-id="5"] .pdp__swatch-chip').exists()).toBe(true);
+    });
+
+    describe("variant videos", () => {
+        const CLIP = "https://www.youtube-nocookie.com/embed/abc?autoplay=1&rel=0";
+
+        function withVideo() {
+            const cfg = JSON.parse(config());
+            cfg.images[11] = [
+                { full: "/red.jpg", img: "/red.jpg", thumb: "/red-t.jpg", isMain: true, caption: "Red tee", type: "image" },
+                {
+                    full: "/clip.jpg", img: "/clip.jpg", thumb: "/clip-t.jpg", caption: "Clip",
+                    type: "video", videoUrl: "https://youtu.be/abc",
+                },
+            ];
+            return JSON.stringify(cfg);
+        }
+
+        async function choose(wrapper) {
+            await wrapper.find('[data-option-id="5"]').trigger("click");
+            await wrapper.find('[data-option-id="7"]').trigger("click");
+        }
+
+        it("hands the gallery the resolved video of the variant's video tile", async () => {
+            const change = vi.fn();
+            events.observe(CatalogEvent.ProductGalleryChange, change);
+            const wrapper = build({
+                config: withVideo(),
+                variantVideos: JSON.stringify({
+                    11: { "https://youtu.be/abc": { provider: "youtube", embed: CLIP, watch: "https://www.youtube.com/watch?v=abc", title: "Red unboxing" } },
+                }),
+            });
+
+            await choose(wrapper);
+
+            const tiles = change.mock.calls[0][0].tiles;
+            expect(tiles).toHaveLength(2);
+            expect(tiles[0].video).toBeUndefined();
+            expect(tiles[1].video).toEqual({ embed: CLIP, title: "Red unboxing", provider: "youtube" });
+        });
+
+        it("keeps a video tile as a plain image when the server did not resolve its player", async () => {
+            const change = vi.fn();
+            events.observe(CatalogEvent.ProductGalleryChange, change);
+            const wrapper = build({ config: withVideo(), variantVideos: "{}" });
+
+            await choose(wrapper);
+
+            const tiles = change.mock.calls[0][0].tiles;
+            expect(tiles).toHaveLength(2);
+            expect(tiles[1].video).toBeUndefined();
+        });
+
+        it("never turns a plain image into a video", async () => {
+            const change = vi.fn();
+            events.observe(CatalogEvent.ProductGalleryChange, change);
+            const wrapper = build({
+                config: withVideo(),
+                variantVideos: JSON.stringify({ 11: { "https://youtu.be/abc": { embed: CLIP, title: "x", provider: "youtube" } } }),
+            });
+
+            await choose(wrapper);
+
+            expect(change.mock.calls[0][0].tiles[0].video).toBeUndefined();
+        });
+    });
+
+    describe("per-variant stock thresholds", () => {
+        const stock = JSON.stringify({
+            11: { inStock: true, left: 2 },
+            12: { inStock: false, left: null },
+        });
+
+        async function pick(wrapper, color, size) {
+            await wrapper.find(`[data-option-id="${color}"]`).trigger("click");
+            await wrapper.find(`[data-option-id="${size}"]`).trigger("click");
+            await flushPromises();
+        }
+
+        it("shows nothing until a variant resolves", () => {
+            expect(build({ variantStock: stock }).find("[data-variant-stock]").exists()).toBe(false);
+        });
+
+        it("shows the low-stock threshold of the chosen variant from the precomputed map", async () => {
+            const fetchSpy = vi.fn();
+            vi.stubGlobal("fetch", fetchSpy);
+            const wrapper = build({ variantStock: stock, labels: { ...LABELS, onlyLeft: "Only %1 left" } });
+
+            await pick(wrapper, "5", "7");
+
+            expect(wrapper.find("[data-variant-stock]").text()).toBe("Only 2 left");
+            expect(wrapper.find("[data-variant-stock]").attributes("data-stock-state")).toBe("low");
+            expect(fetchSpy).not.toHaveBeenCalled();
+            vi.unstubAllGlobals();
+        });
+
+        it("says so when the chosen variant is out of stock", async () => {
+            const wrapper = build({ variantStock: stock });
+
+            await pick(wrapper, "6", "8");
+
+            expect(wrapper.find("[data-variant-stock]").attributes("data-stock-state")).toBe("out");
+            expect(wrapper.find("[data-variant-stock]").text()).toBe("Out of stock");
+        });
+
+        it("shows nothing for a variant the map does not know or a malformed map", async () => {
+            const unknown = build({ variantStock: JSON.stringify({ 99: { inStock: true, left: null } }) });
+            await pick(unknown, "5", "7");
+            const broken = build({ variantStock: "nope" });
+            await pick(broken, "5", "7");
+
+            expect(unknown.find("[data-variant-stock]").exists()).toBe(false);
+            expect(broken.find("[data-variant-stock]").exists()).toBe(false);
+        });
+    });
+
+    describe("canonical buy form", () => {
+        it("marks the form as the buy form of the product and points it at the cart", () => {
+            const form = build().find("form");
+
+            expect(form.attributes("data-buy-form")).toBeDefined();
+            expect(form.attributes("data-product-id")).toBe("7");
+            expect(form.attributes("action")).toBe("/checkout/cart/add");
+            expect(form.attributes("method")).toBe("post");
+        });
+
+        it("mirrors the selection into native named controls", async () => {
+            const wrapper = build({ initialQty: 3 });
+            await flushPromises();
+            await wrapper.find('[data-option-id="5"]').trigger("click");
+            await wrapper.find('[data-option-id="7"]').trigger("click");
+            await flushPromises();
+
+            const data = new FormData(wrapper.find("form").element);
+
+            expect(data.get("product")).toBe("7");
+            expect(data.get("qty")).toBe("3");
+            expect(data.get("super_attribute[93]")).toBe("5");
+            expect(data.get("super_attribute[144]")).toBe("7");
+            expect(data.get("selected_configurable_option")).toBe("11");
+        });
+
+        it("carries only the product and quantity until options are chosen", async () => {
+            const wrapper = build();
+            await flushPromises();
+
+            const data = new FormData(wrapper.find("form").element);
+
+            expect([...data.keys()].sort()).toEqual(["product", "qty"]);
+        });
+    });
+
+    describe("fixed product tax per variant", () => {
+        const fpt = (display) =>
+            JSON.stringify({
+                display,
+                variants: {
+                    11: { total: 2.5, lines: [{ code: "recycling", label: "Recycling fee", amount: 2.5, amountExclTax: 2 }] },
+                },
+            });
+
+        async function pick(wrapper, color, size) {
+            await wrapper.find(`[data-option-id="${color}"]`).trigger("click");
+            await wrapper.find(`[data-option-id="${size}"]`).trigger("click");
+            await flushPromises();
+        }
+
+        it("lists the selected variant's fixed product tax when the store shows descriptions", async () => {
+            const wrapper = build({ variantFpt: fpt({ lines: true, total: false }) });
+
+            expect(wrapper.find("[data-fpt-lines]").exists()).toBe(false);
+            await pick(wrapper, "5", "7");
+
+            expect(wrapper.find("[data-fpt-lines]").text()).toContain("Recycling fee: $2.50");
+            expect(wrapper.text()).toContain("$20.00");
+        });
+
+        it("shows no lines for a variant that carries no tax", async () => {
+            const wrapper = build({ variantFpt: fpt({ lines: true, total: false }) });
+
+            await pick(wrapper, "6", "8");
+
+            expect(wrapper.find("[data-fpt-lines]").exists()).toBe(false);
+        });
+
+        it("splits the price from the final price when the store shows the total", async () => {
+            const wrapper = build({ variantFpt: fpt({ lines: true, total: true }) });
+
+            await pick(wrapper, "5", "7");
+
+            expect(wrapper.find(".pdp__price-final").text()).toBe("$17.50");
+            expect(wrapper.find("[data-fpt-final]").text()).toBe("Final Price: $20.00");
+        });
+
+        it("shows nothing extra when the store hides fixed product tax descriptions", async () => {
+            const wrapper = build({ variantFpt: fpt({ lines: false, total: false }) });
+
+            await pick(wrapper, "5", "7");
+
+            expect(wrapper.find("[data-fpt-lines]").exists()).toBe(false);
+            expect(wrapper.find("[data-fpt-final]").exists()).toBe(false);
+            expect(wrapper.find(".pdp__price-final").text()).toBe("$20.00");
+        });
+
+        it("ignores a malformed payload", async () => {
+            const wrapper = build({ variantFpt: "not json" });
+
+            await pick(wrapper, "5", "7");
+
+            expect(wrapper.find("[data-fpt-lines]").exists()).toBe(false);
+        });
     });
 });

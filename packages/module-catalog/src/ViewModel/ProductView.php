@@ -21,6 +21,7 @@ use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Tax\Helper\Data as TaxHelper;
+use MageObsidian\Catalog\Model\Product\ProductFormRegistry;
 use MageObsidian\Catalog\Service\Product\ConfigurableInitialState;
 use MageObsidian\Storefront\Model\MoneyFormatter;
 use Throwable;
@@ -51,6 +52,7 @@ class ProductView implements ArgumentInterface
      * @param Request $request
      * @param ConfigurableInitialState $configurableInitialState
      * @param TaxHelper $taxHelper
+     * @param ProductFormRegistry $formRegistry
      */
     public function __construct(
         private readonly Registry $registry,
@@ -62,8 +64,14 @@ class ProductView implements ArgumentInterface
         private readonly LayoutInterface $layout,
         private readonly Request $request,
         private readonly ConfigurableInitialState $configurableInitialState,
-        private readonly TaxHelper $taxHelper
+        private readonly TaxHelper $taxHelper,
+        private readonly ProductFormRegistry $formRegistry
     ) {
+    }
+
+    public function getFormTemplate(): string
+    {
+        return $this->formRegistry->getTemplate($this->getTypeId());
     }
 
     /**

@@ -9,12 +9,23 @@ declare(strict_types=1);
 
 namespace MageObsidian\Catalog\Test\Unit\Service\Product;
 
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use MageObsidian\Catalog\Service\Product\VideoEmbed;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class VideoEmbedTest extends TestCase
 {
+    private function embed(array $flags = []): VideoEmbed
+    {
+        $config = $this->createStub(ScopeConfigInterface::class);
+        $config->method('isSetFlag')->willReturnCallback(
+            static fn (string $path): bool => $flags[$path] ?? false
+        );
+
+        return new VideoEmbed($config);
+    }
+
     public static function youtubeAddresses(): array
     {
         return [
@@ -36,7 +47,7 @@ class VideoEmbedTest extends TestCase
             'provider' => 'youtube',
             'embed' => 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0',
             'watch' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-        ], (new VideoEmbed())->resolve($address));
+        ], $this->embed()->resolve($address));
     }
 
     public static function vimeoAddresses(): array
@@ -55,14 +66,14 @@ class VideoEmbedTest extends TestCase
             'provider' => 'vimeo',
             'embed' => 'https://player.vimeo.com/video/76979871?autoplay=1',
             'watch' => 'https://vimeo.com/76979871',
-        ], (new VideoEmbed())->resolve($address));
+        ], $this->embed()->resolve($address));
     }
 
     public function testAnUnlistedVimeoVideoKeepsItsHash(): void
     {
         $this->assertSame(
             'https://player.vimeo.com/video/76979871?autoplay=1&h=abc123def4',
-            (new VideoEmbed())->resolve('https://vimeo.com/76979871/abc123def4')['embed']
+            $this->embed()->resolve('https://vimeo.com/76979871/abc123def4')['embed']
         );
     }
 
@@ -84,6 +95,84 @@ class VideoEmbedTest extends TestCase
     #[DataProvider('refused')]
     public function testAnythingElseIsRefused(string $address): void
     {
-        $this->assertNull((new VideoEmbed())->resolve($address));
+        $this->assertNull($this->embed()->resolve($address));
+    }
+
+    public function testAVimeoHashInTheQueryIsCarriedToThePlayer(): void
+    {
+        $this->assertSame([
+            'provider' => 'vimeo',
+            'embed' => 'https://player.vimeo.com/video/76979871?autoplay=1&h=abc123def4',
+            'watch' => 'https://vimeo.com/76979871/abc123def4',
+        ], $this->embed()->resolve('https://player.vimeo.com/video/76979871?h=abc123def4'));
+    }
+
+    public function testAQueryHashThatIsNotHexadecimalIsDropped(): void
+    {
+        $this->assertSame(
+            'https://player.vimeo.com/video/76979871?autoplay=1',
+            $this->embed()->resolve('https://vimeo.com/76979871?h=<script>')['embed']
+        );
+    }
+
+    public function testThePathHashWinsOverTheQueryHash(): void
+    {
+        $this->assertSame(
+            'https://player.vimeo.com/video/76979871?autoplay=1&h=aaaa',
+            $this->embed()->resolve('https://vimeo.com/76979871/aaaa?h=bbbb')['embed']
+        );
+    }
+
+    public function testShowRelatedTurnsOnYoutubeRelatedVideos(): void
+    {
+        $embed = $this->embed([VideoEmbed::SHOW_RELATED_PATH => true])
+            ->resolve('https://youtu.be/dQw4w9WgXcQ')['embed'];
+
+        $this->assertSame('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=1', $embed);
+    }
+
+    public function testAutoRestartLoopsYoutubeThroughItsOwnPlaylist(): void
+    {
+        $embed = $this->embed([VideoEmbed::AUTO_RESTART_PATH => true])
+            ->resolve('https://youtu.be/dQw4w9WgXcQ')['embed'];
+
+        $this->assertSame(
+            'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0&loop=1&playlist=dQw4w9WgXcQ',
+            $embed
+        );
+    }
+
+    public function testAutoRestartLoopsVimeoAfterTheHash(): void
+    {
+        $embed = $this->embed([VideoEmbed::AUTO_RESTART_PATH => true])
+            ->resolve('https://vimeo.com/76979871/abc123def4')['embed'];
+
+        $this->assertSame('https://player.vimeo.com/video/76979871?autoplay=1&h=abc123def4&loop=1', $embed);
+    }
+
+    public function testShowRelatedDoesNotChangeVimeo(): void
+    {
+        $embed = $this->embed([VideoEmbed::SHOW_RELATED_PATH => true])
+            ->resolve('https://vimeo.com/76979871')['embed'];
+
+        $this->assertSame('https://player.vimeo.com/video/76979871?autoplay=1', $embed);
+    }
+
+    public function testTheBasePlaybackSettingIsNeverConsultedSoNoThirdPartyLoadsWithThePage(): void
+    {
+        $paths = [];
+        $config = $this->createStub(ScopeConfigInterface::class);
+        $config->method('isSetFlag')->willReturnCallback(
+            static function (string $path) use (&$paths): bool {
+                $paths[] = $path;
+
+                return $path === 'catalog/product_video/play_if_base';
+            }
+        );
+
+        $embed = (new VideoEmbed($config))->resolve('https://youtu.be/dQw4w9WgXcQ')['embed'];
+
+        $this->assertNotContains('catalog/product_video/play_if_base', $paths);
+        $this->assertSame('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0', $embed);
     }
 }

@@ -9,9 +9,10 @@ declare(strict_types=1);
 
 namespace MageObsidian\Catalog\ViewModel;
 
-use Magento\Catalog\Model\Product;
+use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\CatalogSearch\Block\SearchTermsLog;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\Router\ActionList;
 use Magento\Framework\Registry;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
@@ -24,11 +25,20 @@ class ReportBeacons implements ArgumentInterface
 
     private const string PRODUCT_VIEW_ENABLED = 'reports/options/product_view_enabled';
 
+    private const string REPORTS_MODULE = 'Magento_Reports';
+
+    private const string PRODUCT_VIEW_NAMESPACE = 'report_product';
+
+    private const string PRODUCT_VIEW_ACTION = 'view';
+
+    private ?bool $productViewAvailable = null;
+
     public function __construct(
         private readonly Registry $registry,
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly UrlInterface $urlBuilder,
-        private readonly SearchTermsLog $searchTermsLog
+        private readonly SearchTermsLog $searchTermsLog,
+        private readonly ActionList $actionList
     ) {
     }
 
@@ -39,7 +49,11 @@ class ReportBeacons implements ArgumentInterface
         }
 
         $product = $this->registry->registry('current_product');
-        if (!$product instanceof Product || !$product->getId()) {
+        if (!$product instanceof ProductInterface || !$product->getId()) {
+            return null;
+        }
+
+        if (!$this->isProductViewAvailable()) {
             return null;
         }
 
@@ -60,6 +74,26 @@ class ReportBeacons implements ArgumentInterface
         }
 
         return ['url' => $this->urlBuilder->getUrl('catalogsearch/searchTermsLog/save')];
+    }
+
+    private function isProductViewAvailable(): bool
+    {
+        if ($this->productViewAvailable !== null) {
+            return $this->productViewAvailable;
+        }
+
+        try {
+            $controller = $this->actionList->get(
+                self::REPORTS_MODULE,
+                '',
+                self::PRODUCT_VIEW_NAMESPACE,
+                self::PRODUCT_VIEW_ACTION
+            );
+        } catch (Throwable) {
+            $controller = null;
+        }
+
+        return $this->productViewAvailable = $controller !== null;
     }
 
     private function isEnabled(string $path): bool

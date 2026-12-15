@@ -15,6 +15,9 @@ use Magento\Catalog\Helper\Image as ImageHelper;
 use Magento\Checkout\Helper\Cart as CartHelper;
 use Magento\Framework\Url\Helper\Data as UrlHelper;
 use MageObsidian\Catalog\ViewModel\ProductCard;
+use MageObsidian\Storefront\Api\ImageSourceDecoratorInterface;
+use MageObsidian\Storefront\Model\Image\ImageSource;
+use MageObsidian\Storefront\Model\Image\ImageSourceDecoratorPool;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -37,12 +40,14 @@ class ProductCardTest extends TestCase
     private function card(
         ?CartHelper $cartHelper = null,
         ?UrlHelper $urlHelper = null,
-        ?ImageHelper $imageHelper = null
+        ?ImageHelper $imageHelper = null,
+        ?ImageSourceDecoratorInterface $decorator = null
     ): ProductCard {
         return new ProductCard(
             $cartHelper ?? $this->createMock(CartHelper::class),
             $urlHelper ?? $this->createMock(UrlHelper::class),
-            $imageHelper ?? $this->createMock(ImageHelper::class)
+            $imageHelper ?? $this->createMock(ImageHelper::class),
+            $decorator ?? new ImageSourceDecoratorPool()
         );
     }
 
@@ -196,5 +201,27 @@ class ProductCardTest extends TestCase
         $image = $card->getImage($this->product(true, false), 'category_page_grid', [240, 320]);
 
         $this->assertSame('https://acme.test/320.jpg 320w', $image['srcset']);
+    }
+
+    public function testTheImageGoesThroughTheDecoratorKeepingWidthDescriptors(): void
+    {
+        $decorator = $this->createStub(ImageSourceDecoratorInterface::class);
+        $decorator->method('decorate')->willReturnCallback(
+            static fn (ImageSource $source): ImageSource => $source
+                ->withSrc('https://cdn.test/base.jpg')
+                ->withCandidates(array_map(
+                    static fn (array $candidate): array => ['url' => 'https://cdn.test/' . basename($candidate['url'])] + $candidate,
+                    $source->getCandidates()
+                ))
+        );
+        $helper = $this->imageHelper(['https://acme.test/base.jpg', 'https://acme.test/240.jpg', 'https://acme.test/320.jpg', 'https://acme.test/480.jpg']);
+
+        $image = $this->card(null, null, $helper, $decorator)->getImage($this->createMock(Product::class), 'category_page_grid');
+
+        $this->assertSame('https://cdn.test/base.jpg', $image['src']);
+        $this->assertSame(
+            'https://cdn.test/240.jpg 240w, https://cdn.test/320.jpg 320w, https://cdn.test/480.jpg 480w',
+            $image['srcset']
+        );
     }
 }
