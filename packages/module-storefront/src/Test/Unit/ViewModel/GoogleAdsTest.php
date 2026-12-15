@@ -11,6 +11,7 @@ namespace MageObsidian\Storefront\Test\Unit\ViewModel;
 
 use Magento\Checkout\Model\Session;
 use Magento\Cookie\Helper\Cookie as CookieHelper;
+use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\GoogleGtag\Model\Config\GtagConfig;
 use Magento\Sales\Model\Order;
 use Magento\Store\Api\Data\WebsiteInterface;
@@ -114,5 +115,32 @@ class GoogleAdsTest extends TestCase
     public function testWithoutAPlacedOrderThereIsNoConversion(): void
     {
         $this->assertArrayNotHasKey('conversion', $this->viewModel()->conversion());
+    }
+
+    public function testSuppressesLegacyOutputWhenModuleGoogleAnalyticsIsEnabled(): void
+    {
+        $this->assertSame('4.5.0', GoogleAds::DEPRECATED_SINCE);
+        $this->assertSame('5.0.0', GoogleAds::REMOVED_IN);
+        $this->assertSame('mage-obsidian/module-google-analytics', GoogleAds::REPLACEMENT_PACKAGE);
+
+        $config = $this->createStub(GtagConfig::class);
+        $config->method('isGoogleAdwordsConfigurable')->willReturn(true);
+        $config->method('isGoogleAdwordsActive')->willReturn(true);
+
+        $moduleManager = $this->createMock(ModuleManager::class);
+        $moduleManager->method('isEnabled')
+            ->with('MageObsidian_GoogleAnalytics')
+            ->willReturn(true);
+
+        $vm = new GoogleAds(
+            $config,
+            $this->createStub(CookieHelper::class),
+            $this->createStub(StoreManagerInterface::class),
+            $this->createStub(Session::class),
+            $moduleManager
+        );
+
+        $this->assertSame([], $vm->tag());
+        $this->assertSame([], $vm->conversion());
     }
 }

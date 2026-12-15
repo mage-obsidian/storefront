@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace MageObsidian\Storefront\Test\Unit\ViewModel;
 
 use Magento\Cookie\Helper\Cookie as CookieHelper;
+use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\GoogleAdwords\Helper\Data;
 use Magento\Store\Api\Data\WebsiteInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -109,5 +110,30 @@ class LegacyGoogleAdsConversionTest extends TestCase
     public function testThePixelStaysOutForAShopperWhoHasNotAcceptedCookies(): void
     {
         $this->assertSame('', $this->viewModel(restricted: true, declined: true)->pixelUrl());
+    }
+
+    public function testSuppressesLegacyConversionWhenModuleGoogleAnalyticsIsEnabled(): void
+    {
+        $this->assertSame('4.5.0', LegacyGoogleAdsConversion::DEPRECATED_SINCE);
+        $this->assertSame('5.0.0', LegacyGoogleAdsConversion::REMOVED_IN);
+        $this->assertSame('mage-obsidian/module-google-analytics', LegacyGoogleAdsConversion::REPLACEMENT_PACKAGE);
+
+        $helper = $this->createStub(Data::class);
+        $helper->method('isGoogleAdwordsActive')->willReturn(true);
+
+        $moduleManager = $this->createMock(ModuleManager::class);
+        $moduleManager->method('isEnabled')
+            ->with('MageObsidian_GoogleAnalytics')
+            ->willReturn(true);
+
+        $vm = new LegacyGoogleAdsConversion(
+            $helper,
+            $this->createStub(CookieHelper::class),
+            $this->createStub(StoreManagerInterface::class),
+            $moduleManager
+        );
+
+        $this->assertSame([], $vm->conversion());
+        $this->assertSame('', $vm->pixelUrl());
     }
 }

@@ -3,7 +3,12 @@
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import { beforeEach, describe, expect, it } from "vitest";
-import { startConversion, type ConversionConfig } from "./google-conversion.ts";
+import { claimGoogleAnalyticsConsumer, resetAnalyticsBus } from "./analytics-events.ts";
+import {
+    LEGACY_GOOGLE_CONVERSION_SHIM_DEPRECATED,
+    startConversion,
+    type ConversionConfig,
+} from "./google-conversion.ts";
 
 const CONFIG: ConversionConfig = {
     isCookieRestrictionModeEnabled: false,
@@ -29,6 +34,7 @@ const declare = (config: Partial<ConversionConfig>): void => {
 const globals = (): Record<string, unknown> => window as unknown as Record<string, unknown>;
 
 beforeEach(() => {
+    resetAnalyticsBus();
     document.body.innerHTML = "";
     document.head.querySelectorAll("script").forEach((script) => script.remove());
     Object.keys(CONFIG.variables).forEach((name) => delete globals()[name]);
@@ -110,5 +116,21 @@ describe("startConversion", () => {
         startConversion(document, window);
 
         expect(document.head.querySelectorAll("script")).toHaveLength(1);
+    });
+
+    it("declares 4.5 deprecation metadata and yields when module-google-analytics claims conversion", () => {
+        expect(LEGACY_GOOGLE_CONVERSION_SHIM_DEPRECATED).toEqual({
+            since: "4.5.0",
+            removeIn: "5.0.0",
+            replacement: "mage-obsidian/module-google-analytics",
+        });
+
+        declare({});
+        const release = claimGoogleAnalyticsConsumer();
+        startConversion(document, window);
+
+        expect(globals().google_conversion_id).toBeUndefined();
+        expect(document.head.querySelectorAll("script")).toHaveLength(0);
+        release();
     });
 });

@@ -49,6 +49,12 @@ export default defineConfig({
             "MageObsidian_Storefront::js/consent": fileURLToPath(
                 new URL("./src/view/frontend/web/js/consent.ts", import.meta.url),
             ),
+            "MageObsidian_Storefront::js/analytics-events": fileURLToPath(
+                new URL("./src/view/frontend/web/js/analytics-events.ts", import.meta.url),
+            ),
+            "MageObsidian_Storefront::js/analytics-dom": fileURLToPath(
+                new URL("./src/view/frontend/web/js/analytics-dom.ts", import.meta.url),
+            ),
             "MageObsidian_Storefront::js/deferred-scripts": fileURLToPath(
                 new URL("./src/view/frontend/web/js/deferred-scripts.ts", import.meta.url),
             ),

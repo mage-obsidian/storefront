@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!--
+ This file is part of the MageObsidian - GoogleAnalytics project.
+
+ SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+ SPDX-License-Identifier: MIT
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="gtag.google.adwords" remove="true"/>
+        <referenceBlock name="google.adwords.code" remove="true"/>
+        <referenceBlock name="obsidian.google_analytics">
+            <arguments>
+                <argument name="defer_until" xsi:type="string">now</argument>
+                <argument name="defer_reason" xsi:type="string">a purchase reported on the shopper's next move is a purchase never reported</argument>
+            </arguments>
+        </referenceBlock>
+        <referenceContainer name="content">
+            <block class="MageObsidian\ModernFrontend\Block\Template" name="obsidian.google_analytics.legacy_adwords"
+                   template="MageObsidian_GoogleAnalytics::legacy-adwords.twig" cacheable="false">
+                <arguments>
+                    <argument name="legacy_ads" xsi:type="object">MageObsidian\GoogleAnalytics\ViewModel\LegacyAdsConfig</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

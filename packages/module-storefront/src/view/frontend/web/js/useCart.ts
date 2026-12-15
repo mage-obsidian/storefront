@@ -12,10 +12,12 @@
  * updates everywhere, FPC-safe.
  */
 import { requireCookies } from 'mage-obsidian/runtime/cookies.ts';
+import { store } from 'mage-obsidian/runtime/store.ts';
 import { computed } from 'vue';
 import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
 import events from 'MageObsidian_ModernFrontend::js/events';
-import { shape, text } from 'MageObsidian_ModernFrontend::js/payload';
+import { list, num, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
+import { emitAnalytics, type AnalyticsItem } from 'MageObsidian_Storefront::js/analytics-events';
 import {
     MutationPhase,
     mutationEvent,
@@ -100,6 +102,211 @@ function sameOriginUrl(url: string): string {
 
 const addAnswer = shape({ backUrl: text(null) });
 
+const cartOptionValue = (value: unknown): string | string[] =>
+    Array.isArray(value) ? list(text(''))(value) : text('')(value);
+
+const cartLineAnalytics = shape({
+    item_id: text(''),
+    product_id: text(''),
+    product_sku: text(''),
+    product_name: text(''),
+    product_price_value: num(null),
+    product_price: text(''),
+    qty: num(0),
+    options: list(shape({ label: text(''), value: cartOptionValue })),
+});
+
+const cartSectionAnalytics = shape({
+    items: list(cartLineAnalytics),
+});
+
+const formAnalyticsHint = shape({
+    id: text(''),
+    sku: text(''),
+    name: text(''),
+    price: num(0),
+    quantity: num(1),
+    category: text(''),
+    variant: text(''),
+});
+
+type DecodedCartLine = NonNullable<Decoded<typeof cartLineAnalytics>>;
+
+function roundMoney(amount: number): number {
+    return Math.round(amount * 100) / 100;
+}
+
+function unescapeText(raw: string): string {
+    if (!raw.includes('&') || typeof document === 'undefined') {
+        return raw;
+    }
+    const textarea = document.createElement('textarea');
+    textarea.innerHTML = raw;
+    return textarea.value;
+}
+
+function parseFormattedMoney(raw: string): number {
+    if (raw === '') {
+        return 0;
+    }
+    const stripped = raw.replace(/<[^>]*>/g, '');
+    const currencyCfg = store()?.currency;
+    const decimal = currencyCfg?.decimalSymbol || '.';
+    const group = currencyCfg?.groupSymbol || ',';
+    const withoutGroup = group !== '' ? stripped.split(group).join('') : stripped;
+    const normalized = decimal !== '.' ? withoutGroup.replace(decimal, '.') : withoutGroup;
+    const match = normalized.match(/-?\d+(?:\.\d+)?/);
+    const parsed = match ? Number(match[0]) : 0;
+    return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function lineUnitPrice(line: DecodedCartLine): number {
+    if (line.product_price_value !== null) {
+        return roundMoney(line.product_price_value);
+    }
+    return roundMoney(parseFormattedMoney(line.product_price));
+}
+
+function lineVariant(line: DecodedCartLine): string | undefined {
+    if (line.options.length === 0) {
+        return undefined;
+    }
+    const parts = line.options
+        .map((option) => (Array.isArray(option.value) ? option.value.join(', ') : option.value))
+        .map((val) => val.replace(/<[^>]*>/g, '').trim())
+        .filter((val) => val !== '');
+    return parts.length > 0 ? parts.join(' / ') : undefined;
+}
+
+function toCartAnalyticsItem(line: DecodedCartLine, quantity: number): AnalyticsItem {
+    const id = line.product_id || line.item_id || line.product_sku;
+    const sku = line.product_sku || id;
+    const variant = lineVariant(line);
+    return {
+        id,
+        sku,
+        name: unescapeText(line.product_name),
+        price: lineUnitPrice(line),
+        quantity,
+        ...(variant !== undefined ? { variant } : {}),
+    };
+}
+
+function snapshotCartLines(rawSection: unknown): Map<string, DecodedCartLine> {
+    const decoded = cartSectionAnalytics(rawSection);
+    const lines = new Map<string, DecodedCartLine>();
+    for (const item of decoded?.items ?? []) {
+        if (item.item_id !== '') {
+            lines.set(item.item_id, item);
+        }
+    }
+    return lines;
+}
+
+function readFormHint(form: HTMLFormElement): AnalyticsItem | null {
+    const raw =
+        form.getAttribute('data-analytics-item') ??
+        form.closest?.('[data-analytics-item]')?.getAttribute('data-analytics-item') ??
+        null;
+    if (!raw) {
+        return null;
+    }
+    try {
+        const parsed = formAnalyticsHint(JSON.parse(raw));
+        if (!parsed || (parsed.id === '' && parsed.sku === '' && parsed.name === '')) {
+            return null;
+        }
+        return {
+            id: parsed.id || parsed.sku,
+            sku: parsed.sku || parsed.id,
+            name: parsed.name,
+            price: parsed.price,
+            quantity: parsed.quantity > 0 ? parsed.quantity : 1,
+            ...(parsed.category !== '' ? { category: parsed.category } : {}),
+            ...(parsed.variant !== '' ? { variant: parsed.variant } : {}),
+        };
+    } catch {
+        return null;
+    }
+}
+
+async function emitCartMutationAnalytics(
+    operation: CartOperation,
+    body: FormData,
+    beforeLines: Map<string, DecodedCartLine>,
+    afterLines: Map<string, DecodedCartLine>,
+    hint: AnalyticsItem | null = null,
+): Promise<void> {
+    const currency = store()?.currency.code ?? '';
+    if (currency === '') {
+        return;
+    }
+
+    if (operation === CartOperation.Add) {
+        const added: AnalyticsItem[] = [];
+        for (const [id, afterLine] of afterLines.entries()) {
+            const delta = afterLine.qty - (beforeLines.get(id)?.qty ?? 0);
+            if (delta > 0) {
+                added.push(toCartAnalyticsItem(afterLine, delta));
+            }
+        }
+        if (added.length === 0 && hint !== null) {
+            const requestedQty = Math.max(1, Number(body.get(QTY_FIELD)) || hint.quantity || 1);
+            added.push({ ...hint, quantity: requestedQty });
+        }
+        if (added.length > 0) {
+            const value = roundMoney(added.reduce((sum, item) => sum + item.price * item.quantity, 0));
+            await emitAnalytics('analytics:add_to_cart', { currency, value, items: added });
+        }
+        return;
+    }
+
+    if (operation === CartOperation.RemoveItem) {
+        const requestedId = String(body.get('item_id') ?? '');
+        const removed: AnalyticsItem[] = [];
+        for (const [id, beforeLine] of beforeLines.entries()) {
+            if (requestedId !== '' && id !== requestedId && beforeLines.has(requestedId)) {
+                continue;
+            }
+            const nextQty = afterLines.get(id)?.qty ?? 0;
+            const delta = beforeLine.qty - nextQty;
+            if (delta > 0) {
+                removed.push(toCartAnalyticsItem(beforeLine, delta));
+            }
+        }
+        if (removed.length > 0) {
+            const value = roundMoney(removed.reduce((sum, item) => sum + item.price * item.quantity, 0));
+            await emitAnalytics('analytics:remove_from_cart', { currency, value, items: removed });
+        }
+        return;
+    }
+
+    if (operation === CartOperation.UpdateQty) {
+        const added: AnalyticsItem[] = [];
+        const removed: AnalyticsItem[] = [];
+        for (const [id, afterLine] of afterLines.entries()) {
+            const delta = afterLine.qty - (beforeLines.get(id)?.qty ?? 0);
+            if (delta > 0) {
+                added.push(toCartAnalyticsItem(afterLine, delta));
+            }
+        }
+        for (const [id, beforeLine] of beforeLines.entries()) {
+            const delta = beforeLine.qty - (afterLines.get(id)?.qty ?? 0);
+            if (delta > 0) {
+                removed.push(toCartAnalyticsItem(beforeLine, delta));
+            }
+        }
+        if (added.length > 0) {
+            const value = roundMoney(added.reduce((sum, item) => sum + item.price * item.quantity, 0));
+            await emitAnalytics('analytics:add_to_cart', { currency, value, items: added });
+        }
+        if (removed.length > 0) {
+            const value = roundMoney(removed.reduce((sum, item) => sum + item.price * item.quantity, 0));
+            await emitAnalytics('analytics:remove_from_cart', { currency, value, items: removed });
+        }
+    }
+}
+
 async function readBackUrl(response: Response): Promise<string> {
     if (typeof response.json !== 'function') {
         return '';
@@ -143,7 +350,12 @@ export function useCart() {
      * which we reload alongside `cart`, and its text is handed back to the
      * caller so the toast can say what actually went wrong.
      */
-    async function post(operation: CartOperation, action: string, body: FormData): Promise<CartResult> {
+    async function post(
+        operation: CartOperation,
+        action: string,
+        body: FormData,
+        hint: AnalyticsItem | null = null,
+    ): Promise<CartResult> {
         if (!requireCookies()) {
             return { ok: false };
         }
@@ -151,6 +363,7 @@ export function useCart() {
             body.set('form_key', getFormKey());
         }
 
+        const beforeLines = snapshotCartLines(customerData.section(CART_SECTION));
         const request = await events.dispatch(
             mutationEvent(CART_DOMAIN, operation, MutationPhase.Before),
             { operation, action, body, cancelled: false },
@@ -198,8 +411,14 @@ export function useCart() {
                 ...request,
                 result,
             });
-        } else if (operation === CartOperation.Add && backUrl !== '') {
-            window.location.assign(backUrl);
+        } else {
+            if (!updatesSavedItem) {
+                const afterLines = snapshotCartLines(customerData.section(CART_SECTION));
+                await emitCartMutationAnalytics(operation, request.body, beforeLines, afterLines, hint);
+            }
+            if (operation === CartOperation.Add && backUrl !== '') {
+                window.location.assign(backUrl);
+            }
         }
 
         return result;
@@ -209,7 +428,7 @@ export function useCart() {
      * Add from a server-rendered add-to-cart form (simple/virtual/downloadable).
      */
     function addFromForm(form: HTMLFormElement): Promise<CartResult> {
-        return post(CartOperation.Add, form.action, new FormData(form));
+        return post(CartOperation.Add, form.action, new FormData(form), readFormHint(form));
     }
 
     /**

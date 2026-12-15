@@ -1,0 +1,16 @@
+{#
+ This file is part of the MageObsidian - GoogleAnalytics project.
+
+ SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+ SPDX-License-Identifier: MIT
+#}
+{% set config = block.getGoogleAnalytics() %}
+{% set until = block.getDeferUntil()|default('interaction') %}
+{% if config and config.isEnabled() %}
+    <script type="application/json"
+            data-google-analytics-consumer
+            data-until="{{ until|escape_html_attr }}"
+            {% if until == 'now' %}data-reason="{{ block.getDeferReason()|default('declared by the page')|escape_html_attr }}"{% endif %}>{{ config.toJson()|raw }}</script>
+    {{ script('MageObsidian_Storefront::js/deferred-scripts') }}
+    {{ script('MageObsidian_GoogleAnalytics::js/google-analytics') }}
+{% endif %}

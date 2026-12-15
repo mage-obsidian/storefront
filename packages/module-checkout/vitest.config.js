@@ -102,6 +102,9 @@ export default defineConfig({
             "MageObsidian_Storefront::js/currency": fileURLToPath(
                 new URL("../module-storefront/src/view/frontend/web/js/currency.ts", import.meta.url),
             ),
+            "MageObsidian_Storefront::js/analytics-events": fileURLToPath(
+                new URL("../module-storefront/src/view/frontend/web/js/analytics-events.ts", import.meta.url),
+            ),
             "MageObsidian_Storefront::js/address": fileURLToPath(
                 new URL("../module-storefront/src/view/frontend/web/js/address.ts", import.meta.url),
             ),
