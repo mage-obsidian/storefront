@@ -5,18 +5,25 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { computed, ref, onMounted, onBeforeUnmount } from "vue";
+import { computed, nextTick, ref, onMounted, onBeforeUnmount } from "vue";
 import Icon from "MageObsidian_ModernFrontend::elements/Icon";
 import {
     LEGACY_TOAST_EVENT,
     NotificationTone,
+    admit,
+    findDuplicate,
     onNotification,
+    resolveToastPolicy,
+    toastKey,
     type NotificationEvent,
 } from "MageObsidian_Storefront::js/notifications";
 
 interface ToastItem extends NotificationEvent {
     id: number;
-    duration: number;
+    key: string;
+    count: number;
+    persistent: boolean;
+    duration: number | null;
 }
 
 interface Countdown {
@@ -32,10 +39,9 @@ const props = withDefaults(
     { labels: () => ({}) },
 );
 
-const DEFAULT_DURATION = 3200;
-const MAX_DURATION = 12000;
-const MS_PER_CHARACTER = 90;
-const MAX_VISIBLE = 4;
+const HOLD_POINTER = "pointer";
+const HOLD_FOCUS = "focus";
+const HOLD_HIDDEN = "hidden";
 
 const TONE_STYLES: Record<NotificationTone, { bar: string; ink: string; icon: string }> = {
     [NotificationTone.Success]: {
@@ -64,6 +70,9 @@ let nextId = 0;
 const toasts = ref<ToastItem[]>([]);
 const paused = ref(false);
 const countdowns = new Map<number, Countdown>();
+const holds = new Set<string>();
+const host = ref<HTMLElement | null>(null);
+let restoreTarget: HTMLElement | null = null;
 let unobserve: (() => void) | null = null;
 
 const dismissLabel = computed(() => props.labels?.dismiss ?? "Dismiss");
@@ -89,13 +98,6 @@ function styleFor(toast: ToastItem): { bar: string; ink: string; icon: string } 
     return TONE_STYLES[toast.tone] ?? TONE_STYLES[NotificationTone.Notice];
 }
 
-function durationFor(message: string, requested?: number): number {
-    if (typeof requested === "number" && requested > 0) {
-        return requested;
-    }
-    return Math.min(MAX_DURATION, Math.max(DEFAULT_DURATION, message.length * MS_PER_CHARACTER));
-}
-
 function clearCountdown(id: number): void {
     const countdown = countdowns.get(id);
     if (countdown?.timer) {
@@ -109,6 +111,14 @@ function dismiss(id: number): void {
     toasts.value = toasts.value.filter((t) => t.id !== id);
 }
 
+function arm(id: number, duration: number): void {
+    countdowns.set(id, {
+        timer: paused.value ? null : setTimeout(() => dismiss(id), duration),
+        remaining: duration,
+        startedAt: Date.now(),
+    });
+}
+
 function show({
     message,
     tone = NotificationTone.Success,
@@ -118,32 +128,76 @@ function show({
     if (!message) {
         return;
     }
-    const duration = durationFor(message, durationMs);
-    const toast: ToastItem = { id: ++nextId, message, tone, html, duration };
-    const next = [...toasts.value, toast];
-    while (next.length > MAX_VISIBLE) {
-        const dropped = next.shift();
-        if (dropped) {
-            clearCountdown(dropped.id);
+
+    const policy = resolveToastPolicy({ message, tone, html, durationMs });
+    const key = toastKey({ message, tone, html });
+    const existing = findDuplicate(toasts.value, key);
+    if (existing) {
+        existing.count += 1;
+        if (policy.durationMs !== null) {
+            clearCountdown(existing.id);
+            arm(existing.id, policy.durationMs);
         }
+        return;
     }
-    toasts.value = next;
 
-    countdowns.set(toast.id, {
-        timer: setTimeout(() => dismiss(toast.id), duration),
-        remaining: duration,
-        startedAt: Date.now(),
-    });
+    const toast: ToastItem = {
+        id: ++nextId,
+        key,
+        count: 1,
+        message,
+        tone,
+        html,
+        persistent: policy.persistent,
+        duration: policy.durationMs,
+    };
+    const admitted = admit(toasts.value, toast);
+    admitted.evicted.forEach((dropped) => clearCountdown(dropped.id));
+    toasts.value = admitted.toasts;
+
+    if (policy.durationMs !== null) {
+        arm(toast.id, policy.durationMs);
+    }
 }
 
-// Closing releases the whole stack: the row goes away under the pointer, so its
-// `mouseleave` may never fire and the survivors would hang paused forever.
+function restoreFocus(): void {
+    const target = restoreTarget;
+    restoreTarget = null;
+    if (target?.isConnected) {
+        target.focus();
+    }
+}
+
 function close(id: number): void {
+    const hadFocus = host.value?.contains(document.activeElement) ?? false;
     dismiss(id);
-    resume();
+    holds.delete(HOLD_POINTER);
+    holds.delete(HOLD_FOCUS);
+    sync();
+    if (hadFocus) {
+        void nextTick(restoreFocus);
+    }
 }
 
-function pause(): void {
+function sync(): void {
+    if (holds.size > 0) {
+        pauseAll();
+    } else {
+        resumeAll();
+    }
+}
+
+function hold(reason: string): void {
+    holds.add(reason);
+    sync();
+}
+
+function release(reason: string): void {
+    holds.delete(reason);
+    sync();
+}
+
+function pauseAll(): void {
     paused.value = true;
     countdowns.forEach((countdown) => {
         if (!countdown.timer) {
@@ -155,7 +209,7 @@ function pause(): void {
     });
 }
 
-function resume(): void {
+function resumeAll(): void {
     paused.value = false;
     countdowns.forEach((countdown, id) => {
         if (countdown.timer) {
@@ -166,22 +220,79 @@ function resume(): void {
     });
 }
 
+function onFocusIn(event: FocusEvent): void {
+    const origin = event.relatedTarget;
+    if (origin instanceof HTMLElement && !host.value?.contains(origin)) {
+        restoreTarget = origin;
+    }
+    hold(HOLD_FOCUS);
+}
+
+function onFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget;
+    if (next instanceof Node && (event.currentTarget as HTMLElement).contains(next)) {
+        return;
+    }
+    release(HOLD_FOCUS);
+}
+
+function toastHolding(target: EventTarget | null): ToastItem | null {
+    if (!(target instanceof Element)) {
+        return null;
+    }
+    const row = target.closest<HTMLElement>("[data-toast-id]");
+    const id = Number(row?.dataset.toastId);
+
+    return toasts.value.find((toast) => toast.id === id) ?? null;
+}
+
+function onKeydown(event: KeyboardEvent): void {
+    if (event.key !== "Escape" || event.defaultPrevented || toasts.value.length === 0) {
+        return;
+    }
+
+    const focused = toastHolding(document.activeElement);
+    const idle = document.activeElement === null || document.activeElement === document.body;
+    const target = focused ?? (idle ? toasts.value[toasts.value.length - 1] : null);
+    if (!target) {
+        return;
+    }
+
+    event.preventDefault();
+    close(target.id);
+}
+
+function onVisibilityChange(): void {
+    if (document.hidden) {
+        hold(HOLD_HIDDEN);
+    } else {
+        release(HOLD_HIDDEN);
+    }
+}
+
 const onLegacyToast = (event: Event): void => show((event as CustomEvent).detail ?? {});
 
 onMounted(() => {
     unobserve = onNotification(show);
     window.addEventListener(LEGACY_TOAST_EVENT, onLegacyToast);
+    document.addEventListener("keydown", onKeydown);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    if (document.hidden) {
+        hold(HOLD_HIDDEN);
+    }
 });
 
 onBeforeUnmount(() => {
     unobserve?.();
     window.removeEventListener(LEGACY_TOAST_EVENT, onLegacyToast);
+    document.removeEventListener("keydown", onKeydown);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
     Array.from(countdowns.keys()).forEach(clearCountdown);
 });
 </script>
 
 <template>
-    <div class="toast-host pointer-events-none fixed inset-x-0 bottom-0 flex flex-col items-center gap-2 px-4 sm:items-end print:hidden">
+    <div ref="host" class="toast-host pointer-events-none fixed inset-x-0 bottom-0 flex flex-col items-center gap-2 px-4 sm:items-end print:hidden">
         <div
             v-for="region in regions"
             :key="region.role"
@@ -199,11 +310,13 @@ onBeforeUnmount(() => {
                     <div
                         class="obsidian-toast pointer-events-auto relative flex w-full gap-3 overflow-hidden rounded-edge border border-ash-200 bg-alabaster-raised/95 py-3 pl-4 pr-2 text-ink shadow-xl backdrop-blur-md sm:w-96"
                         :class="{ 'obsidian-toast--paused': paused }"
-                        :style="{ '--obsidian-toast-duration': `${toast.duration}ms` }"
-                        @mouseenter="pause"
-                        @mouseleave="resume"
-                        @focusin="pause"
-                        @focusout="resume"
+                        :data-toast-id="toast.id"
+                        :data-persistent="toast.persistent ? 'true' : undefined"
+                        :style="toast.duration === null ? undefined : { '--obsidian-toast-duration': `${toast.duration}ms` }"
+                        @mouseenter="hold(HOLD_POINTER)"
+                        @mouseleave="release(HOLD_POINTER)"
+                        @focusin="onFocusIn"
+                        @focusout="onFocusOut"
                     >
                         <span
                             class="absolute inset-y-0 left-0 w-0.5"
@@ -222,6 +335,7 @@ onBeforeUnmount(() => {
                         >
                             <span v-if="toast.html" v-html-safe="toast.message"></span>
                             <span v-else>{{ toast.message }}</span>
+                            <span v-if="toast.count > 1" class="ml-1 text-ash-500" data-toast-count>&times;{{ toast.count }}</span>
                         </div>
                         <button
                             type="button"
@@ -232,6 +346,7 @@ onBeforeUnmount(() => {
                             <Icon name="x-mark" set="outline" class="mx-auto h-3.5 w-3.5" />
                         </button>
                         <span
+                            v-if="!toast.persistent"
                             class="obsidian-toast__countdown absolute inset-x-0 bottom-0 h-0.5 origin-left"
                             aria-hidden="true"
                         ></span>

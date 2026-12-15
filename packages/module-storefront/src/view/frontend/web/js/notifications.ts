@@ -65,3 +65,66 @@ export function notify(
     }
     return events.dispatch(NOTIFICATION_EVENT, event);
 }
+
+export const MIN_TRANSIENT_MS = 5000;
+export const MS_PER_CHARACTER = 60;
+export const MAX_VISIBLE = 4;
+
+export const PERSISTENT_TONES: readonly NotificationTone[] = [NotificationTone.Error, NotificationTone.Warning];
+
+export interface ToastPolicy {
+    persistent: boolean;
+    durationMs: number | null;
+}
+
+export function isPersistentTone(tone: NotificationTone): boolean {
+    return PERSISTENT_TONES.includes(tone);
+}
+
+export function plainText(message: string, html = false): string {
+    if (!html) {
+        return message;
+    }
+
+    return new DOMParser().parseFromString(message, 'text/html').body.textContent ?? '';
+}
+
+export function resolveToastPolicy(event: NotificationEvent): ToastPolicy {
+    if (isPersistentTone(event.tone)) {
+        return { persistent: true, durationMs: null };
+    }
+
+    const length = plainText(event.message, event.html).length;
+    const floor = MIN_TRANSIENT_MS + MS_PER_CHARACTER * length;
+
+    return { persistent: false, durationMs: Math.max(floor, event.durationMs ?? 0) };
+}
+
+export function toastKey(event: Pick<NotificationEvent, 'tone' | 'message' | 'html'>): string {
+    const normalized = plainText(event.message, event.html).replace(/\s+/g, ' ').trim().toLowerCase();
+
+    return `${event.tone}\u0000${normalized}`;
+}
+
+export function findDuplicate<T extends { key: string }>(toasts: readonly T[], key: string): T | undefined {
+    return toasts.find((toast) => toast.key === key);
+}
+
+export function admit<T extends { persistent: boolean }>(
+    toasts: readonly T[],
+    incoming: T,
+    limit: number = MAX_VISIBLE,
+): { toasts: T[]; evicted: T[] } {
+    const next = [...toasts, incoming];
+    const evicted: T[] = [];
+
+    while (next.length > limit) {
+        const index = next.findIndex((toast, position) => position < next.length - 1 && !toast.persistent);
+        if (index === -1) {
+            break;
+        }
+        evicted.push(...next.splice(index, 1));
+    }
+
+    return { toasts: next, evicted };
+}

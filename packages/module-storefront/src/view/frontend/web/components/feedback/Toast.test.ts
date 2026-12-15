@@ -21,7 +21,7 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-const DURATION = 3200;
+const DURATION = 5000 + 60 * "Added to cart".length;
 
 const fire = (detail) => window.dispatchEvent(new CustomEvent("obsidian:toast", { detail }));
 
@@ -229,9 +229,9 @@ describe("Toast", () => {
         await wrapper.get(".pointer-events-auto").trigger("mouseenter");
         await wrapper.get("button[aria-label]").trigger("click");
 
-        await notify("Removed from bag", NotificationTone.Warning);
+        await notify("Removed from bag", NotificationTone.Notice);
         await wrapper.vm.$nextTick();
-        vi.advanceTimersByTime(DURATION);
+        vi.advanceTimersByTime(DURATION + 600);
         await wrapper.vm.$nextTick();
 
         expect(rows(wrapper)).toHaveLength(0);
@@ -244,7 +244,7 @@ describe("Toast", () => {
         const wrapper = mount(Toast, { attachTo: document.body });
 
         await notify("Added to cart");
-        await notify("Removed from bag", NotificationTone.Warning);
+        await notify("Removed from bag", NotificationTone.Notice);
         await wrapper.vm.$nextTick();
 
         const [first, second] = rows(wrapper);
@@ -252,7 +252,7 @@ describe("Toast", () => {
         await first.get("button[aria-label]").trigger("click");
         expect(second.exists()).toBe(true);
 
-        vi.advanceTimersByTime(DURATION);
+        vi.advanceTimersByTime(DURATION + 600);
         await wrapper.vm.$nextTick();
 
         expect(rows(wrapper)).toHaveLength(0);
@@ -266,7 +266,7 @@ describe("Toast", () => {
         const idle = vi.getTimerCount();
 
         await notify("Added to cart");
-        await notify("Removed from bag", NotificationTone.Warning);
+        await notify("Removed from bag", NotificationTone.Notice);
         await wrapper.vm.$nextTick();
         expect(vi.getTimerCount()).toBe(idle + 2);
 
@@ -322,17 +322,21 @@ describe("Toast", () => {
         wrapper.unmount();
     });
 
-    it("keeps a long message up longer than the default", async () => {
+    it("keeps a long message up longer than a short one", async () => {
         vi.useFakeTimers();
         const wrapper = mount(Toast, { attachTo: document.body });
+        const long = "Thank you for registering with Main Website Store.";
 
-        await notify("Thank you for registering with Main Website Store.");
+        await notify(long);
         await wrapper.vm.$nextTick();
 
-        vi.advanceTimersByTime(DURATION);
+        vi.advanceTimersByTime(5000 + 60 * long.length - 1);
         await wrapper.vm.$nextTick();
-
         expect(rows(wrapper)).toHaveLength(1);
+
+        vi.advanceTimersByTime(1);
+        await wrapper.vm.$nextTick();
+        expect(rows(wrapper)).toHaveLength(0);
 
         wrapper.unmount();
     });
@@ -396,5 +400,344 @@ describe("Toast", () => {
         expect(wrapper.text()).toContain("Message 6");
 
         wrapper.unmount();
+    });
+});
+
+describe("Toast policy", () => {
+    const restoreHidden = () => {
+        Reflect.deleteProperty(document, "hidden");
+    };
+
+    const setHidden = (hidden: boolean) => {
+        Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+        document.dispatchEvent(new Event("visibilitychange"));
+    };
+
+    afterEach(restoreHidden);
+
+    it("never dismisses an error on a timer", async () => {
+        vi.useFakeTimers();
+        const wrapper = mount(Toast, { attachTo: document.body });
+        const idle = vi.getTimerCount();
+
+        await notify("Could not add to cart", NotificationTone.Error);
+        await wrapper.vm.$nextTick();
+        vi.advanceTimersByTime(10 * 60 * 1000);
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(1);
+        expect(vi.getTimerCount()).toBe(idle);
+
+        wrapper.unmount();
+    });
+
+    it("never dismisses a warning on a timer, even when a duration was asked for", async () => {
+        vi.useFakeTimers();
+        const wrapper = mount(Toast, { attachTo: document.body });
+
+        await notify("Low stock", NotificationTone.Warning, { durationMs: 1000 });
+        await wrapper.vm.$nextTick();
+        vi.advanceTimersByTime(60 * 1000);
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(1);
+
+        wrapper.unmount();
+    });
+
+    it("shows no countdown bar on a persistent toast and one on a transient toast", async () => {
+        const wrapper = mount(Toast, { attachTo: document.body });
+
+        await notify("Could not add to cart", NotificationTone.Error);
+        await notify("Added to cart");
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.get('[role="alert"]').find(".obsidian-toast__countdown").exists()).toBe(false);
+        expect(wrapper.get('[role="status"]').find(".obsidian-toast__countdown").exists()).toBe(true);
+
+        wrapper.unmount();
+    });
+
+    it("sets the countdown length from the policy", async () => {
+        const wrapper = mount(Toast, { attachTo: document.body });
+
+        await notify("Added to cart");
+        await wrapper.vm.$nextTick();
+
+        const style = wrapper.get(".obsidian-toast").attributes("style");
+        expect(style).toContain(`${DURATION}ms`);
+
+        wrapper.unmount();
+    });
+
+    it("pauses while the tab is hidden and resumes with what was left when it returns", async () => {
+        vi.useFakeTimers();
+        const wrapper = mount(Toast, { attachTo: document.body });
+
+        await notify("Added to cart");
+        await wrapper.vm.$nextTick();
+
+        vi.advanceTimersByTime(DURATION - 500);
+        setHidden(true);
+        vi.advanceTimersByTime(DURATION * 3);
+        await wrapper.vm.$nextTick();
+        expect(rows(wrapper)).toHaveLength(1);
+
+        setHidden(false);
+        vi.advanceTimersByTime(499);
+        await wrapper.vm.$nextTick();
+        expect(rows(wrapper)).toHaveLength(1);
+
+        vi.advanceTimersByTime(1);
+        await wrapper.vm.$nextTick();
+        expect(rows(wrapper)).toHaveLength(0);
+
+        wrapper.unmount();
+    });
+
+    it("stays paused for a hovering pointer when the tab becomes visible again", async () => {
+        vi.useFakeTimers();
+        const wrapper = mount(Toast, { attachTo: document.body });
+
+        await notify("Added to cart");
+        await wrapper.vm.$nextTick();
+        await wrapper.get(".pointer-events-auto").trigger("mouseenter");
+        setHidden(true);
+        setHidden(false);
+        vi.advanceTimersByTime(DURATION * 2);
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(1);
+
+        wrapper.unmount();
+    });
+
+    it("starts paused when mounted in a hidden tab", async () => {
+        vi.useFakeTimers();
+        Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+        const wrapper = mount(Toast, { attachTo: document.body });
+
+        await notify("Added to cart");
+        await wrapper.vm.$nextTick();
+        vi.advanceTimersByTime(DURATION * 2);
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(1);
+
+        wrapper.unmount();
+    });
+
+    it("stays held while focus moves between controls inside the toast", async () => {
+        vi.useFakeTimers();
+        const wrapper = mount(Toast, { attachTo: document.body });
+
+        await notify("Added to cart");
+        await wrapper.vm.$nextTick();
+
+        const row = wrapper.get(".pointer-events-auto");
+        const button = row.get("button");
+        await row.trigger("focusin");
+        await row.trigger("focusout", { relatedTarget: button.element });
+        vi.advanceTimersByTime(DURATION * 2);
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(1);
+
+        wrapper.unmount();
+    });
+
+    it("folds an identical toast into the one on screen and counts it", async () => {
+        const wrapper = mount(Toast, { attachTo: document.body });
+
+        await notify("Added to cart");
+        await notify("Added to cart");
+        await notify("Added to cart");
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(1);
+        expect(wrapper.get("[data-toast-count]").text()).toContain("3");
+
+        wrapper.unmount();
+    });
+
+    it("restarts the timer of the toast an identical one folded into", async () => {
+        vi.useFakeTimers();
+        const wrapper = mount(Toast, { attachTo: document.body });
+
+        await notify("Added to cart");
+        await wrapper.vm.$nextTick();
+        vi.advanceTimersByTime(DURATION - 100);
+        await notify("Added to cart");
+        vi.advanceTimersByTime(DURATION - 100);
+        await wrapper.vm.$nextTick();
+        expect(rows(wrapper)).toHaveLength(1);
+
+        vi.advanceTimersByTime(100);
+        await wrapper.vm.$nextTick();
+        expect(rows(wrapper)).toHaveLength(0);
+
+        wrapper.unmount();
+    });
+
+    it("keeps toasts of a different tone apart", async () => {
+        const wrapper = mount(Toast, { attachTo: document.body });
+
+        await notify("Done");
+        await notify("Done", NotificationTone.Error);
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(2);
+
+        wrapper.unmount();
+    });
+
+    it("evicts the oldest transient toast, never an error, when the stack is full", async () => {
+        const wrapper = mount(Toast, { attachTo: document.body });
+
+        await notify("Could not save", NotificationTone.Error);
+        for (const n of [1, 2, 3, 4]) {
+            await notify(`Message ${n}`);
+        }
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.get('[role="alert"]').text()).toContain("Could not save");
+        expect(wrapper.text()).not.toContain("Message 1");
+        expect(wrapper.text()).toContain("Message 4");
+        expect(rows(wrapper)).toHaveLength(4);
+
+        wrapper.unmount();
+    });
+
+    it("lets errors overflow the stack instead of dropping one", async () => {
+        const wrapper = mount(Toast, { attachTo: document.body });
+
+        for (const n of [1, 2, 3, 4, 5, 6]) {
+            await notify(`Error ${n}`, NotificationTone.Error);
+        }
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(6);
+        expect(wrapper.text()).toContain("Error 1");
+
+        wrapper.unmount();
+    });
+
+    it("dismisses the focused toast on Escape and puts focus back where it came from", async () => {
+        const outside = document.createElement("button");
+        document.body.append(outside);
+        const wrapper = mount(Toast, { attachTo: document.body });
+        await notify("Could not add to cart", NotificationTone.Error);
+        await wrapper.vm.$nextTick();
+
+        outside.focus();
+        const close = wrapper.get("button[aria-label]");
+        (close.element as HTMLElement).focus();
+        await close.trigger("focusin", { relatedTarget: outside });
+
+        const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+        document.dispatchEvent(escape);
+        await wrapper.vm.$nextTick();
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(0);
+        expect(escape.defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(outside);
+
+        wrapper.unmount();
+    });
+
+    it("does not refocus an element that has left the page", async () => {
+        const outside = document.createElement("button");
+        document.body.append(outside);
+        const wrapper = mount(Toast, { attachTo: document.body });
+        await notify("Could not add to cart", NotificationTone.Error);
+        await wrapper.vm.$nextTick();
+
+        const close = wrapper.get("button[aria-label]");
+        (close.element as HTMLElement).focus();
+        await close.trigger("focusin", { relatedTarget: outside });
+        outside.remove();
+
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        await wrapper.vm.$nextTick();
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(0);
+        expect(document.activeElement).not.toBe(outside);
+
+        wrapper.unmount();
+    });
+
+    it("dismisses the most recent toast on Escape when nothing else has focus", async () => {
+        const wrapper = mount(Toast, { attachTo: document.body });
+        await notify("Added to cart");
+        await notify("Could not save", NotificationTone.Error);
+        await wrapper.vm.$nextTick();
+
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(1);
+        expect(wrapper.text()).toContain("Added to cart");
+
+        wrapper.unmount();
+    });
+
+    it("leaves Escape to whatever else has focus", async () => {
+        const field = document.createElement("input");
+        document.body.append(field);
+        const wrapper = mount(Toast, { attachTo: document.body });
+        await notify("Could not save", NotificationTone.Error);
+        await wrapper.vm.$nextTick();
+
+        field.focus();
+        const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+        document.dispatchEvent(escape);
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(1);
+        expect(escape.defaultPrevented).toBe(false);
+
+        wrapper.unmount();
+    });
+
+    it("ignores Escape another handler already took", async () => {
+        const wrapper = mount(Toast, { attachTo: document.body });
+        await notify("Could not save", NotificationTone.Error);
+        await wrapper.vm.$nextTick();
+
+        const taken = (event: Event) => event.preventDefault();
+        document.addEventListener("keydown", taken, true);
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        document.removeEventListener("keydown", taken, true);
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(1);
+
+        wrapper.unmount();
+    });
+
+    it("ignores other keys", async () => {
+        const wrapper = mount(Toast, { attachTo: document.body });
+        await notify("Could not save", NotificationTone.Error);
+        await wrapper.vm.$nextTick();
+
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+        await wrapper.vm.$nextTick();
+
+        expect(rows(wrapper)).toHaveLength(1);
+
+        wrapper.unmount();
+    });
+
+    it("stops listening for Escape once unmounted", async () => {
+        const wrapper = mount(Toast, { attachTo: document.body });
+        const remove = vi.spyOn(document, "removeEventListener");
+
+        wrapper.unmount();
+
+        expect(remove).toHaveBeenCalledWith("keydown", expect.any(Function));
+        expect(remove).toHaveBeenCalledWith("visibilitychange", expect.any(Function));
+        remove.mockRestore();
     });
 });
