@@ -127,6 +127,17 @@ export function createCheckoutApi(config: CheckoutApiConfig) {
         getTotals() {
             return request('GET', 'totals');
         },
+        /** Payment methods and totals the quote offers right now. */
+        getPaymentInformation() {
+            return request('GET', 'payment-information');
+        },
+        /**
+         * Save the payment method + billing address without placing the order, for
+         * flows that confirm elsewhere first (3DS, a hosted page).
+         */
+        setPaymentInformation(payload: unknown, headers: Record<string, string> = {}) {
+            return request('POST', 'set-payment-information', payload, headers);
+        },
         /**
          * Assign the chosen payment method to the cart so the server recollects
          * totals with it. Methods whose price depends on how the shopper pays —
@@ -152,12 +163,12 @@ export function createCheckoutApi(config: CheckoutApiConfig) {
          * reCAPTCHA token travels in the header Magento's REST validator reads,
          * not in the body — the body is the payment payload the platform parses.
          */
-        placeOrder(payload: unknown, reCaptchaToken = '') {
+        placeOrder(payload: unknown, reCaptchaToken = '', extraHeaders: Record<string, string> = {}) {
             return request(
                 'POST',
                 'payment-information',
                 payload,
-                reCaptchaToken ? { 'X-ReCaptcha': reCaptchaToken } : {},
+                { ...extraHeaders, ...(reCaptchaToken ? { 'X-ReCaptcha': reCaptchaToken } : {}) },
             );
         },
     };

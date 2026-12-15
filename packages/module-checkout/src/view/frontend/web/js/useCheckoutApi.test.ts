@@ -180,3 +180,52 @@ describe("createCheckoutApi — errors", () => {
         await expect(api.getPaymentMethods()).rejects.toThrow("Falló el pago (500)");
     });
 });
+
+describe("createCheckoutApi — payment information", () => {
+    beforeEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it("reads the payment methods and totals via GET payment-information", async () => {
+        const fetchMock = mockFetch({ payment_methods: [], totals: {} });
+        const api = createCheckoutApi({ restBaseUrl: REST, isLoggedIn: false, maskedCartId: "mask42" });
+
+        await api.getPaymentInformation();
+
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe("https://shop.test/rest/default/V1/guest-carts/mask42/payment-information");
+        expect(init.method).toBe("GET");
+    });
+
+    it("saves the payment through POST set-payment-information on a logged-in cart", async () => {
+        const fetchMock = mockFetch(true);
+        const api = createCheckoutApi({ restBaseUrl: REST, isLoggedIn: true });
+
+        await api.setPaymentInformation({ paymentMethod: { method: "checkmo" } });
+
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe("https://shop.test/rest/default/V1/carts/mine/set-payment-information");
+        expect(init.method).toBe("POST");
+        expect(JSON.parse(init.body)).toEqual({ paymentMethod: { method: "checkmo" } });
+    });
+
+    it("sends the extra headers a method declared along with the place-order challenge", async () => {
+        const fetchMock = mockFetch(1);
+        const api = createCheckoutApi({ restBaseUrl: REST, isLoggedIn: true });
+
+        await api.placeOrder({ paymentMethod: { method: "gateway" } }, "tok", { "X-Idempotency-Key": "abc" });
+
+        const headers = fetchMock.mock.calls[0][1].headers;
+        expect(headers["X-Idempotency-Key"]).toBe("abc");
+        expect(headers["X-ReCaptcha"]).toBe("tok");
+    });
+
+    it("never lets an extra header replace the place-order challenge", async () => {
+        const fetchMock = mockFetch(1);
+        const api = createCheckoutApi({ restBaseUrl: REST, isLoggedIn: true });
+
+        await api.placeOrder({}, "real", { "X-ReCaptcha": "forged" });
+
+        expect(fetchMock.mock.calls[0][1].headers["X-ReCaptcha"]).toBe("real");
+    });
+});
