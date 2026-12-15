@@ -71,7 +71,7 @@ class InStorePickupRendererTest extends TestCase
         $this->assertSame('|', $config['delimiter']);
         $this->assertSame(150, $config['radius']);
         $this->assertSame('US', $config['defaultCountry']);
-        $this->assertGreaterThan(0, $config['pageSize']);
+        $this->assertSame(50, $config['pageSize']);
     }
 
     public function testItFallsBackToTheCoreDefaultRadiusWhenTheSettingIsEmpty(): void
@@ -83,7 +83,7 @@ class InStorePickupRendererTest extends TestCase
     {
         $labels = $this->renderer()->getConfig()['labels'];
 
-        foreach (['delivery', 'ship', 'pickup', 'search', 'find', 'none', 'loading', 'failed', 'choose', 'chosen'] as $key) {
+        foreach (['delivery', 'ship', 'pickup', 'search', 'find', 'none', 'loading', 'failed', 'choose', 'chosen', 'locations', 'map'] as $key) {
             $this->assertNotSame('', $labels[$key] ?? '', $key);
         }
     }
