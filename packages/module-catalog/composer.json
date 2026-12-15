@@ -8,7 +8,8 @@
         "mage-obsidian/module-storefront": "^4.4"
     },
     "suggest": {
-        "magento/module-msrp": "Minimum Advertised Price rendering on product prices."
+        "magento/module-msrp": "Minimum Advertised Price rendering on product prices.",
+        "mage-obsidian/module-inventory-catalog": "Multi-source stock messages and per-variant thresholds on the product page for stores that run Multi-Source Inventory."
     },
     "type": "magento2-module",
     "license": [

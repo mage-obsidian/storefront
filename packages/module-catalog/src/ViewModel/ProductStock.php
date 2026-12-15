@@ -13,6 +13,8 @@ use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Registry;
+use MageObsidian\Catalog\Api\ProductStockMessageProviderInterface;
+use MageObsidian\Catalog\Model\Stock\LegacyProductStockMessageProvider;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Throwable;
@@ -20,12 +22,13 @@ use Throwable;
 class ProductStock implements ArgumentInterface
 {
     public const string DISPLAY_STATUS_PATH = 'cataloginventory/options/display_product_stock_status';
-    public const string THRESHOLD_PATH = 'cataloginventory/options/stock_threshold_qty';
+    public const string THRESHOLD_PATH = LegacyProductStockMessageProvider::THRESHOLD_PATH;
 
     public function __construct(
         private readonly Registry $registry,
         private readonly StockRegistryInterface $stockRegistry,
-        private readonly ScopeConfigInterface $scopeConfig
+        private readonly ScopeConfigInterface $scopeConfig,
+        private readonly ProductStockMessageProviderInterface $messageProvider
     ) {
     }
 
@@ -36,9 +39,24 @@ class ProductStock implements ArgumentInterface
             return null;
         }
 
-        $available = (bool)$product->isAvailable();
+        return $this->messageProvider->getAvailability($product);
+    }
 
-        return ['inStock' => $available, 'left' => $available ? $this->quantityLeft($product) : null];
+    public function getVariantStock(): array
+    {
+        $product = $this->registry->registry('current_product');
+        if (!$product instanceof ProductInterface || !$this->displaysAvailability()) {
+            return [];
+        }
+
+        return $this->messageProvider->getVariantThresholds($product);
+    }
+
+    public function getCacheIdentities(): array
+    {
+        $product = $this->registry->registry('current_product');
+
+        return $product instanceof ProductInterface ? $this->messageProvider->getCacheIdentities($product) : [];
     }
 
     private function displaysAvailability(): bool
@@ -75,26 +93,6 @@ class ProductStock implements ArgumentInterface
         }
 
         return $this->whole($minimum);
-    }
-
-    private function quantityLeft(ProductInterface $product): int|float|null
-    {
-        $threshold = (float)$this->scopeConfig->getValue(self::THRESHOLD_PATH, ScopeInterface::SCOPE_STORE);
-        $stockItem = $this->stockItem();
-        if ($threshold <= 0.0 || $stockItem === null) {
-            return null;
-        }
-
-        try {
-            $websiteId = $product->getStore()->getWebsiteId();
-            $quantity = (float)$this->stockRegistry->getStockStatus($product->getId(), $websiteId)->getQty();
-        } catch (Throwable) {
-            return null;
-        }
-
-        $left = $quantity - (float)$stockItem->getMinQty();
-
-        return $quantity > 0.0 && $left > 0.0 && $left <= $threshold ? $this->whole($left) : null;
     }
 
     private function readIncrements(): float

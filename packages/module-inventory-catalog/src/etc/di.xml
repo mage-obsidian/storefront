@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!--
+ This file is part of the MageObsidian - InventoryCatalog project.
+
+ SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+ SPDX-License-Identifier: MIT
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="MageObsidian\Catalog\Api\ProductStockMessageProviderInterface"
+                type="MageObsidian\InventoryCatalog\Model\ConditionalProductStockMessageProvider"/>
+    <type name="MageObsidian\InventoryCatalog\Model\ConditionalProductStockMessageProvider">
+        <arguments>
+            <argument name="msi" xsi:type="object">MageObsidian\InventoryCatalog\Model\MsiProductStockMessageProvider\Proxy</argument>
+            <argument name="legacy" xsi:type="object">MageObsidian\Catalog\Model\Stock\LegacyProductStockMessageProvider</argument>
+        </arguments>
+    </type>
+</config>

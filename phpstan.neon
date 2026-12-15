@@ -7,6 +7,7 @@ parameters:
         - tools/ci-php/bootstrap.php
     scanFiles:
         - packages/module-customer/src/Test/Unit/Stub/LoginAsCustomerAssistance.php
+        - packages/module-inventory-catalog/src/Test/Unit/Stub/MultiSourceInventory.php
     paths:
         - packages
         - tools/src

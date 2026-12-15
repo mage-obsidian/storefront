@@ -16,6 +16,8 @@ use Magento\CatalogInventory\Api\Data\StockStatusInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Registry;
 use Magento\Store\Model\Store;
+use MageObsidian\Catalog\Api\ProductStockMessageProviderInterface;
+use MageObsidian\Catalog\Model\Stock\LegacyProductStockMessageProvider;
 use MageObsidian\Catalog\ViewModel\ProductStock;
 use PHPUnit\Framework\TestCase;
 
@@ -65,7 +67,12 @@ class ProductStockTest extends TestCase
             static fn (string $path) => $settings[$path] ?? ($path === ProductStock::DISPLAY_STATUS_PATH ? '1' : '0')
         );
 
-        return new ProductStock($registry, $stockRegistry, $scopeConfig);
+        return new ProductStock(
+            $registry,
+            $stockRegistry,
+            $scopeConfig,
+            new LegacyProductStockMessageProvider($stockRegistry, $scopeConfig)
+        );
     }
 
     public function testAProductSoldOneAtATimeHasUnitStepAndMinimum(): void
@@ -170,5 +177,62 @@ class ProductStockTest extends TestCase
     public function testOffAProductPageThereIsNoAvailability(): void
     {
         $this->assertNull($this->viewModel(onProductPage: false)->getAvailability());
+    }
+
+    private function seamViewModel(ProductStockMessageProviderInterface $provider, bool $display = true, bool $onProductPage = true): ProductStock
+    {
+        $product = $this->createStub(Product::class);
+        $registry = $this->createStub(Registry::class);
+        $registry->method('registry')->willReturn($onProductPage ? $product : null);
+        $scopeConfig = $this->createStub(ScopeConfigInterface::class);
+        $scopeConfig->method('getValue')->willReturn($display ? '1' : '0');
+
+        return new ProductStock($registry, $this->createStub(StockRegistryInterface::class), $scopeConfig, $provider);
+    }
+
+    public function testAvailabilityComesOnlyFromTheSeam(): void
+    {
+        $provider = $this->createMock(ProductStockMessageProviderInterface::class);
+        $provider->expects($this->once())->method('getAvailability')->willReturn(['inStock' => true, 'left' => 3]);
+
+        $this->assertSame(['inStock' => true, 'left' => 3], $this->seamViewModel($provider)->getAvailability());
+    }
+
+    public function testTheSeamIsNotAskedWhenTheStoreHidesTheStockStatus(): void
+    {
+        $provider = $this->createMock(ProductStockMessageProviderInterface::class);
+        $provider->expects($this->never())->method('getAvailability');
+        $provider->expects($this->never())->method('getVariantThresholds');
+
+        $viewModel = $this->seamViewModel($provider, false);
+
+        $this->assertNull($viewModel->getAvailability());
+        $this->assertSame([], $viewModel->getVariantStock());
+    }
+
+    public function testVariantThresholdsArePrecomputedByTheSeamInOneCall(): void
+    {
+        $thresholds = [11 => ['inStock' => true, 'left' => 2], 12 => ['inStock' => false, 'left' => null]];
+        $provider = $this->createMock(ProductStockMessageProviderInterface::class);
+        $provider->expects($this->once())->method('getVariantThresholds')->willReturn($thresholds);
+
+        $this->assertSame($thresholds, $this->seamViewModel($provider)->getVariantStock());
+    }
+
+    public function testNoVariantStockOffAProductPage(): void
+    {
+        $provider = $this->createMock(ProductStockMessageProviderInterface::class);
+        $provider->expects($this->never())->method('getVariantThresholds');
+
+        $this->assertSame([], $this->seamViewModel($provider, true, false)->getVariantStock());
+    }
+
+    public function testCacheIdentitiesComeFromTheSeam(): void
+    {
+        $provider = $this->createStub(ProductStockMessageProviderInterface::class);
+        $provider->method('getCacheIdentities')->willReturn(['cat_p_7', 'cat_p_8']);
+
+        $this->assertSame(['cat_p_7', 'cat_p_8'], $this->seamViewModel($provider)->getCacheIdentities());
+        $this->assertSame([], $this->seamViewModel($provider, true, false)->getCacheIdentities());
     }
 }

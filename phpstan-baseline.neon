@@ -99,7 +99,7 @@ parameters:
 		-
 			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:getMediaGalleryImages\(\)\.$#'
 			identifier: method.notFound
-			count: 1
+			count: 2
 			path: packages/module-catalog/src/ViewModel/ProductGallery.php
 
 		-
@@ -122,12 +122,6 @@ parameters:
 
 		-
 			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:getStore\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: packages/module-catalog/src/ViewModel/ProductStock.php
-
-		-
-			message: '#^Call to an undefined method Magento\\Catalog\\Api\\Data\\ProductInterface\:\:isAvailable\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: packages/module-catalog/src/ViewModel/ProductStock.php

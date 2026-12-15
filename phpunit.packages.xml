@@ -15,6 +15,7 @@
             <directory>packages/module-gift-message/src/Test/Unit</directory>
             <directory>packages/module-google-analytics/src/Test/Unit</directory>
             <directory>packages/module-instant-purchase/src/Test/Unit</directory>
+            <directory>packages/module-inventory-catalog/src/Test/Unit</directory>
             <directory>packages/module-inventory-in-store-pickup/src/Test/Unit</directory>
             <directory>packages/module-multishipping/src/Test/Unit</directory>
             <directory>packages/module-persistent/src/Test/Unit</directory>

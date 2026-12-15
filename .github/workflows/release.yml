@@ -40,6 +40,7 @@ jobs:
           - module-gift-message
           - module-google-analytics
           - module-instant-purchase
+          - module-inventory-catalog
           - module-inventory-in-store-pickup
           - module-multishipping
           - module-persistent
