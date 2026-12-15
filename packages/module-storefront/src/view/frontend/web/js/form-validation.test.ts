@@ -2,7 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
     required,
     email,
@@ -12,6 +12,8 @@ import {
     runRules,
     isValidEmail,
     enhanceValidation,
+    maxLength,
+    registerAttributeValidator,
 } from "./form-validation.ts";
 
 describe("form-validation pure rules", () => {
@@ -236,5 +238,218 @@ describe("enhanceValidation and the field macro's error node", () => {
         const node = document.getElementById("bare-error") as HTMLElement;
         expect(node?.className).toBe("field__error");
         expect(node?.textContent).toBe("Required.");
+    });
+});
+
+describe("maxLength", () => {
+    it("only triggers above the threshold", () => {
+        expect(maxLength(5)("", {})).toBeNull();
+        expect(maxLength(5)("12345", {})).toBeNull();
+        expect(maxLength(5)("123456", {})).toContain("no more than 5");
+        expect(maxLength(5, "Too long")("123456", {})).toBe("Too long");
+    });
+});
+
+describe("registerAttributeValidator", () => {
+    const unregister: (() => void)[] = [];
+    const register = (code: string, validator: Parameters<typeof registerAttributeValidator>[1]): void => {
+        unregister.push(registerAttributeValidator(code, validator));
+    };
+
+    function buildForm(extra = ""): HTMLFormElement {
+        document.body.innerHTML = `
+            <form data-err-required="Required here">
+                <input id="f-name" name="firstname" />
+                <input id="f-badge" name="badge_id" data-custom-attribute ${extra} />
+                <button type="submit">Go</button>
+            </form>`;
+        return document.querySelector("form") as HTMLFormElement;
+    }
+
+    const submit = (form: HTMLFormElement): Event => {
+        const event = new Event("submit", { cancelable: true });
+        form.dispatchEvent(event);
+        return event;
+    };
+
+    const errorOf = (id: string): string => document.getElementById(`${id}-error`)?.textContent ?? "";
+
+    afterEach(() => {
+        unregister.splice(0).forEach((undo) => undo());
+    });
+
+    it("applies a registered validator to the matching field of any form", () => {
+        register("badge_id", (value) => (value.startsWith("B-") ? null : "Badges start with B-"));
+        const form = buildForm();
+        (document.getElementById("f-badge") as HTMLInputElement).value = "X-1";
+        enhanceValidation(form, { firstname: [] });
+
+        const event = submit(form);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(errorOf("f-badge")).toBe("Badges start with B-");
+        expect(document.getElementById("f-badge")?.getAttribute("aria-invalid")).toBe("true");
+    });
+
+    it("lets a valid value through to a native submit", () => {
+        register("badge_id", (value) => (value.startsWith("B-") ? null : "Badges start with B-"));
+        const form = buildForm();
+        (document.getElementById("f-badge") as HTMLInputElement).value = "B-1";
+        enhanceValidation(form, { firstname: [] });
+
+        expect(submit(form).defaultPrevented).toBe(false);
+    });
+
+    it("hands the validator every field's value", () => {
+        const validator = vi.fn(() => null);
+        register("badge_id", validator);
+        const form = buildForm();
+        (document.getElementById("f-name") as HTMLInputElement).value = "Ada";
+        (document.getElementById("f-badge") as HTMLInputElement).value = "B-1";
+        enhanceValidation(form, { firstname: [] });
+
+        submit(form);
+
+        expect(validator).toHaveBeenCalledWith("B-1", expect.objectContaining({ firstname: "Ada", badge_id: "B-1" }));
+    });
+
+    it("picks up a validator registered after the form was enhanced", () => {
+        const form = buildForm();
+        enhanceValidation(form, { firstname: [] });
+        register("badge_id", () => "Always wrong");
+
+        expect(submit(form).defaultPrevented).toBe(true);
+        expect(errorOf("f-badge")).toBe("Always wrong");
+    });
+
+    it("stops applying a validator once it is unregistered", () => {
+        const undo = registerAttributeValidator("badge_id", () => "Always wrong");
+        const form = buildForm();
+        enhanceValidation(form, { firstname: [] });
+        undo();
+
+        expect(submit(form).defaultPrevented).toBe(false);
+    });
+
+    it("keeps the other validators of a code when one is unregistered", () => {
+        const undo = registerAttributeValidator("badge_id", () => "First");
+        register("badge_id", () => "Second");
+        const form = buildForm();
+        enhanceValidation(form, { firstname: [] });
+        undo();
+
+        submit(form);
+
+        expect(errorOf("f-badge")).toBe("Second");
+    });
+
+    it("runs several validators of one code until the first failure", () => {
+        const second = vi.fn(() => "Second");
+        register("badge_id", () => "First");
+        register("badge_id", second);
+        const form = buildForm();
+        enhanceValidation(form, { firstname: [] });
+
+        submit(form);
+
+        expect(errorOf("f-badge")).toBe("First");
+        expect(second).not.toHaveBeenCalled();
+    });
+
+    it("ignores a code the form has no field for", () => {
+        const validator = vi.fn(() => "nope");
+        register("absent_code", validator);
+        const form = buildForm();
+        enhanceValidation(form, { firstname: [] });
+
+        expect(submit(form).defaultPrevented).toBe(false);
+        expect(validator).not.toHaveBeenCalled();
+    });
+
+    it("validates on blur too", () => {
+        register("badge_id", () => "Always wrong");
+        const form = buildForm();
+        enhanceValidation(form, { firstname: [] });
+
+        document.getElementById("f-badge")?.dispatchEvent(new Event("blur"));
+
+        expect(errorOf("f-badge")).toBe("Always wrong");
+    });
+});
+
+describe("custom attribute constraints rendered by the server", () => {
+    function buildForm(attributes: string): HTMLFormElement {
+        document.body.innerHTML = `
+            <form data-err-required="Required here">
+                <input id="f-badge" name="badge_id" data-custom-attribute ${attributes} />
+                <button type="submit">Go</button>
+            </form>`;
+        return document.querySelector("form") as HTMLFormElement;
+    }
+
+    const setAndSubmit = (form: HTMLFormElement, value: string): Event => {
+        (document.getElementById("f-badge") as HTMLInputElement).value = value;
+        const event = new Event("submit", { cancelable: true });
+        form.dispatchEvent(event);
+        return event;
+    };
+
+    const error = (): string => document.getElementById("f-badge-error")?.textContent ?? "";
+
+    it("enforces minlength although native validation is off", () => {
+        const form = buildForm('minlength="3"');
+        enhanceValidation(form, {});
+
+        expect(setAndSubmit(form, "ab").defaultPrevented).toBe(true);
+        expect(error()).toContain("at least 3");
+        expect(setAndSubmit(form, "abc").defaultPrevented).toBe(false);
+    });
+
+    it("enforces maxlength", () => {
+        const form = buildForm('maxlength="4"');
+        enhanceValidation(form, {});
+
+        expect(setAndSubmit(form, "abcde").defaultPrevented).toBe(true);
+        expect(error()).toContain("no more than 4");
+        expect(setAndSubmit(form, "abcd").defaultPrevented).toBe(false);
+    });
+
+    it("uses the translated messages the server rendered", () => {
+        const form = buildForm('maxlength="4" data-error-maxlength="Máximo 4 caracteres"');
+        enhanceValidation(form, {});
+
+        setAndSubmit(form, "abcde");
+
+        expect(error()).toBe("Máximo 4 caracteres");
+    });
+
+    it("enforces required with the form's translated message", () => {
+        const form = buildForm("required");
+        enhanceValidation(form, {});
+
+        expect(setAndSubmit(form, "").defaultPrevented).toBe(true);
+        expect(error()).toBe("Required here");
+    });
+
+    it("keeps the length rules when the caller already ruled the field", () => {
+        const form = buildForm("required maxlength=\"4\"");
+        enhanceValidation(form, { badge_id: [required("Caller message")] });
+
+        expect(setAndSubmit(form, "").defaultPrevented).toBe(true);
+        expect(error()).toBe("Caller message");
+        expect(setAndSubmit(form, "abcde").defaultPrevented).toBe(true);
+        expect(error()).toContain("no more than 4");
+    });
+
+    it("leaves controls that are not custom attributes alone", () => {
+        document.body.innerHTML = `<form><input name="city" maxlength="2" /><button type="submit">Go</button></form>`;
+        const form = document.querySelector("form") as HTMLFormElement;
+        (form.elements.namedItem("city") as HTMLInputElement).value = "Madrid";
+        enhanceValidation(form, {});
+
+        const event = new Event("submit", { cancelable: true });
+        form.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(false);
     });
 });

@@ -2,7 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { describe, it, expect, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, beforeEach } from "vitest";
 import { computeRegionState, enhanceAddressForm } from "./address-form-enhancer.ts";
 
 const REGION_JSON = {
@@ -38,6 +38,72 @@ describe("computeRegionState", () => {
         const state = computeRegionState({ config: { regions_required: ["XX"] } }, "XX");
         expect(state.mode).toBe("text");
         expect(state.required).toBe(true);
+    });
+});
+
+describe("computeRegionState region payloads", () => {
+    const ID_KEYED = {
+        config: { show_all_regions: true, regions_required: ["US"] },
+        US: {
+            "3": { code: "AZ", name: "Arizona" },
+            "1": { code: "AL", name: "Alabama" },
+            "2": { code: "AK", name: "Alaska" },
+        },
+    };
+
+    afterEach(() => {
+        document.documentElement.removeAttribute("lang");
+    });
+
+    it("decodes the id-keyed object Magento's getRegionJson() emits", () => {
+        const state = computeRegionState(ID_KEYED, "US");
+
+        expect(state.mode).toBe("select");
+        expect(state.required).toBe(true);
+        expect(state.regions).toEqual([
+            { id: "1", name: "Alabama" },
+            { id: "2", name: "Alaska" },
+            { id: "3", name: "Arizona" },
+        ]);
+    });
+
+    it("decodes the same regions from an array", () => {
+        const fromArray = computeRegionState(
+            { US: [{ id: "3", name: "Arizona" }, { id: "1", name: "Alabama" }, { id: "2", name: "Alaska" }] },
+            "US",
+        );
+
+        expect(fromArray.regions).toEqual(computeRegionState(ID_KEYED, "US").regions);
+    });
+
+    it("skips an id-keyed entry that has no name or is not an object", () => {
+        const state = computeRegionState({ US: { "1": { code: "AL" }, "2": "nonsense", "3": { name: "Ohio" } } }, "US");
+
+        expect(state.regions).toEqual([{ id: "3", name: "Ohio" }]);
+    });
+
+    it("answers a free-text control for a country whose entry is neither shape", () => {
+        expect(computeRegionState({ US: "nonsense" }, "US").mode).toBe("text");
+        expect(computeRegionState({ US: {} }, "US").mode).toBe("text");
+    });
+
+    it("sorts accent-insensitively in the page language", () => {
+        document.documentElement.lang = "es";
+        const state = computeRegionState(
+            { ES: { "1": { name: "Zaragoza" }, "2": { name: "Álava" }, "3": { name: "Barcelona" }, "4": { name: "alicante" } } },
+            "ES",
+        );
+
+        expect(state.regions.map((region) => region.name)).toEqual(["Álava", "alicante", "Barcelona", "Zaragoza"]);
+    });
+
+    it("sorts an array payload the same way, whatever order the server sent", () => {
+        const state = computeRegionState(
+            { US: [{ id: "9", name: "Utah" }, { id: "4", name: "Ohio" }, { id: "7", name: "Texas" }] },
+            "US",
+        );
+
+        expect(state.regions.map((region) => region.name)).toEqual(["Ohio", "Texas", "Utah"]);
     });
 });
 

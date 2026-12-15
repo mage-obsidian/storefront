@@ -27,6 +27,11 @@ export const minLength = (length: number, message?: string): Rule =>
         ? (message ?? `Please enter at least ${length} characters.`)
         : null);
 
+export const maxLength = (length: number, message?: string): Rule =>
+    (value) => (value.length > length
+        ? (message ?? `Please enter no more than ${length} characters.`)
+        : null);
+
 export const matches = (otherField: string, message = "The two passwords do not match."): Rule =>
     (value, all) => (value !== (all[otherField] ?? "") ? message : null);
 
@@ -53,6 +58,49 @@ const isValidatable = (el: unknown): el is ValidatableField =>
 
 export interface FieldRules {
     [fieldName: string]: Rule[];
+}
+
+export type AttributeValidator = Rule;
+
+const attributeValidators = new Map<string, Set<AttributeValidator>>();
+
+export function registerAttributeValidator(code: string, validator: AttributeValidator): () => void {
+    const registered = attributeValidators.get(code) ?? new Set<AttributeValidator>();
+    registered.add(validator);
+    attributeValidators.set(code, registered);
+
+    return () => {
+        registered.delete(validator);
+        if (registered.size === 0 && attributeValidators.get(code) === registered) {
+            attributeValidators.delete(code);
+        }
+    };
+}
+
+const CUSTOM_ATTRIBUTE = "[data-custom-attribute]";
+
+function lengthLimit(control: ValidatableField, attribute: "minlength" | "maxlength"): number | null {
+    const limit = Number.parseInt(control.getAttribute(attribute) ?? "", 10);
+
+    return Number.isInteger(limit) && limit > 0 ? limit : null;
+}
+
+function customAttributeRules(form: HTMLFormElement): FieldRules {
+    const rules: FieldRules = {};
+    for (const control of Array.from(form.querySelectorAll(CUSTOM_ATTRIBUTE))) {
+        if (!isValidatable(control) || control.name === "") {
+            continue;
+        }
+        const minimum = lengthLimit(control, "minlength");
+        const maximum = lengthLimit(control, "maxlength");
+        rules[control.name] = [
+            ...(control.required ? [required(form.dataset.errRequired)] : []),
+            ...(minimum === null ? [] : [minLength(minimum, control.dataset.errorMinlength)]),
+            ...(maximum === null ? [] : [maxLength(maximum, control.dataset.errorMaxlength)]),
+        ];
+    }
+
+    return rules;
 }
 
 export interface EnhanceOptions {
@@ -125,7 +173,23 @@ export function enhanceValidation(
     fieldRules: FieldRules,
     options: EnhanceOptions = {},
 ): void {
-    const fields = Object.keys(fieldRules);
+    const baseRules: FieldRules = { ...fieldRules };
+    for (const [name, rules] of Object.entries(customAttributeRules(form))) {
+        baseRules[name] = [...(baseRules[name] ?? []), ...rules];
+    }
+
+    const fieldNames = (): string[] => {
+        const registered = Array.from(attributeValidators.keys()).filter((code) =>
+            isValidatable(form.elements.namedItem(code)),
+        );
+
+        return Array.from(new Set([...Object.keys(baseRules), ...registered]));
+    };
+
+    const rulesFor = (name: string): Rule[] => [
+        ...(baseRules[name] ?? []),
+        ...Array.from(attributeValidators.get(name) ?? []),
+    ];
 
     // With JS active we own validation, so suppress the browser's native bubble
     // (it would otherwise block the submit event before our accessible handler
@@ -133,13 +197,13 @@ export function enhanceValidation(
     form.noValidate = true;
 
     const validateField = (name: string): boolean => {
-        const all = collectValues(form, fields);
-        const error = runRules(all[name] ?? "", all, fieldRules[name]);
+        const all = collectValues(form, fieldNames());
+        const error = runRules(all[name] ?? "", all, rulesFor(name));
         setFieldError(form, name, error);
         return error === null;
     };
 
-    for (const name of fields) {
+    for (const name of fieldNames()) {
         const field = form.elements.namedItem(name);
         if (isValidatable(field)) {
             // Validate on blur once the user has engaged; clears as they fix it.
@@ -148,6 +212,7 @@ export function enhanceValidation(
     }
 
     form.addEventListener("submit", (event) => {
+        const fields = fieldNames();
         let firstInvalid: string | null = null;
         for (const name of fields) {
             if (!validateField(name) && firstInvalid === null) {

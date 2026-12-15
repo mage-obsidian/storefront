@@ -18,6 +18,7 @@ use Magento\Customer\Model\Options;
 use Magento\Directory\Helper\Data as DirectoryHelper;
 use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
+use MageObsidian\Customer\Model\CustomerFormFields;
 use MageObsidian\Customer\ViewModel\FormAttributes;
 use PHPUnit\Framework\TestCase;
 
@@ -61,7 +62,8 @@ class FormAttributesTest extends TestCase
         array $optionalZip = [],
         bool $vatVisibleOnStorefront = true,
         string $dateFormat = 'M/d/y',
-        string $locale = 'en_US'
+        string $locale = 'en_US',
+        ?CustomerFormFields $formFields = null
     ): FormAttributes {
         $options = $this->createMock(Options::class);
         $options->method('getNamePrefixOptions')->willReturn($prefixOptions === [] ? false : $prefixOptions);
@@ -85,7 +87,8 @@ class FormAttributesTest extends TestCase
             $directory,
             $addressHelper,
             $timezone,
-            $resolver
+            $resolver,
+            $formFields ?? $this->createMock(CustomerFormFields::class)
         );
     }
 
@@ -245,6 +248,44 @@ class FormAttributesTest extends TestCase
         $this->assertSame(['visible' => false, 'required' => false, 'options' => []], $config['fields']['fax']);
         $this->assertSame(3, $config['streetLines']);
         $this->assertSame(['IE'], $config['optionalZipCountries']);
+    }
+
+    public function testCheckoutConfigCarriesTheSharedCustomFieldsAndConstraints(): void
+    {
+        $custom = [['code' => 'badge_id', 'frontendInput' => 'text', 'maxlength' => 8]];
+        $formFields = $this->createMock(CustomerFormFields::class);
+        $formFields->expects($this->once())
+            ->method('forForm')
+            ->with('customer_address_edit', CustomerFormFields::ENTITY_ADDRESS)
+            ->willReturn($custom);
+        $formFields->expects($this->once())
+            ->method('constraintsFor')
+            ->with('customer_address_edit', CustomerFormFields::ENTITY_ADDRESS)
+            ->willReturn(['city' => ['maxlength' => 40]]);
+
+        $config = $this->viewModel(formFields: $formFields)->checkoutConfig();
+
+        $this->assertSame($custom, $config['customFields']);
+        $this->assertSame(['city' => ['maxlength' => 40]], $config['constraints']);
+    }
+
+    public function testCustomFieldsAndConstraintsAreResolvedPerFormCodeAndEntity(): void
+    {
+        $formFields = $this->createMock(CustomerFormFields::class);
+        $formFields->method('forForm')->willReturnMap([
+            ['customer_account_edit', CustomerFormFields::ENTITY_CUSTOMER, [['code' => 'nickname']]],
+            ['customer_address_edit', CustomerFormFields::ENTITY_ADDRESS, [['code' => 'door_code']]],
+        ]);
+        $formFields->method('constraintsFor')->willReturnMap([
+            ['customer_account_edit', CustomerFormFields::ENTITY_CUSTOMER, ['firstname' => ['maxlength' => 20]]],
+            ['customer_address_edit', CustomerFormFields::ENTITY_ADDRESS, ['city' => ['minlength' => 2]]],
+        ]);
+        $viewModel = $this->viewModel(formFields: $formFields);
+
+        $this->assertSame([['code' => 'nickname']], $viewModel->customerCustomFields('customer_account_edit'));
+        $this->assertSame([['code' => 'door_code']], $viewModel->addressCustomFields('customer_address_edit'));
+        $this->assertSame(['firstname' => ['maxlength' => 20]], $viewModel->customerConstraints('customer_account_edit'));
+        $this->assertSame(['city' => ['minlength' => 2]], $viewModel->addressConstraints('customer_address_edit'));
     }
 
     public function testEveryFieldIsDescribedFromASingleReadOfEachMetadata(): void

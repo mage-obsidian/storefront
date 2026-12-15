@@ -22,6 +22,7 @@ use Magento\Directory\Helper\Data as DirectoryHelper;
 use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
+use MageObsidian\Customer\Model\CustomerFormFields;
 use Throwable;
 
 class FormAttributes implements ArgumentInterface
@@ -29,6 +30,7 @@ class FormAttributes implements ArgumentInterface
     private const ADDRESS_FIELDS = ['prefix', 'middlename', 'suffix', 'company', 'telephone', 'fax', 'vat_id'];
     private const CUSTOMER_FIELDS = ['prefix', 'middlename', 'suffix', 'dob', 'gender', 'taxvat'];
     private const DEFAULT_STREET_LINES = 2;
+    private const CHECKOUT_ADDRESS_FORM = 'customer_address_edit';
 
     private array $attributes = [];
 
@@ -39,7 +41,8 @@ class FormAttributes implements ArgumentInterface
         private readonly DirectoryHelper $directory,
         private readonly AddressHelper $addressHelper,
         private readonly TimezoneInterface $timezone,
-        private readonly ResolverInterface $localeResolver
+        private readonly ResolverInterface $localeResolver,
+        private readonly CustomerFormFields $formFields
     ) {
     }
 
@@ -110,7 +113,29 @@ class FormAttributes implements ArgumentInterface
             'fields' => $fields,
             'streetLines' => $this->streetLines(),
             'optionalZipCountries' => $this->optionalZipCountries(),
+            'customFields' => $this->addressCustomFields(self::CHECKOUT_ADDRESS_FORM),
+            'constraints' => $this->addressConstraints(self::CHECKOUT_ADDRESS_FORM),
         ];
+    }
+
+    public function customerCustomFields(string $formCode): array
+    {
+        return $this->formFields->forForm($formCode, CustomerFormFields::ENTITY_CUSTOMER);
+    }
+
+    public function addressCustomFields(string $formCode): array
+    {
+        return $this->formFields->forForm($formCode, CustomerFormFields::ENTITY_ADDRESS);
+    }
+
+    public function customerConstraints(string $formCode): array
+    {
+        return $this->formFields->constraintsFor($formCode, CustomerFormFields::ENTITY_CUSTOMER);
+    }
+
+    public function addressConstraints(string $formCode): array
+    {
+        return $this->formFields->constraintsFor($formCode, CustomerFormFields::ENTITY_ADDRESS);
     }
 
     public function customerFields(): array

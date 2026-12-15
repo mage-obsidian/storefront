@@ -9,11 +9,13 @@
 // closure flag the country handler keeps in sync.
 
 import { enhanceValidation, required, when, type FieldRules } from "MageObsidian_Storefront::js/form-validation";
-import { bool, list, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
+import { bool, list, map, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
 
 const regionEntry = shape({ id: text(""), name: text("") });
 
 const regionEntries = list(regionEntry);
+
+const regionsById = map(shape({ name: text("") }));
 
 const regionConfig = shape({ show_all_regions: bool(false), regions_required: list(text("")) });
 
@@ -25,6 +27,17 @@ export interface RegionState {
     regions: RegionEntry[];
 }
 
+function decodeRegions(value: unknown): RegionEntry[] {
+    const entries: RegionEntry[] = Array.isArray(value)
+        ? regionEntries(value)
+        : Object.entries(regionsById(value))
+              .filter(([, region]) => region.name !== "")
+              .map(([id, region]) => ({ id, name: region.name }));
+    const collator = new Intl.Collator(document.documentElement.lang || undefined, { sensitivity: "base" });
+
+    return entries.sort((a, b) => collator.compare(a.name, b.name));
+}
+
 /**
  * Decide how the region control should behave for a country: a populated select
  * when the country has regions, a free-text input otherwise; required when the
@@ -32,7 +45,7 @@ export interface RegionState {
  */
 export function computeRegionState(regionJson: Record<string, unknown>, country: string): RegionState {
     const requiredList = regionConfig(regionJson.config)?.regions_required ?? [];
-    const regions = regionEntries(regionJson[country]);
+    const regions = decodeRegions(regionJson[country]);
 
     return {
         mode: regions.length > 0 ? "select" : "text",
