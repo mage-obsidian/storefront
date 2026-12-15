@@ -28,6 +28,8 @@
             </argument>
         </arguments>
     </type>
+    <preference for="MageObsidian\Storefront\Api\ImageSourceDecoratorInterface"
+                type="MageObsidian\Storefront\Model\Image\ImageSourceDecoratorPool"/>
     <preference for="MageObsidian\Storefront\Api\FeatureAvailabilityInterface"
                 type="MageObsidian\Storefront\Model\FeatureAvailability"/>
     <virtualType name="MageObsidian\Storefront\Model\Feature\WishlistCheck" type="MageObsidian\Storefront\Model\Feature\ConfigCheck">
