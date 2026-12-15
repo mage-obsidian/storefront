@@ -41,6 +41,10 @@ class OrderPresentation implements ArgumentInterface
 
     private const TRACK_KEYS = ['received', 'processing', 'shipped', 'delivered'];
 
+    private const STATE_RECEIVED = 'received';
+
+    private const ACTIONS_REJECTED_WHILE_RECEIVED = ['cancel', 'reorder', 'return'];
+
     public function __construct(
         private readonly OrderItemCollectionFactory $itemCollectionFactory,
         private readonly ProductCollectionFactory $productCollectionFactory,
@@ -55,6 +59,17 @@ class OrderPresentation implements ArgumentInterface
     public function getStateTone(OrderInterface $order): string
     {
         return self::STATE_TONES[(string)$order->getState()] ?? 'neutral';
+    }
+
+    public function isReceived(OrderInterface $order): bool
+    {
+        return (string)$order->getState() === self::STATE_RECEIVED;
+    }
+
+    public function canShowAction(OrderInterface $order, string $action): bool
+    {
+        return !$this->isReceived($order)
+            || !in_array($action, self::ACTIONS_REJECTED_WHILE_RECEIVED, true);
     }
 
     /**
