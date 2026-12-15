@@ -28,7 +28,7 @@ export interface PickupSettings {
     defaultCountry: string;
 }
 
-interface SearchRequest {
+export interface SearchRequest {
     searchRequest: {
         scopeCode: string;
         pageSize: number;
@@ -37,7 +37,26 @@ interface SearchRequest {
     };
 }
 
+export const PAGE_SIZE = 50;
+
 const ENDPOINT = "inventory/in-store-pickup/pickup-locations/";
+
+export class PickupRequestError extends Error {
+    readonly status: number;
+    readonly remote: boolean;
+
+    constructor(message: string, status: number, remote: boolean) {
+        super(message);
+        this.name = "PickupRequestError";
+        this.status = status;
+        this.remote = remote;
+    }
+}
+
+interface RestError {
+    message?: unknown;
+    parameters?: unknown;
+}
 
 export function searchTermFor(query: string, country: string, delimiter: string): string {
     const trimmed = query.trim();
@@ -54,7 +73,7 @@ export function buildSearchRequest(
     const request: SearchRequest = {
         searchRequest: {
             scopeCode: settings.scopeCode,
-            pageSize: settings.pageSize,
+            pageSize: settings.pageSize > 0 ? settings.pageSize : PAGE_SIZE,
             extensionAttributes: { productsInfo: skus.map((sku) => ({ sku })) },
         },
     };
@@ -64,6 +83,46 @@ export function buildSearchRequest(
     return request;
 }
 
+export function searchQueryFor(request: SearchRequest): string {
+    const params = new URLSearchParams();
+    const { scopeCode, pageSize, area, extensionAttributes } = request.searchRequest;
+    params.set("searchRequest[scopeCode]", scopeCode);
+    params.set("searchRequest[pageSize]", String(pageSize));
+    if (area) {
+        params.set("searchRequest[area][radius]", String(area.radius));
+        params.set("searchRequest[area][searchTerm]", area.searchTerm);
+    }
+    extensionAttributes.productsInfo.forEach((product, index) => {
+        params.set(`searchRequest[extensionAttributes][productsInfo][${index}][sku]`, product.sku);
+    });
+    return params.toString();
+}
+
+export function interpolateMessage(message: string, parameters: unknown): string {
+    if (Array.isArray(parameters)) {
+        return message.replace(/%(\d+)/g, (match, position: string) => {
+            const value = parameters[Number(position) - 1];
+            return value === undefined || value === null ? match : String(value);
+        });
+    }
+    if (parameters !== null && typeof parameters === "object") {
+        const named = parameters as Record<string, unknown>;
+        return message.replace(/%([A-Za-z_][A-Za-z0-9_]*)/g, (match, key: string) => {
+            const value = named[key];
+            return value === undefined || value === null ? match : String(value);
+        });
+    }
+    return message;
+}
+
+export function errorFor(payload: unknown, status: number): PickupRequestError {
+    const error = (payload ?? {}) as RestError;
+    if (typeof error.message === "string" && error.message.trim() !== "") {
+        return new PickupRequestError(interpolateMessage(error.message, error.parameters), status, true);
+    }
+    return new PickupRequestError(`Pickup locations request failed (${status})`, status, false);
+}
+
 export async function findPickupLocations(
     settings: PickupSettings,
     query: string,
@@ -71,15 +130,15 @@ export async function findPickupLocations(
     skus: string[],
     fetcher: typeof fetch = fetch,
 ): Promise<PickupLocation[]> {
-    const response = await fetcher(`${settings.restBaseUrl}${ENDPOINT}`, {
-        method: "POST",
+    const search = searchQueryFor(buildSearchRequest(settings, query, country, skus));
+    const response = await fetcher(`${settings.restBaseUrl}${ENDPOINT}?${search}`, {
+        method: "GET",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json", Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
-        body: JSON.stringify(buildSearchRequest(settings, query, country, skus)),
+        headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
     });
     const payload = await response.json().catch(() => null);
     if (!response.ok) {
-        throw new Error(`Pickup locations request failed (${response.status})`);
+        throw errorFor(payload, response.status);
     }
     return Array.isArray(payload?.items) ? (payload.items as PickupLocation[]) : [];
 }

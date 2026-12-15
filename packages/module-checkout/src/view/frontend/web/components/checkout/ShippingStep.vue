@@ -8,6 +8,14 @@
 import { computed, ref } from "vue";
 import { useCheckout, type ShippingMethod } from "MageObsidian_Checkout::js/useCheckout";
 import { basisLabel, rateAmounts, type TaxBasis } from "MageObsidian_Checkout::js/tax-display";
+import {
+    cartKeyOf,
+    leaveSelection,
+    PICKUP_CARRIER,
+    pickupMethodFor,
+    usePickupCarrier,
+    type PickupCheckout,
+} from "MageObsidian_Checkout::js/pickup-carrier";
 import AddressForm from "MageObsidian_Storefront::form/AddressForm";
 import SavedAddressPicker from "MageObsidian_Checkout::checkout/SavedAddressPicker";
 import ShippingCarrierRenderer from "MageObsidian_Checkout::checkout/ShippingCarrierRenderer";
@@ -64,6 +72,7 @@ const props = withDefaults(
 );
 
 const checkout = useCheckout();
+const { selected: pickupSelected, ready: pickupReady } = usePickupCarrier(checkout as unknown as PickupCheckout);
 const addressForm = ref<{ validate: () => boolean; focusField: (field: string) => void } | null>(null);
 const markedFields = ref<string[]>([]);
 
@@ -94,7 +103,7 @@ const invalidFields = computed(() =>
 );
 
 function focusMissingField(field: string): void {
-    if (!showAddressForm.value) {
+    if (!showAddressForm.value || pickupSelected.value) {
         return;
     }
     if (!markedFields.value.includes(field)) {
@@ -116,28 +125,37 @@ const rateBasisLabel = (basis: TaxBasis): string =>
 
 const hasMethods = computed(() => checkout.shippingMethods.length > 0);
 const listedMethods = computed(() => checkout.shippingMethods.filter((method) => !checkout.carrierOwned(method.carrier_code)));
+const takenOverBy = computed(() => {
+    const code = checkout.selectedMethod?.carrier_code ?? "";
+    return checkout.carrierOwned(code) ? code : "";
+});
+const cartKey = computed(() => cartKeyOf(checkout.items));
+
+function methodsOf(code: string): ShippingMethod[] {
+    const rated = checkout.shippingMethods.filter((method) => method.carrier_code === code);
+    if (rated.length > 0 || code !== PICKUP_CARRIER) {
+        return rated;
+    }
+    const undecided = !checkout.ratesRequested || checkout.loadingRates || pickupSelected.value;
+    return undecided ? [pickupMethodFor(code)] : [];
+}
+
 const carrierRenderers = computed(() =>
     Object.entries(checkout.shippingRenderers)
         .map(([code, descriptor]) => ({
             code,
             descriptor,
-            methods: checkout.shippingMethods.filter((method) => method.carrier_code === code),
+            config: { ...descriptor.config, cartKey: cartKey.value },
+            methods: methodsOf(code),
         }))
         .filter((entry) => entry.methods.length > 0),
 );
-const takenOverBy = computed(() => {
-    const code = checkout.selectedMethod?.carrier_code ?? "";
-    return checkout.carrierOwned(code) ? code : "";
-});
 const cartSkus = computed(() =>
     checkout.items.map((item) => item.sku ?? "").filter((sku) => sku !== ""),
 );
 
 function leaveCarrier(): void {
-    const fallback = listedMethods.value[0];
-    if (fallback) {
-        checkout.selectMethod(fallback);
-    }
+    leaveSelection(checkout as unknown as PickupCheckout, listedMethods.value[0]);
 }
 const waitingForAddress = computed(() => !checkout.ratesRequested && !checkout.loadingRates);
 const noRatesFound = computed(
@@ -151,7 +169,7 @@ async function getRates(): Promise<void> {
 }
 
 async function toPayment(): Promise<void> {
-    if (addressValid()) {
+    if (pickupReady.value || addressValid()) {
         await checkout.saveShipping();
     }
 }
@@ -159,7 +177,7 @@ async function toPayment(): Promise<void> {
 
 <template>
     <div class="flex flex-col gap-10">
-        <section aria-labelledby="shipping-address-heading">
+        <section v-if="!pickupSelected" aria-labelledby="shipping-address-heading" data-shipping-address>
             <h3 id="shipping-address-heading" class="mb-5 font-mono text-xs uppercase tracking-label text-ink-soft">
                 {{ t("addressHeading", "Shipping Address") }}
             </h3>
@@ -209,7 +227,7 @@ async function toPayment(): Promise<void> {
             </h3>
 
             <div aria-live="polite" data-rates-status>
-                <p v-if="waitingForAddress" class="text-sm text-ink-soft">
+                <p v-if="waitingForAddress && !pickupSelected" class="text-sm text-ink-soft">
                     {{ t("ratesHint", "Complete your address to see the shipping options.") }}
                 </p>
                 <p v-else-if="checkout.loadingRates" class="flex items-center gap-3 text-sm text-ink-soft">
@@ -237,7 +255,7 @@ async function toPayment(): Promise<void> {
                 :component="entry.descriptor.component"
                 :methods="entry.methods"
                 :selected="takenOverBy === entry.code"
-                :config="entry.descriptor.config"
+                :config="entry.config"
                 :address="checkout.shippingAddress"
                 :skus="cartSkus"
                 @select="checkout.selectMethod"
@@ -277,7 +295,7 @@ async function toPayment(): Promise<void> {
             </div>
 
             <button
-                v-if="!hideAdvance && hasMethods"
+                v-if="!hideAdvance && (hasMethods || pickupReady)"
                 type="button"
                 :disabled="checkout.savingShipping || !checkout.selectedMethod || checkout.destinationPending"
                 :class="['checkout-cta btn btn--solid btn--lg btn--block mt-8 lg:w-fit', checkout.savingShipping && 'is-loading']"

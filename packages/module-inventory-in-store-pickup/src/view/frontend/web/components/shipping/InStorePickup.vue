@@ -5,16 +5,23 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { computed, ref, useId, watch } from "vue";
+import { computed, onBeforeUnmount, ref, useId, watch } from "vue";
 import { map, text } from "MageObsidian_ModernFrontend::js/payload";
 import type { CarrierDestination, ShippingMethod } from "MageObsidian_Checkout::js/useCheckout";
 import type { AddressData } from "MageObsidian_Storefront::js/address";
+import { mountPinMap, type MapPin, type PinMapController } from "MageObsidian_Storefront::js/map";
 import {
     destinationFor,
     findPickupLocations,
+    PickupRequestError,
     type PickupLocation,
     type PickupSettings,
 } from "MageObsidian_InventoryInStorePickup::js/pickup-locations";
+import {
+    clearSelection,
+    loadSelection,
+    saveSelection,
+} from "MageObsidian_InventoryInStorePickup::js/pickup-selection";
 
 const paymentLabels = map(text(null));
 
@@ -41,25 +48,51 @@ const groupName = `delivery-${useId()}`;
 const locationGroup = `pickup-location-${useId()}`;
 const searchId = `pickup-search-${useId()}`;
 const query = ref("");
-const locations = ref<PickupLocation[]>([]);
+const found = ref<PickupLocation[]>([]);
 const chosen = ref("");
+const chosenLocation = ref<PickupLocation | null>(null);
 const loading = ref(false);
 const failed = ref(false);
+const failure = ref("");
 const searched = ref(false);
+const mapRoot = ref<HTMLElement | null>(null);
+
+const cartKey = computed(() => (typeof props.config.cartKey === "string" ? props.config.cartKey : ""));
+
+const locations = computed<PickupLocation[]>(() => {
+    const held = chosenLocation.value;
+    if (held === null || found.value.some((location) => location.pickup_location_code === held.pickup_location_code)) {
+        return found.value;
+    }
+    return [held, ...found.value];
+});
+
+const pins = computed<MapPin[]>(() =>
+    locations.value.map((location) => ({
+        id: location.pickup_location_code,
+        latitude: Number(location.latitude ?? Number.NaN),
+        longitude: Number(location.longitude ?? Number.NaN),
+        label: location.name,
+    })),
+);
+
+const mappable = computed(() => pins.value.some((pin) => Number.isFinite(pin.latitude) && Number.isFinite(pin.longitude)));
 
 async function search(): Promise<void> {
     loading.value = true;
     failed.value = false;
+    failure.value = "";
     try {
-        locations.value = await findPickupLocations(
+        found.value = await findPickupLocations(
             settings.value,
             query.value,
             props.address.countryId,
             props.skus,
         );
-    } catch {
-        locations.value = [];
+    } catch (error) {
+        found.value = [];
         failed.value = true;
+        failure.value = error instanceof PickupRequestError && error.remote ? error.message : "";
     } finally {
         loading.value = false;
         searched.value = true;
@@ -72,19 +105,80 @@ function chooseDelivery(pickup: boolean): void {
         return;
     }
     chosen.value = "";
+    chosenLocation.value = null;
+    clearSelection(cartKey.value);
     emit("deselect");
 }
 
 function choose(location: PickupLocation): void {
     chosen.value = location.pickup_location_code;
+    chosenLocation.value = location;
+    saveSelection(cartKey.value, location);
     emit("destination", destinationFor(props.code, location));
 }
 
+function chooseFromMap(code: string): void {
+    const location = locations.value.find((entry) => entry.pickup_location_code === code);
+    if (location !== undefined && chosen.value !== code) {
+        choose(location);
+    }
+}
+
+function restore(): void {
+    const stored = loadSelection(cartKey.value);
+    if (stored === null || props.methods.length === 0) {
+        return;
+    }
+    chosen.value = stored.pickup_location_code;
+    chosenLocation.value = stored;
+    emit("select", props.methods[0]);
+    emit("destination", destinationFor(props.code, stored));
+}
+
+restore();
+
+let controller: PinMapController | null = null;
+let mountedRoot: HTMLElement | null = null;
+
+function dropMap(): void {
+    controller?.destroy();
+    controller = null;
+    mountedRoot = null;
+}
+
+watch(
+    [mapRoot, pins],
+    ([root, next]) => {
+        if (root === null) {
+            dropMap();
+            return;
+        }
+        if (controller !== null && mountedRoot !== root) {
+            dropMap();
+        }
+        if (controller === null) {
+            controller = mountPinMap(root, next, { title: label("map", "Map of pickup locations"), onSelect: chooseFromMap });
+            mountedRoot = root;
+        } else {
+            controller.update(next);
+        }
+        controller.select(chosen.value === "" ? null : chosen.value);
+    },
+    { flush: "post", immediate: true },
+);
+
+watch(chosen, (code) => controller?.select(code === "" ? null : code));
+
+onBeforeUnmount(dropMap);
+
 watch(
     () => props.selected,
-    (selected) => {
+    (selected, wasSelected) => {
         if (!selected) {
-            chosen.value = "";
+            if (wasSelected === true) {
+                chosen.value = "";
+                chosenLocation.value = null;
+            }
             return;
         }
         if (!searched.value) {
@@ -153,11 +247,14 @@ const addressLine = (location: PickupLocation): string =>
                 <p v-if="loading" class="text-sm text-ink-soft">{{ label("loading", "Looking for pickup locations…") }}</p>
                 <p v-else-if="failed" role="alert" class="text-sm text-sale">
                     {{ label("failed", "We could not load the pickup locations. Try again.") }}
+                    <span v-if="failure !== ''" data-pickup-error class="block">{{ failure }}</span>
                 </p>
                 <p v-else-if="searched && locations.length === 0" class="text-sm text-ink-soft">
                     {{ label("none", "No pickup locations found for that search.") }}
                 </p>
             </div>
+
+            <div v-if="mappable && !loading" ref="mapRoot" class="aspect-video w-full text-ink" data-pickup-map></div>
 
             <div
                 v-if="locations.length > 0 && !loading"

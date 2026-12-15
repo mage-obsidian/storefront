@@ -14,11 +14,18 @@ export default defineConfig({
             "MageObsidian_ModernFrontend::js/payload": frameworkPath(
                 "packages/module-modern-frontend/src/view/frontend/web/js/payload.ts",
             ),
+            "mage-obsidian/runtime": frameworkPath("packages/js-package-utils/src/runtime"),
+            "MageObsidian_Storefront::js/map": fileURLToPath(
+                new URL("../module-storefront/src/view/frontend/web/js/map.ts", import.meta.url),
+            ),
             "MageObsidian_Storefront::js/address": fileURLToPath(
                 new URL("../module-storefront/src/view/frontend/web/js/address.ts", import.meta.url),
             ),
             "MageObsidian_InventoryInStorePickup::js/pickup-locations": fileURLToPath(
                 new URL("./src/view/frontend/web/js/pickup-locations.ts", import.meta.url),
+            ),
+            "MageObsidian_InventoryInStorePickup::js/pickup-selection": fileURLToPath(
+                new URL("./src/view/frontend/web/js/pickup-selection.ts", import.meta.url),
             ),
         },
     },

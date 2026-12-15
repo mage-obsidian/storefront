@@ -25,7 +25,7 @@ class InStorePickupRenderer implements ShippingRendererInterface, ArgumentInterf
 
     private const int DEFAULT_RADIUS = 200;
 
-    private const int PAGE_SIZE = 10;
+    private const int PAGE_SIZE = 50;
 
     public function __construct(
         private readonly StoreManagerInterface $storeManager,
@@ -82,6 +82,7 @@ class InStorePickupRenderer implements ShippingRendererInterface, ArgumentInterf
             'choose' => (string)__('Pick up here'),
             'chosen' => (string)__('Selected'),
             'locations' => (string)__('Pickup locations'),
+            'map' => (string)__('Map of pickup locations'),
         ];
     }
 }

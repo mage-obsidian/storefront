@@ -472,3 +472,194 @@ describe("ShippingStep — carrier renderers", () => {
         expect(wrapper.find(".checkout-cta").attributes("disabled")).toBeDefined();
     });
 });
+
+describe("ShippingStep — in-store pickup without a personal address", () => {
+    const PICKUP = { carrier_code: "instore", method_code: "pickup", carrier_title: "Pick in Store", method_title: "Pick in Store", amount: 0, available: true };
+    const STORE_ADDRESS = {
+        prefix: "", firstname: "Austin Studio", middlename: "", lastname: "Store", suffix: "", company: "",
+        street: ["144 Obsidian Row", ""], city: "Austin", region: "Texas", regionId: 57, postcode: "78701",
+        countryId: "US", telephone: "5125550143", fax: "", vatId: "",
+    };
+    const DESTINATION = { carrierCode: "instore", address: STORE_ADDRESS, extensionAttributes: { pickup_location_code: "austin" } };
+    const CARRIER_STUB = {
+        props: ["code", "methods", "selected", "config", "address", "skus"],
+        emits: ["select", "deselect", "destination", "failed"],
+        template: "<div data-carrier-stub />",
+    };
+    let pinia;
+
+    beforeEach(() => {
+        pinia = createPinia();
+        setActivePinia(pinia);
+        vi.restoreAllMocks();
+    });
+
+    function renderPickup(options: { hideAdvance?: boolean } = {}) {
+        const checkout = useCheckout();
+        checkout.init({
+            ...CONFIG,
+            quote: { items: [{ id: 11, name: "Bag", sku: "24-MB01" }, { id: 12, name: "Tee", sku: "24-WB03" }], subtotal: "", grandTotal: "" },
+            shippingRenderers: { instore: { component: "https://shop.test/finder.js", config: { radius: 200 } } },
+        });
+        const wrapper = mount(ShippingStep, {
+            props: { directory: DIRECTORY, ...options },
+            global: { plugins: [pinia], stubs: { ShippingCarrierRenderer: CARRIER_STUB } },
+        });
+        return { wrapper, checkout, carrier: () => wrapper.findComponent(CARRIER_STUB) };
+    }
+
+    it("offers pickup before any address was typed or any rate was estimated", () => {
+        const { wrapper, carrier } = renderPickup();
+
+        expect(wrapper.find("[data-carrier-stub]").exists()).toBe(true);
+        expect(carrier().props("methods")).toEqual([expect.objectContaining({ carrier_code: "instore", method_code: "pickup" })]);
+        expect(carrier().props("selected")).toBe(false);
+    });
+
+    it("hands the renderer a key for this cart next to its own settings", () => {
+        const { carrier } = renderPickup();
+
+        expect(carrier().props("config")).toEqual({ radius: 200, cartKey: "11,12" });
+        expect(carrier().props("skus")).toEqual(["24-MB01", "24-WB03"]);
+    });
+
+    it("stops offering pickup once the rates leave it out", async () => {
+        const { wrapper, checkout } = renderPickup();
+        mockFetch([FLATRATE]);
+        Object.assign(checkout.shippingAddress, { firstname: "Ada", lastname: "Lovelace", street: ["1 Rue", ""], city: "Paris", postcode: "75001", countryId: "FR", telephone: "0102030405" });
+
+        await checkout.estimateShipping();
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.find("[data-carrier-stub]").exists()).toBe(false);
+    });
+
+    it("keeps offering pickup while the rates are on their way", async () => {
+        const { wrapper, checkout } = renderPickup();
+        let release: (value: unknown) => void = () => undefined;
+        globalThis.fetch = vi.fn().mockReturnValue(new Promise((resolve) => { release = resolve; }));
+        Object.assign(checkout.shippingAddress, { firstname: "Ada", lastname: "Lovelace", street: ["1 Rue", ""], city: "Paris", postcode: "75001", countryId: "FR", telephone: "0102030405" });
+
+        const estimating = checkout.estimateShipping();
+        await wrapper.vm.$nextTick();
+        expect(wrapper.find("[data-carrier-stub]").exists()).toBe(true);
+
+        release({ ok: true, status: 200, json: () => Promise.resolve([FLATRATE]) });
+        await estimating;
+    });
+
+    it("folds the address away and marks the carrier selected once pickup is chosen", async () => {
+        const { wrapper, carrier } = renderPickup();
+
+        carrier().vm.$emit("select", PICKUP);
+        await wrapper.vm.$nextTick();
+
+        expect(carrier().props("selected")).toBe(true);
+        expect(wrapper.find("[data-shipping-address]").exists()).toBe(false);
+        expect(wrapper.text()).not.toContain("Complete your address");
+    });
+
+    it("keeps billing apart from shipping while pickup is chosen", async () => {
+        const { wrapper, checkout, carrier } = renderPickup();
+        expect(checkout.sameAsShipping).toBe(true);
+
+        carrier().vm.$emit("select", PICKUP);
+        await wrapper.vm.$nextTick();
+        expect(checkout.sameAsShipping).toBe(false);
+
+        carrier().vm.$emit("deselect");
+        await wrapper.vm.$nextTick();
+        expect(checkout.sameAsShipping).toBe(true);
+        expect(wrapper.find("[data-shipping-address]").exists()).toBe(true);
+    });
+
+    it("lets the shopper leave pickup when it is the only carrier", async () => {
+        const { wrapper, checkout, carrier } = renderPickup();
+        mockFetch([PICKUP]);
+        Object.assign(checkout.shippingAddress, { firstname: "Ada", lastname: "Lovelace", street: ["1 Rue", ""], city: "Paris", postcode: "75001", countryId: "FR", telephone: "0102030405" });
+        await checkout.estimateShipping();
+        carrier().vm.$emit("select", PICKUP);
+        carrier().vm.$emit("destination", DESTINATION);
+        await wrapper.vm.$nextTick();
+        expect(carrier().props("selected")).toBe(true);
+
+        carrier().vm.$emit("deselect");
+        await wrapper.vm.$nextTick();
+
+        expect(checkout.selectedMethod).toBeNull();
+        expect(checkout.carrierDestination).toBeNull();
+        expect(carrier().props("selected")).toBe(false);
+        expect(wrapper.find("[data-carrier-stub]").exists()).toBe(true);
+        expect(wrapper.find("[data-shipping-address]").exists()).toBe(true);
+    });
+
+    it("lets the shopper pick pickup again after leaving it", async () => {
+        const { wrapper, carrier } = renderPickup();
+
+        carrier().vm.$emit("select", PICKUP);
+        carrier().vm.$emit("deselect");
+        carrier().vm.$emit("select", PICKUP);
+        await wrapper.vm.$nextTick();
+
+        expect(carrier().props("selected")).toBe(true);
+    });
+
+    it("moves to the plain list when another carrier exists", async () => {
+        const { wrapper, checkout, carrier } = renderPickup();
+        mockFetch([PICKUP, FLATRATE]);
+        Object.assign(checkout.shippingAddress, { firstname: "Ada", lastname: "Lovelace", street: ["1 Rue", ""], city: "Paris", postcode: "75001", countryId: "FR", telephone: "0102030405" });
+        await checkout.estimateShipping();
+        carrier().vm.$emit("select", PICKUP);
+        await wrapper.vm.$nextTick();
+
+        carrier().vm.$emit("deselect");
+        await wrapper.vm.$nextTick();
+
+        expect(checkout.selectedMethod?.carrier_code).toBe("flatrate");
+        expect(wrapper.find('input[name="shipping-method"]').exists()).toBe(true);
+    });
+
+    it("continues to payment with the store alone, without validating a personal address", async () => {
+        const { wrapper, checkout, carrier } = renderPickup();
+        mockFetch({ payment_methods: [], totals: {} });
+        carrier().vm.$emit("select", PICKUP);
+        carrier().vm.$emit("destination", DESTINATION);
+        await wrapper.vm.$nextTick();
+
+        const button = wrapper.find(".checkout-cta");
+        expect(button.exists()).toBe(true);
+        expect(button.attributes("disabled")).toBeUndefined();
+        await button.trigger("click");
+        await flush();
+
+        const [, init] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+        const body = JSON.parse(init.body).addressInformation;
+        expect(body.shipping_carrier_code).toBe("instore");
+        expect(body.shipping_address.extension_attributes).toEqual({ pickup_location_code: "austin" });
+        expect(body.shipping_address.city).toBe("Austin");
+        expect(checkout.error).toBe("");
+    });
+
+    it("holds the continue button back until a store is named", async () => {
+        const { wrapper, carrier } = renderPickup();
+
+        carrier().vm.$emit("select", PICKUP);
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.find(".checkout-cta").exists()).toBe(false);
+    });
+
+    it("gives the personal address back after leaving pickup", async () => {
+        const { wrapper, checkout, carrier } = renderPickup();
+        Object.assign(checkout.shippingAddress, { firstname: "Ada", lastname: "Lovelace", street: ["1 Rue", ""], city: "Paris", postcode: "75001", countryId: "FR", telephone: "0102030405" });
+
+        carrier().vm.$emit("select", PICKUP);
+        carrier().vm.$emit("destination", DESTINATION);
+        await wrapper.vm.$nextTick();
+        expect(checkout.shippingAddress.city).toBe("Austin");
+
+        carrier().vm.$emit("deselect");
+        await wrapper.vm.$nextTick();
+        expect(checkout.shippingAddress.city).toBe("Paris");
+    });
+});
