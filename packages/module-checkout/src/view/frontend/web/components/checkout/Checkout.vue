@@ -361,7 +361,13 @@ const grandTotalLabel = computed(() => {
 
 <template>
     <div ref="pageRoot" class="checkout-page shell pb-10 pt-6 md:pt-10">
-        <div class="sr-only" role="status" aria-live="polite" data-checkout-step-announcer>{{ announcement }}</div>
+        <div
+            v-if="!isOnePage"
+            class="sr-only"
+            role="status"
+            aria-live="polite"
+            data-checkout-step-announcer
+        >{{ announcement }}</div>
 
         <div
             v-if="errorMessages.length > 0"
