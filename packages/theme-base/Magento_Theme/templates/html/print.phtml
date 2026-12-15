@@ -5,5 +5,42 @@
  */
 
 /** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
+
+$printJs = <<<'JS'
+const FALLBACK_MS = 5000;
+const sheets = Array.from(document.querySelectorAll('[data-obsidian-sheet]'));
+const failed = new Set();
+let gaveUp = false;
+let printed = false;
+let timer = null;
+
+const isApplied = (sheet) => sheet.rel === 'stylesheet' && sheet.media !== 'print' && sheet.sheet !== null;
+const isSettled = (sheet) => gaveUp || failed.has(sheet) || isApplied(sheet);
+
+const attempt = () => {
+    if (printed || document.readyState !== 'complete' || !sheets.every(isSettled)) {
+        return;
+    }
+    printed = true;
+    window.clearTimeout(timer);
+    window.print();
+};
+
+sheets.forEach((sheet) => {
+    sheet.addEventListener('load', attempt);
+    sheet.addEventListener('error', () => {
+        failed.add(sheet);
+        attempt();
+    });
+});
+
+timer = window.setTimeout(() => {
+    gaveUp = true;
+    attempt();
+}, FALLBACK_MS);
+
+window.addEventListener('load', attempt);
+attempt();
+JS;
 ?>
-<?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'module'], 'window.print();', false) ?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'module'], $printJs, false) ?>
