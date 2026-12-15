@@ -12,6 +12,7 @@ namespace MageObsidian\Checkout\Model\Payment;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\LayoutInterface;
 use MageObsidian\Checkout\Api\PaymentRendererInterface;
+use MageObsidian\Checkout\Api\PaymentRendererV2Interface;
 use MageObsidian\ModernFrontend\ViewModel\ViteResolver;
 use Throwable;
 
@@ -21,8 +22,17 @@ class RendererDescriptors
 
     public const string ARGUMENT = 'renderer';
 
-    public function __construct(private readonly ViteResolver $viteResolver)
-    {
+    private readonly ScriptPolicy $scriptPolicy;
+
+    private readonly HeaderAllowlist $headerAllowlist;
+
+    public function __construct(
+        private readonly ViteResolver $viteResolver,
+        ?ScriptPolicy $scriptPolicy = null,
+        ?HeaderAllowlist $headerAllowlist = null
+    ) {
+        $this->scriptPolicy = $scriptPolicy ?? new ScriptPolicy();
+        $this->headerAllowlist = $headerAllowlist ?? new HeaderAllowlist();
     }
 
     public function collect(LayoutInterface $layout, string $container = self::CONTAINER): array
@@ -40,14 +50,45 @@ class RendererDescriptors
             } catch (Throwable) {
                 continue;
             }
+            $descriptor = $this->descriptorFor($renderer, $component);
+            if ($descriptor === null) {
+                continue;
+            }
             foreach ($codes as $code) {
                 if (!isset($descriptors[$code])) {
-                    $descriptors[$code] = ['component' => $component];
+                    $descriptors[$code] = $descriptor;
                 }
             }
         }
 
         return $descriptors;
+    }
+
+    private function descriptorFor(PaymentRendererInterface $renderer, string $component): ?array
+    {
+        $descriptor = ['component' => $component];
+        if (!$renderer instanceof PaymentRendererV2Interface) {
+            return $descriptor;
+        }
+
+        try {
+            $scripts = $this->scriptPolicy->normalize($renderer->getScripts());
+            $headers = $this->headerAllowlist->normalize($renderer->getPlaceOrderHeaders());
+            $providers = $renderer->getStoreScopedProviders();
+        } catch (Throwable) {
+            return null;
+        }
+
+        if ($scripts === null) {
+            return null;
+        }
+        foreach (['scripts' => $scripts, 'placeOrderHeaders' => $headers, 'storeScopedProviders' => $providers] as $key => $value) {
+            if ($value !== []) {
+                $descriptor[$key] = $value;
+            }
+        }
+
+        return $descriptor;
     }
 
     private function rendererOf(LayoutInterface $layout, string $name): ?PaymentRendererInterface

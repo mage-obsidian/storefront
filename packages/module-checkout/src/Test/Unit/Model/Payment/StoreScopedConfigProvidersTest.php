@@ -13,6 +13,7 @@ use Magento\Checkout\Model\ConfigProviderInterface;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\ObjectManagerInterface;
 use MageObsidian\Checkout\Model\Payment\StoreScopedConfigProviders;
+use MageObsidian\Checkout\ViewModel\PaymentRenderer;
 use MageObsidian\Checkout\Model\Shell\Gate;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -101,6 +102,44 @@ class StoreScopedConfigProvidersTest extends TestCase
         );
 
         $this->assertSame(['payment' => ['checkmo' => ['x' => 1]]], $providers->getConfig());
+    }
+
+    public function testACacheableShellAsksAProviderADeclaredRendererMarksStoreScoped(): void
+    {
+        $providers = new StoreScopedConfigProviders(
+            [
+                'gateway_config_provider' => $this->provider(['payment' => ['gateway' => ['x' => 1]]]),
+                'other_config_provider' => $this->untouchable(),
+            ],
+            gate: $this->gate(true),
+            renderers: [new PaymentRenderer(['gateway'], 'Acme_Gateway::payment/Gateway', [], ['gateway_config_provider'])]
+        );
+
+        $this->assertSame(['payment' => ['gateway' => ['x' => 1]]], $providers->getConfig());
+    }
+
+    public function testARendererCannotAdmitAnExcludedProviderToTheCacheableShell(): void
+    {
+        $providers = new StoreScopedConfigProviders(
+            ['vault_cards_config_provider' => $this->untouchable()],
+            excluded: ['vault_cards_config_provider'],
+            gate: $this->gate(true),
+            renderers: [new PaymentRenderer(['gateway'], 'Acme_Gateway::payment/Gateway', [], ['vault_cards_config_provider'])]
+        );
+
+        $this->assertSame([], $providers->getConfig());
+    }
+
+    public function testARendererMayDeclareAProviderByClass(): void
+    {
+        $provider = $this->provider(['payment' => ['gateway' => ['x' => 1]]]);
+        $providers = new StoreScopedConfigProviders(
+            ['anything' => $provider],
+            gate: $this->gate(true),
+            renderers: [new PaymentRenderer(['gateway'], 'Acme_Gateway::payment/Gateway', [], [ConfigProviderInterface::class])]
+        );
+
+        $this->assertSame(['payment' => ['gateway' => ['x' => 1]]], $providers->getConfig());
     }
 
     public function testACacheableShellAsksNoProviderWhenNoneIsDeclaredStoreScoped(): void

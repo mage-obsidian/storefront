@@ -155,7 +155,32 @@ class MethodConfigTest extends TestCase
             ['paypalBillingAgreement' => 'paypal_billing_agreement']
         );
 
-        $this->assertSame(['paypalBillingAgreement' => ['x' => 1]], $config->getConfig());
+        $this->assertSame(['paypal_billing_agreement' => ['x' => 1]], $config->getConfig());
+    }
+
+    public function testADeclaredCamelCaseAliasIsPublishedUnderTheCanonicalCode(): void
+    {
+        $config = $this->methodConfig(
+            ['paypalExpress' => ['clientId' => 'abc'], 'checkmo' => ['title' => 'Check']],
+            ['paypal_express', 'checkmo'],
+            ['paypalExpress' => 'paypal_express']
+        );
+
+        $this->assertSame(
+            ['paypal_express' => ['clientId' => 'abc'], 'checkmo' => ['title' => 'Check']],
+            $config->getConfig()
+        );
+    }
+
+    public function testAnAliasForAnInactiveMethodPublishesNothing(): void
+    {
+        $config = $this->methodConfig(
+            ['paypalExpress' => ['clientId' => 'abc']],
+            ['checkmo'],
+            ['paypalExpress' => 'paypal_express']
+        );
+
+        $this->assertSame([], $config->getConfig());
     }
 
     public function testAKeyThatNamesNoActiveMethodIsDropped(): void

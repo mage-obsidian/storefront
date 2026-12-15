@@ -11,15 +11,18 @@ namespace MageObsidian\Checkout\ViewModel;
 
 use InvalidArgumentException;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use MageObsidian\Checkout\Api\PaymentRendererInterface;
+use MageObsidian\Checkout\Api\PaymentRendererV2Interface;
 
-class PaymentRenderer implements PaymentRendererInterface, ArgumentInterface
+class PaymentRenderer implements PaymentRendererV2Interface, ArgumentInterface
 {
     private const string QUALIFIED = '/^[A-Za-z0-9]+_[A-Za-z0-9]+::[A-Za-z0-9][A-Za-z0-9\/_.-]*$/';
 
     public function __construct(
         private readonly array $methods = [],
-        private readonly string $component = ''
+        private readonly string $component = '',
+        private readonly array $scripts = [],
+        private readonly array $storeScopedProviders = [],
+        private readonly array $placeOrderHeaders = []
     ) {
     }
 
@@ -55,5 +58,23 @@ class PaymentRenderer implements PaymentRendererInterface, ArgumentInterface
         }
 
         return $component;
+    }
+
+    public function getScripts(): array
+    {
+        return array_values($this->scripts);
+    }
+
+    public function getStoreScopedProviders(): array
+    {
+        return array_values(array_filter(
+            array_map(static fn (mixed $name): string => trim((string)$name), $this->storeScopedProviders),
+            static fn (string $name): bool => $name !== ''
+        ));
+    }
+
+    public function getPlaceOrderHeaders(): array
+    {
+        return array_values($this->placeOrderHeaders);
     }
 }

@@ -11,7 +11,9 @@ namespace MageObsidian\Checkout\Test\Unit\Model\Payment;
 
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\LayoutInterface;
+use MageObsidian\Checkout\Model\Payment\HeaderAllowlist;
 use MageObsidian\Checkout\Model\Payment\RendererDescriptors;
+use MageObsidian\Checkout\Model\Payment\ScriptPolicy;
 use MageObsidian\Checkout\ViewModel\PaymentRenderer;
 use MageObsidian\ModernFrontend\ViewModel\ViteResolver;
 use PHPUnit\Framework\TestCase;
@@ -135,5 +137,72 @@ class RendererDescriptorsTest extends TestCase
 
         $this->assertStringContainsString('Acme_Gateway', $collected['acme_cc_vault']['component']);
         $this->assertStringContainsString('MageObsidian_Vault', $collected['other_cc_vault']['component']);
+    }
+
+    private function v2Descriptors(): RendererDescriptors
+    {
+        return new RendererDescriptors(
+            $this->viteResolver(),
+            new ScriptPolicy(['https://js.gateway.test']),
+            new HeaderAllowlist(['X-Idempotency-Key'])
+        );
+    }
+
+    public function testAV1RendererKeepsItsComponentOnlyDescriptor(): void
+    {
+        $layout = $this->layout([
+            'probe.renderer' => $this->blockWith(new PaymentRenderer(['probe'], 'Verification_PaymentProbe::payment/Probe')),
+        ]);
+
+        $this->assertSame(['component'], array_keys($this->v2Descriptors()->collect($layout)['probe']));
+    }
+
+    public function testAV2RendererPublishesItsScriptsHeadersAndProviders(): void
+    {
+        $layout = $this->layout([
+            'gateway.renderer' => $this->blockWith(new PaymentRenderer(
+                ['gateway'],
+                'Acme_Gateway::payment/Gateway',
+                [['src' => 'https://js.gateway.test/sdk.js', 'reason' => 'Dynamic SDK', 'required' => true]],
+                ['gateway_config_provider'],
+                ['X-Idempotency-Key', 'Authorization']
+            )),
+        ]);
+
+        $descriptor = $this->v2Descriptors()->collect($layout)['gateway'];
+
+        $this->assertSame(
+            [['src' => 'https://js.gateway.test/sdk.js', 'required' => true, 'reason' => 'Dynamic SDK']],
+            $descriptor['scripts']
+        );
+        $this->assertSame(['X-Idempotency-Key'], $descriptor['placeOrderHeaders']);
+        $this->assertSame(['gateway_config_provider'], $descriptor['storeScopedProviders']);
+    }
+
+    public function testAMethodWhoseRequiredScriptBreaksThePolicyIsNotDescribed(): void
+    {
+        $layout = $this->layout([
+            'gateway.renderer' => $this->blockWith(new PaymentRenderer(
+                ['gateway'],
+                'Acme_Gateway::payment/Gateway',
+                [['src' => 'https://evil.test/sdk.js', 'reason' => 'Dynamic SDK', 'required' => true]]
+            )),
+            'probe.renderer' => $this->blockWith(new PaymentRenderer(['probe'], 'Verification_PaymentProbe::payment/Probe')),
+        ]);
+
+        $this->assertSame(['probe'], array_keys($this->v2Descriptors()->collect($layout)));
+    }
+
+    public function testAnOptionalScriptThatBreaksThePolicyOnlyLosesTheScript(): void
+    {
+        $layout = $this->layout([
+            'gateway.renderer' => $this->blockWith(new PaymentRenderer(
+                ['gateway'],
+                'Acme_Gateway::payment/Gateway',
+                [['src' => 'https://evil.test/sdk.js', 'reason' => 'Dynamic SDK']]
+            )),
+        ]);
+
+        $this->assertArrayNotHasKey('scripts', $this->v2Descriptors()->collect($layout)['gateway']);
     }
 }

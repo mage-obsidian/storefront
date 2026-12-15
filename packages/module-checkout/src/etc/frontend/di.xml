@@ -73,7 +73,26 @@
             <argument name="configProviders" xsi:type="object">MageObsidian\Checkout\Model\Payment\StoreScopedConfigProviders</argument>
             <argument name="keyAliases" xsi:type="array">
                 <item name="paypalBillingAgreement" xsi:type="string">paypal_billing_agreement</item>
+                <item name="paypalExpress" xsi:type="string">paypal_express</item>
             </argument>
+        </arguments>
+    </type>
+    <type name="MageObsidian\Checkout\Model\Payment\ScriptPolicy">
+        <arguments>
+            <argument name="allowedOrigins" xsi:type="array"/>
+        </arguments>
+    </type>
+    <type name="MageObsidian\Checkout\Model\Payment\HeaderAllowlist">
+        <arguments>
+            <argument name="allowed" xsi:type="array">
+                <item name="idempotency_key" xsi:type="string">X-Idempotency-Key</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="MageObsidian\Checkout\Model\Payment\RendererDescriptors">
+        <arguments>
+            <argument name="scriptPolicy" xsi:type="object">MageObsidian\Checkout\Model\Payment\ScriptPolicy</argument>
+            <argument name="headerAllowlist" xsi:type="object">MageObsidian\Checkout\Model\Payment\HeaderAllowlist</argument>
         </arguments>
     </type>
     <type name="MageObsidian\Checkout\Model\Payment\NeedsOwnUi">

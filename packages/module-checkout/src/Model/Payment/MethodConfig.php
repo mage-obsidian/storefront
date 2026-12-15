@@ -84,8 +84,9 @@ class MethodConfig
             if ($key === '' || $key === self::CC_FORM || $key === self::INSTRUCTIONS || !is_array($value)) {
                 continue;
             }
-            if ($this->methodFor($key, $active) !== null) {
-                $config[$key] = $this->plainTextFields($value);
+            $method = $this->methodFor($key, $active);
+            if ($method !== null) {
+                $config[isset($this->keyAliases[$key]) ? $method : $key] = $this->plainTextFields($value);
             }
         }
 
