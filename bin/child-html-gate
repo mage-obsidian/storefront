@@ -1,0 +1,46 @@
+#!/usr/bin/env php
+<?php
+/**
+ * This file is part of the MageObsidian - Storefront project.
+ *
+ * SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+ * SPDX-License-Identifier: MIT
+ */
+
+declare(strict_types=1);
+
+use MageObsidian\Monorepo\ChildHtmlGate;
+
+require __DIR__ . '/../vendor/autoload.php';
+
+$templates = [];
+$layouts = [];
+$arguments = array_slice($argv, 1);
+while ($arguments !== []) {
+    $flag = array_shift($arguments);
+    $value = array_shift($arguments);
+    if ($value === null || !in_array($flag, ['--templates', '--layouts'], true)) {
+        fwrite(STDERR, "usage: bin/child-html-gate [--templates DIR]... [--layouts DIR]...\n");
+        exit(2);
+    }
+    if ($flag === '--templates') {
+        $templates[] = $value;
+    } else {
+        $layouts[] = $value;
+    }
+}
+
+$root = dirname(__DIR__);
+$allowlist = json_decode(
+    (string) file_get_contents($root . '/tools/data/child-html-allowlist.json'),
+    true,
+    512,
+    JSON_THROW_ON_ERROR,
+);
+$violations = ChildHtmlGate::violations($root, $templates, $layouts, array_keys($allowlist['aliases'] ?? []));
+
+foreach ($violations as $violation) {
+    fwrite(STDERR, $violation . "\n");
+}
+
+exit($violations === [] ? 0 : 1);
