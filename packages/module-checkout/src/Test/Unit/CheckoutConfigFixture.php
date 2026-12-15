@@ -16,6 +16,7 @@ use Magento\Customer\Api\Data\CustomerInterface;
 use Magento\Customer\Api\Data\RegionInterface;
 use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Directory\Model\Currency;
+use Magento\Framework\Api\AttributeInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\DataObject;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
@@ -201,6 +202,7 @@ trait CheckoutConfigFixture
         $address->method('getSuffix')->willReturn($row['suffix'] ?? '');
         $address->method('getFax')->willReturn($row['fax'] ?? '');
         $address->method('getVatId')->willReturn($row['vatId'] ?? '');
+        $address->method('getCustomAttributes')->willReturn($this->attributeMocks($row['customAttributes'] ?? []));
         $address->method('getShippingMethod')->willReturn($row['method'] ?? '');
         $address->method('getEmail')->willReturn($row['addressEmail'] ?? '');
 
@@ -232,7 +234,25 @@ trait CheckoutConfigFixture
         $address->method('getSuffix')->willReturn($row['suffix'] ?? '');
         $address->method('getFax')->willReturn($row['fax'] ?? '');
         $address->method('getVatId')->willReturn($row['vatId'] ?? '');
+        $address->method('getCustomAttributes')->willReturn($this->attributeMocks($row['customAttributes'] ?? []));
 
         return $address;
+    }
+
+    /**
+     * @param array<string, mixed> $attributes
+     * @return AttributeInterface[]
+     */
+    private function attributeMocks(array $attributes): array
+    {
+        $mocks = [];
+        foreach ($attributes as $code => $value) {
+            $attribute = $this->createMock(AttributeInterface::class);
+            $attribute->method('getAttributeCode')->willReturn((string)$code);
+            $attribute->method('getValue')->willReturn($value);
+            $mocks[] = $attribute;
+        }
+
+        return $mocks;
     }
 }

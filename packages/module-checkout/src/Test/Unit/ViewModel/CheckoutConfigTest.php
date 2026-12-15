@@ -380,6 +380,44 @@ class CheckoutConfigTest extends TestCase
         $this->assertSame('US7', $address['vatId']);
     }
 
+    public function testTheAddressBookCarriesTheCustomAttributesOfEachAddress(): void
+    {
+        $private = $this->viewModel(
+            isLoggedIn: true,
+            maskedId: '',
+            addresses: [
+                self::ADDRESS_BOOK[0] + ['customAttributes' => ['barrio' => 'Centro', 'tipo_documento' => 'RUT']],
+                self::ADDRESS_BOOK[1],
+            ],
+            defaultShippingId: '20'
+        )->getPrivateData();
+
+        $this->assertSame(['barrio' => 'Centro', 'tipo_documento' => 'RUT'], $private['addresses'][0]['customAttributes']);
+        $this->assertSame([], $private['addresses'][1]['customAttributes']);
+    }
+
+    public function testTheQuoteShippingAddressCarriesItsCustomAttributes(): void
+    {
+        $private = $this->viewModel(
+            isLoggedIn: false,
+            maskedId: 'guestmask123',
+            quoteShipping: self::QUOTE_SHIPPING + ['customAttributes' => ['barrio' => 'Centro']]
+        )->getPrivateData();
+
+        $this->assertSame(['barrio' => 'Centro'], $private['shipping']['address']['customAttributes']);
+    }
+
+    public function testACustomAttributeThatIsNotAScalarIsLeftOut(): void
+    {
+        $private = $this->viewModel(
+            isLoggedIn: false,
+            maskedId: 'guestmask123',
+            quoteShipping: self::QUOTE_SHIPPING + ['customAttributes' => ['barrio' => 'Centro', 'blob' => ['a']]]
+        )->getPrivateData();
+
+        $this->assertSame(['barrio' => 'Centro'], $private['shipping']['address']['customAttributes']);
+    }
+
     public function testAGuestHasNoAddressBook(): void
     {
         $private = $this->viewModel(isLoggedIn: false, maskedId: 'guestmask123')->getPrivateData();

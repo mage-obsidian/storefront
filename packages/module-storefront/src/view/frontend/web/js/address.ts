@@ -37,6 +37,7 @@ export interface AddressData {
     telephone: string;
     fax: string;
     vatId: string;
+    customAttributes?: Record<string, string>;
 }
 
 export interface FieldRule {
@@ -122,6 +123,40 @@ export interface RestAddress {
     email?: string;
     save_in_address_book?: number;
     customer_address_id?: number;
+    custom_attributes?: Array<{ attribute_code: string; value: string }>;
+}
+
+export function normalizeCustomAttributes(raw: unknown): Record<string, string> {
+    const attributes: Record<string, string> = {};
+    const add = (code: unknown, value: unknown): void => {
+        if (typeof code !== 'string' || code.trim() === '') {
+            return;
+        }
+        if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+            attributes[code.trim()] = String(value);
+        }
+    };
+    if (Array.isArray(raw)) {
+        for (const entry of raw) {
+            if (typeof entry === 'object' && entry !== null) {
+                const row = entry as Record<string, unknown>;
+                add(row.attribute_code ?? row.attributeCode, row.value);
+            }
+        }
+    } else if (typeof raw === 'object' && raw !== null) {
+        for (const [code, value] of Object.entries(raw)) {
+            add(code, value);
+        }
+    }
+
+    return attributes;
+}
+
+export function customAttributesKey(address: Pick<AddressData, 'customAttributes'>): Array<[string, string]> {
+    return Object.entries(normalizeCustomAttributes(address.customAttributes))
+        .filter(([, value]) => value.trim() !== '')
+        .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+        .map(([code, value]): [string, string] => [code, value.trim()]);
 }
 
 /** A blank address, optionally pre-seeded with the store's default country. */
@@ -261,6 +296,10 @@ export function toRestAddress(
         if ((value ?? '').trim() !== '') {
             rest[key] = value;
         }
+    }
+    const customAttributes = customAttributesKey(address);
+    if (customAttributes.length > 0) {
+        rest.custom_attributes = customAttributes.map(([attribute_code, value]) => ({ attribute_code, value }));
     }
     if (extra.regionCode) {
         rest.region_code = extra.regionCode;

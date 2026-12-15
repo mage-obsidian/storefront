@@ -271,6 +271,7 @@ class CheckoutConfig implements ArgumentInterface
                     'suffix' => (string)$address->getSuffix(),
                     'fax' => (string)$address->getFax(),
                     'vatId' => (string)$address->getVatId(),
+                    'customAttributes' => $this->customAttributes($address),
                 ],
                 'method' => $this->shippingMethod((string)$address->getShippingMethod()),
                 'email' => $this->quoteEmail($quote, $address),
@@ -370,7 +371,29 @@ class CheckoutConfig implements ArgumentInterface
             'suffix' => (string)$address->getSuffix(),
             'fax' => (string)$address->getFax(),
             'vatId' => (string)$address->getVatId(),
+            'customAttributes' => $this->customAttributes($address),
         ];
+    }
+
+    /**
+     * The address's custom attributes as a code => value map, so a field the store
+     * added to the address survives the trip through the island.
+     *
+     * @param mixed $address
+     * @return array<string, string>
+     */
+    private function customAttributes(mixed $address): array
+    {
+        $attributes = [];
+        foreach ((array)$address->getCustomAttributes() as $attribute) {
+            $code = (string)$attribute->getAttributeCode();
+            $value = $attribute->getValue();
+            if ($code !== '' && (is_scalar($value) || $value === null)) {
+                $attributes[$code] = (string)$value;
+            }
+        }
+
+        return $attributes;
     }
 
     /**

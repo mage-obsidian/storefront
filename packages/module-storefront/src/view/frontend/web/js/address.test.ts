@@ -5,10 +5,12 @@
 import { describe, it, expect } from "vitest";
 import {
     addressFieldLabel,
+    customAttributesKey,
     defaultAddressRules,
     emptyAddress,
     missingFields,
     normalizeAddressRules,
+    normalizeCustomAttributes,
     postcodeRequired,
     toRestAddress,
     type AddressData,
@@ -237,5 +239,42 @@ describe("toRestAddress with the optional fields", () => {
         for (const key of ["prefix", "middlename", "suffix", "fax", "vat_id"]) {
             expect(rest).not.toHaveProperty(key);
         }
+    });
+});
+
+describe("custom attributes", () => {
+    it("reads Magento's attribute list and a plain map alike", () => {
+        expect(normalizeCustomAttributes([{ attribute_code: "barrio", value: "Centro" }])).toEqual({ barrio: "Centro" });
+        expect(normalizeCustomAttributes({ barrio: "Centro", comuna: 7 })).toEqual({ barrio: "Centro", comuna: "7" });
+    });
+
+    it("drops entries that are not a code with a scalar value", () => {
+        expect(
+            normalizeCustomAttributes([{ attribute_code: "", value: "x" }, { attribute_code: "a", value: { b: 1 } }, null, "x"]),
+        ).toEqual({});
+        expect(normalizeCustomAttributes(undefined)).toEqual({});
+        expect(normalizeCustomAttributes(7)).toEqual({});
+    });
+
+    it("keys the attributes in a stable order and ignores blank values", () => {
+        const left = customAttributesKey({ customAttributes: { b: "2", a: "1", empty: " " } });
+        const right = customAttributesKey({ customAttributes: { a: "1", b: "2" } });
+
+        expect(left).toEqual([["a", "1"], ["b", "2"]]);
+        expect(left).toEqual(right);
+    });
+
+    it("sends the filled attributes in the REST envelope", () => {
+        const rest = toRestAddress(filled({ customAttributes: { tipo_documento: "RUT", barrio: "Centro", vacio: "" } }));
+
+        expect(rest.custom_attributes).toEqual([
+            { attribute_code: "barrio", value: "Centro" },
+            { attribute_code: "tipo_documento", value: "RUT" },
+        ]);
+    });
+
+    it("sends no attribute list when there is nothing to carry", () => {
+        expect(toRestAddress(filled())).not.toHaveProperty("custom_attributes");
+        expect(toRestAddress(filled({ customAttributes: {} }))).not.toHaveProperty("custom_attributes");
     });
 });
