@@ -63,8 +63,9 @@ const props = withDefaults(
         enabled?: boolean;
         maxItems?: number;
         labels?: Record<string, string>;
+        footerItems?: Array<{ id?: string; label?: string; url?: string }>;
     }>(),
-    { enabled: true, maxItems: 0, labels: () => ({}) },
+    { enabled: true, maxItems: 0, labels: () => ({}), footerItems: () => [] },
 );
 
 const customerData = useCustomerData();
@@ -82,6 +83,18 @@ const count = computed(() => section.value?.summary_count ?? 0);
 const subtotal = computed(() => section.value?.subtotal ?? "");
 const isEmpty = computed(() => allItems.value.length === 0);
 const checkoutHref = computed(() => checkoutDestination(props.checkoutUrl, props.signInUrl));
+
+const SAFE_FOOTER_URL = /^(\/(?!\/)|https?:\/\/)/i;
+const footer = computed(() =>
+    (Array.isArray(props.footerItems) ? props.footerItems : []).flatMap((entry, position) => {
+        const label = typeof entry?.label === "string" ? entry.label.trim() : "";
+        if (label === "") {
+            return [];
+        }
+        const url = typeof entry.url === "string" && SAFE_FOOTER_URL.test(entry.url.trim()) ? entry.url.trim() : "";
+        return [{ id: String(entry.id || position), label, url }];
+    }),
+);
 
 const open = ref(false);
 const pending = ref<Array<number | string>>([]);
@@ -468,6 +481,12 @@ watch(open, (isOpen) => {
                             {{ labels.viewBag }}
                         </a>
                     </div>
+                    <ul v-if="footer.length" class="mt-4 flex flex-col gap-1 text-center text-xs text-ink-soft" data-minicart-footer>
+                        <li v-for="item in footer" :key="item.id" :data-minicart-footer-item="item.id">
+                            <a v-if="item.url" :href="item.url" class="underline underline-offset-2 hover:text-ink">{{ item.label }}</a>
+                            <template v-else>{{ item.label }}</template>
+                        </li>
+                    </ul>
                 </footer>
             </div>
         </Transition>

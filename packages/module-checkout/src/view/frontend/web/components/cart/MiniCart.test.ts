@@ -717,3 +717,65 @@ describe("MiniCart settings", () => {
         expect(edits[0].getAttribute("href")).toBe("/checkout/cart/configure/id/1/");
     });
 });
+
+describe("MiniCart footer contributions", () => {
+    async function openWith(footerItems: unknown) {
+        __setSection("cart", { items: [ITEM], summary_count: 1, subtotal: "$10.00" });
+        const trigger = addTrigger();
+        mount(MiniCart, { props: { ...PROPS, footerItems } as never, attachTo: document.body });
+        trigger.dispatchEvent(new Event("click", { bubbles: true, cancelable: true }));
+        await nextTick();
+    }
+
+    const footerItems = () => Array.from(document.querySelectorAll("[data-minicart-footer-item]"));
+
+    it("renders nothing when no module contributes", async () => {
+        await openWith(undefined);
+
+        expect(document.querySelector("[data-minicart-footer]")).toBeNull();
+    });
+
+    it("lists every contribution inside the footer, plain text without a link", async () => {
+        await openWith([
+            { id: "shipping", label: "Free shipping over $50" },
+            { id: "returns", label: "Free returns", url: "/returns" },
+        ]);
+
+        const items = footerItems();
+        expect(items.map((item) => item.getAttribute("data-minicart-footer-item"))).toEqual(["shipping", "returns"]);
+        expect(items[0].querySelector("a")).toBeNull();
+        expect(items[0].textContent?.trim()).toBe("Free shipping over $50");
+        expect(items[1].querySelector("a")?.getAttribute("href")).toBe("/returns");
+        expect(document.querySelector("footer [data-minicart-footer]")).not.toBeNull();
+    });
+
+    it("never turns a script or protocol-relative URL into a link", async () => {
+        await openWith([
+            { id: "a", label: "A", url: "javascript:alert(1)" },
+            { id: "b", label: "B", url: "//evil.test/x" },
+            { id: "c", label: "C", url: "https://shop.test/c" },
+        ]);
+
+        const links = footerItems().map((item) => item.querySelector("a")?.getAttribute("href") ?? null);
+        expect(links).toEqual([null, null, "https://shop.test/c"]);
+    });
+
+    it("escapes a label instead of rendering it as markup", async () => {
+        await openWith([{ id: "x", label: "<img src=x onerror=alert(1)>" }]);
+
+        expect(document.querySelector("[data-minicart-footer] img")).toBeNull();
+        expect(footerItems()[0].textContent).toContain("<img src=x");
+    });
+
+    it("drops entries without a label and keeps the rest", async () => {
+        await openWith([{ id: "blank", label: "  " }, { id: "none" }, null, { id: "ok", label: "Kept" }]);
+
+        expect(footerItems().map((item) => item.getAttribute("data-minicart-footer-item"))).toEqual(["ok"]);
+    });
+
+    it("ignores a payload that is not a list", async () => {
+        await openWith({ label: "nope" });
+
+        expect(document.querySelector("[data-minicart-footer]")).toBeNull();
+    });
+});
