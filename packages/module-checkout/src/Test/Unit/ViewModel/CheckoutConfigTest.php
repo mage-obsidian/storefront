@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace MageObsidian\Checkout\Test\Unit\ViewModel;
 
 use Magento\Quote\Model\QuoteIdToMaskedQuoteIdInterface;
+use MageObsidian\Checkout\Api\CheckoutExtensionConfigInterface;
 use MageObsidian\Checkout\Test\Unit\CheckoutConfigFixture;
 use MageObsidian\Checkout\ViewModel\CheckoutConfig;
 use PHPUnit\Framework\TestCase;
@@ -197,7 +198,7 @@ class CheckoutConfigTest extends TestCase
         sort($whole);
         sort($halves);
         $this->assertSame($halves, $whole);
-        $this->assertCount(25, $whole);
+        $this->assertCount(26, $whole);
     }
 
     public function testPrivateDataCarriesTheShippingChoiceHeldOnTheQuote(): void
@@ -418,6 +419,48 @@ class CheckoutConfigTest extends TestCase
         $this->assertSame(['barrio' => 'Centro'], $private['shipping']['address']['customAttributes']);
     }
 
+    public function testPrivateDataCarriesWhatEachExtensionKeepsPrivateBySlot(): void
+    {
+        $private = $this->viewModel(
+            isLoggedIn: false,
+            maskedId: 'guestmask123',
+            extensions: ['checkout.slot.review' => $this->extensionConfig(['token' => 'abc'])]
+        )->getPrivateData();
+
+        $this->assertSame(['checkout.slot.review' => ['token' => 'abc']], $private['extensions']);
+    }
+
+    public function testExtensionConfigNeverReachesTheCacheableShell(): void
+    {
+        $viewModel = $this->viewModel(
+            isLoggedIn: false,
+            maskedId: 'guestmask123',
+            shellCacheable: true,
+            extensions: ['checkout.slot.review' => $this->extensionConfig(['token' => 'abc'])]
+        );
+
+        $this->assertArrayNotHasKey('extensions', $viewModel->getPublicConfig());
+        $this->assertStringNotContainsString('abc', (string)json_encode($viewModel->getInlineConfig()));
+    }
+
+    public function testAnExtensionThatFailsOrIsNotOneIsLeftOut(): void
+    {
+        $failing = $this->createStub(CheckoutExtensionConfigInterface::class);
+        $failing->method('getConfig')->willThrowException(new \RuntimeException('boom'));
+
+        $private = $this->viewModel(
+            isLoggedIn: false,
+            maskedId: 'guestmask123',
+            extensions: [
+                'broken' => $failing,
+                'not.an.extension' => new \stdClass(),
+                'ok' => $this->extensionConfig(['a' => 1]),
+            ]
+        )->getPrivateData();
+
+        $this->assertSame(['ok' => ['a' => 1]], $private['extensions']);
+    }
+
     public function testAGuestHasNoAddressBook(): void
     {
         $private = $this->viewModel(isLoggedIn: false, maskedId: 'guestmask123')->getPrivateData();
@@ -539,6 +582,7 @@ class CheckoutConfigTest extends TestCase
         'currencyFormat',
         'context',
         'addresses',
+        'extensions',
     ];
 
     private function viewModel(
@@ -553,7 +597,8 @@ class CheckoutConfigTest extends TestCase
         array $quoteShipping = [],
         array $reCaptchaConfig = [],
         array $paymentConfig = [],
-        array $addressFields = []
+        array $addressFields = [],
+        array $extensions = []
     ): CheckoutConfig {
         return $this->checkoutConfig(
             $isLoggedIn,
@@ -567,7 +612,16 @@ class CheckoutConfigTest extends TestCase
             $quoteShipping,
             $reCaptchaConfig,
             $paymentConfig,
-            $addressFields
+            $addressFields,
+            $extensions
         );
+    }
+
+    private function extensionConfig(array $config): CheckoutExtensionConfigInterface
+    {
+        $extension = $this->createStub(CheckoutExtensionConfigInterface::class);
+        $extension->method('getConfig')->willReturn($config);
+
+        return $extension;
     }
 }

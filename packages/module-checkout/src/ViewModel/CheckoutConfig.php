@@ -17,6 +17,7 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
+use MageObsidian\Checkout\Api\CheckoutExtensionConfigInterface;
 use MageObsidian\Checkout\Model\Payment\MethodConfig;
 use MageObsidian\Checkout\Model\Payment\MethodData;
 use MageObsidian\Checkout\Model\Shell\Gate;
@@ -84,6 +85,7 @@ class CheckoutConfig implements ArgumentInterface
      * @param ReCaptcha $reCaptcha
      * @param FormAttributes $formAttributes
      * @param TaxDisplay $taxDisplay
+     * @param CheckoutExtensionConfigInterface[] $extensions
      */
     public function __construct(
         private readonly CheckoutSession $checkoutSession,
@@ -103,7 +105,8 @@ class CheckoutConfig implements ArgumentInterface
         private readonly Gate $gate,
         private readonly ReCaptcha $reCaptcha,
         private readonly FormAttributes $formAttributes,
-        private readonly TaxDisplay $taxDisplay
+        private readonly TaxDisplay $taxDisplay,
+        private readonly array $extensions = []
     ) {
     }
 
@@ -229,8 +232,32 @@ class CheckoutConfig implements ArgumentInterface
             'shipping' => $this->quoteShipping($quote),
             'paymentData' => $this->methodData->getData(),
             'addresses' => $isLoggedIn ? $this->addressBook() : [],
+            'extensions' => $this->extensionConfig(),
             'context' => $this->context(),
         ];
+    }
+
+    /**
+     * What each checkout extension keeps private to the shopper, by slot. It only
+     * travels with the private half, never in the cacheable shell.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function extensionConfig(): array
+    {
+        $config = [];
+        foreach ($this->extensions as $slot => $extension) {
+            if (!$extension instanceof CheckoutExtensionConfigInterface) {
+                continue;
+            }
+            try {
+                $config[(string)$slot] = $extension->getConfig();
+            } catch (Throwable) {
+                continue;
+            }
+        }
+
+        return $config;
     }
 
     /**
@@ -595,6 +622,7 @@ class CheckoutConfig implements ArgumentInterface
             'shipping' => ['address' => null, 'method' => ['carrier_code' => '', 'method_code' => ''], 'email' => ''],
             'paymentData' => [],
             'addresses' => [],
+            'extensions' => [],
             'context' => ['storeCode' => '', 'currencyCode' => ''],
         ];
     }

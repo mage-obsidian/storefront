@@ -59,7 +59,8 @@ trait CheckoutConfigFixture
         array $quoteShipping = [],
         array $reCaptchaConfig = [],
         array $paymentConfig = [],
-        array $addressFields = []
+        array $addressFields = [],
+        array $extensions = []
     ): CheckoutConfig {
         $quote = $this->getMockBuilder(Quote::class)
             ->disableOriginalConstructor()
@@ -177,7 +178,8 @@ trait CheckoutConfigFixture
             $gate,
             $reCaptcha,
             $formAttributes,
-            $taxDisplay
+            $taxDisplay,
+            $extensions
         );
     }
 

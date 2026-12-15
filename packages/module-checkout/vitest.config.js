@@ -135,6 +135,18 @@ export default defineConfig({
             "MageObsidian_Checkout::checkout/PaymentMethodRenderer": fileURLToPath(
                 new URL("./src/view/frontend/web/components/checkout/PaymentMethodRenderer.vue", import.meta.url),
             ),
+            "MageObsidian_Checkout::js/checkout-slots": fileURLToPath(
+                new URL("./src/view/frontend/web/js/checkout-slots.ts", import.meta.url),
+            ),
+            "MageObsidian_Checkout::js/useCheckoutExtension": fileURLToPath(
+                new URL("./src/view/frontend/web/js/useCheckoutExtension.ts", import.meta.url),
+            ),
+            "MageObsidian_Checkout::checkout/CheckoutSlot": fileURLToPath(
+                new URL("./src/view/frontend/web/components/checkout/CheckoutSlot.vue", import.meta.url),
+            ),
+            "MageObsidian_Checkout::checkout/SlotBoundary": fileURLToPath(
+                new URL("./src/view/frontend/web/components/checkout/SlotBoundary.vue", import.meta.url),
+            ),
             "MageObsidian_Checkout::checkout/Agreements": fileURLToPath(
                 new URL("./src/view/frontend/web/components/checkout/Agreements.vue", import.meta.url),
             ),

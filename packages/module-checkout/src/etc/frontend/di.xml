@@ -88,6 +88,11 @@
             </argument>
         </arguments>
     </type>
+    <type name="MageObsidian\Checkout\ViewModel\CheckoutConfig">
+        <arguments>
+            <argument name="extensions" xsi:type="array"/>
+        </arguments>
+    </type>
     <type name="MageObsidian\Checkout\Model\Handover\RedirectPolicy">
         <arguments>
             <argument name="allowedHosts" xsi:type="array"/>

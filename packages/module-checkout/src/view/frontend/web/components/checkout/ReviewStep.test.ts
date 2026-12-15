@@ -9,6 +9,8 @@ import { setActivePinia, createPinia } from "pinia";
 import ReviewStep from "./ReviewStep.vue";
 import { useCheckout } from "MageObsidian_Checkout::js/useCheckout";
 import { mounted, reset as resetReCaptcha } from "MageObsidian_Storefront::js/recaptcha";
+import { CHECKOUT_SLOT_REVIEW, registerCheckoutSlot, resetCheckoutSlots } from "MageObsidian_Checkout::js/checkout-slots";
+import { defineComponent, h } from "vue";
 
 const CONFIG = {
     isLoggedIn: false,
@@ -207,5 +209,69 @@ describe("ReviewStep", () => {
         const wrapper = render();
 
         expect(wrapper.find("[data-place-order]").exists()).toBe(false);
+    });
+
+    describe("when the payment method takes the review over", () => {
+        const Takeover = defineComponent({ render: () => h("div", { "data-takeover-panel": "" }, "Confirm in your bank app") });
+        const Broken = defineComponent({
+            setup() {
+                throw new Error("cannot mount");
+            },
+            render: () => h("div"),
+        });
+
+        beforeEach(() => {
+            resetCheckoutSlots();
+        });
+
+        it("renders no slot region while the method leaves the review to the checkout", () => {
+            registerCheckoutSlot(CHECKOUT_SLOT_REVIEW, Takeover);
+
+            const wrapper = render();
+
+            expect(wrapper.find("[data-checkout-slot]").exists()).toBe(false);
+            expect(wrapper.find("[data-place-order]").exists()).toBe(true);
+        });
+
+        it("renders the checkout.slot.review region and hides the place order button", async () => {
+            registerCheckoutSlot(CHECKOUT_SLOT_REVIEW, Takeover);
+            checkout.declareMethodState("checkmo", { takesOver: true });
+
+            const wrapper = render();
+            await nextTick();
+
+            expect(wrapper.find(`[data-checkout-slot="${CHECKOUT_SLOT_REVIEW}"]`).exists()).toBe(true);
+            expect(wrapper.find("[data-takeover-panel]").exists()).toBe(true);
+            expect(wrapper.find("[data-place-order]").exists()).toBe(false);
+        });
+
+        it("shows the region as soon as the method announces the takeover", async () => {
+            registerCheckoutSlot(CHECKOUT_SLOT_REVIEW, Takeover);
+            const wrapper = render();
+            expect(wrapper.find("[data-takeover-panel]").exists()).toBe(false);
+
+            checkout.declareMethodState("checkmo", { takesOver: true });
+            await nextTick();
+
+            expect(wrapper.find("[data-takeover-panel]").exists()).toBe(true);
+
+            checkout.declareMethodState("checkmo", { takesOver: false });
+            await nextTick();
+
+            expect(wrapper.find("[data-takeover-panel]").exists()).toBe(false);
+            expect(wrapper.find("[data-place-order]").exists()).toBe(true);
+        });
+
+        it("keeps the review standing when the extension in the region fails", async () => {
+            vi.spyOn(console, "warn").mockImplementation(() => undefined);
+            registerCheckoutSlot(CHECKOUT_SLOT_REVIEW, Broken);
+            checkout.declareMethodState("checkmo", { takesOver: true });
+
+            const wrapper = render();
+            await nextTick();
+
+            expect(wrapper.find("#recap-heading").exists()).toBe(true);
+            expect(wrapper.find(`[data-checkout-slot="${CHECKOUT_SLOT_REVIEW}"]`).exists()).toBe(true);
+        });
     });
 });

@@ -406,6 +406,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
     const methodState = ref<Record<string, PaymentMethodState>>({});
     const withdrawnMethods = ref<string[]>([]);
     const paymentData = ref<Record<string, Record<string, unknown>>>({});
+    const extensionConfig = ref<Record<string, Record<string, unknown>>>({});
     const loadingRates = ref(false);
     const ratesRequested = ref(false);
     const savingShipping = ref(false);
@@ -647,6 +648,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
     function applyPrivate(data: Record<string, any>): void {
         const d = data || {};
         const quote = d.quote || {};
+        extensionConfig.value = asRecordMap(d.extensions);
         items.value = Array.isArray(quote.items) ? quote.items : [];
         subtotal.value = quote.subtotal || '';
         grandTotal.value = quote.grandTotal || '';
@@ -1566,6 +1568,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
         withdrawShippingRenderer,
         paymentConfig,
         paymentData,
+        extensionConfig,
         methodState,
         rendererFor,
         configFor,

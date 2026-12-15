@@ -8,6 +8,8 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useCheckout } from "MageObsidian_Checkout::js/useCheckout";
 import Agreements from "MageObsidian_Checkout::checkout/Agreements";
+import CheckoutSlot from "MageObsidian_Checkout::checkout/CheckoutSlot";
+import { CHECKOUT_SLOT_REVIEW } from "MageObsidian_Checkout::js/checkout-slots";
 import { mountReCaptcha } from "MageObsidian_Storefront::js/recaptcha";
 
 interface ReviewLabels {
@@ -158,6 +160,16 @@ const paymentTitle = (): string =>
         </section>
 
         <Agreements />
+
+        <section
+            v-if="checkout.selectedMethodTakesOver"
+            :data-checkout-slot-region="CHECKOUT_SLOT_REVIEW"
+            aria-live="polite"
+        >
+            <CheckoutSlot :name="CHECKOUT_SLOT_REVIEW">
+                <slot :name="CHECKOUT_SLOT_REVIEW" />
+            </CheckoutSlot>
+        </section>
 
         <div
             v-if="reCaptchaSettings"
