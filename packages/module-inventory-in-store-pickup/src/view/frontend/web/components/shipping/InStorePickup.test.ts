@@ -247,6 +247,23 @@ describe("InStorePickup remembers the store per cart", () => {
         expect(destination.extensionAttributes).toEqual({ pickup_location_code: "houston" });
     });
 
+    it("restores the store when the cart key arrives after mount", async () => {
+        sessionStorage.setItem("obsidian:pickup:11,12", JSON.stringify(HOUSTON));
+        answer([AUSTIN]);
+
+        const wrapper = render(false, { ...CONFIG, cartKey: "" });
+        await flushPromises();
+        expect(wrapper.emitted("select")).toBeUndefined();
+
+        await wrapper.setProps({ config: WITH_CART });
+        await flushPromises();
+
+        expect(wrapper.emitted("select")?.[0]).toEqual([PICKUP]);
+        const [destination] = wrapper.emitted("destination")![0] as [{ carrierCode: string; extensionAttributes: unknown }];
+        expect(destination.carrierCode).toBe("instore");
+        expect(destination.extensionAttributes).toEqual({ pickup_location_code: "houston" });
+    });
+
     it("keeps the restored store checked and listed when the parent marks pickup selected", async () => {
         sessionStorage.setItem("obsidian:pickup:11,12", JSON.stringify(HOUSTON));
         answer([AUSTIN]);

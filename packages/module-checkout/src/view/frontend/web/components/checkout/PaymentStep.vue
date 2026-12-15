@@ -144,7 +144,7 @@ function toReview(): void {
 
         <section v-if="billingVisible" aria-labelledby="billing-heading">
             <h3 id="billing-heading" class="mb-4 font-mono text-xs uppercase tracking-label text-ink-soft">
-                {{ t("billingHeading", "Billing Address") }} }}
+                {{ t("billingHeading", "Billing Address") }}
             </h3>
             <p
                 v-if="checkout.displayBillingOnPayment && selectedMethodTitle"

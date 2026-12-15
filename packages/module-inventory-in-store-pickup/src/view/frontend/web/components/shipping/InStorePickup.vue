@@ -113,6 +113,9 @@ function chooseDelivery(pickup: boolean): void {
 function choose(location: PickupLocation): void {
     chosen.value = location.pickup_location_code;
     chosenLocation.value = location;
+    if (cartKey.value !== "") {
+        restoredKey = cartKey.value;
+    }
     saveSelection(cartKey.value, location);
     emit("destination", destinationFor(props.code, location));
 }
@@ -124,9 +127,15 @@ function chooseFromMap(code: string): void {
     }
 }
 
-function restore(): void {
-    const stored = loadSelection(cartKey.value);
-    if (stored === null || props.methods.length === 0) {
+let restoredKey = "";
+
+function restore(key: string): void {
+    if (key === "" || key === restoredKey || props.methods.length === 0) {
+        return;
+    }
+    restoredKey = key;
+    const stored = loadSelection(key);
+    if (stored === null) {
         return;
     }
     chosen.value = stored.pickup_location_code;
@@ -135,7 +144,13 @@ function restore(): void {
     emit("destination", destinationFor(props.code, stored));
 }
 
-restore();
+watch(
+    [cartKey, () => props.methods.length],
+    ([key]) => {
+        restore(key);
+    },
+    { immediate: true },
+);
 
 let controller: PinMapController | null = null;
 let mountedRoot: HTMLElement | null = null;

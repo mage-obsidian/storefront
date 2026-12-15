@@ -230,4 +230,71 @@ describe("usePickupCarrier", () => {
 
         expect(named.address.street[0]).toBe("144 Obsidian Row");
     });
+
+    it("seeds billing from the saved address book for a signed-in customer and clears it on leave", async () => {
+        const picked: Array<number | null> = [];
+        const checkout = fakeCheckout({
+            savedAddresses: [
+                { id: 10, isDefaultShipping: false },
+                { id: 20, isDefaultShipping: true },
+            ],
+            selectedAddressId: 10,
+            selectedBillingAddressId: null,
+            billingAddress: address(),
+            selectBillingAddress(id: number | null) {
+                picked.push(id);
+                checkout.selectedBillingAddressId = id;
+            },
+        });
+        within(() => usePickupCarrier(checkout));
+
+        checkout.selectMethod(PICKUP as never);
+        await nextTick();
+
+        expect(checkout.sameAsShipping).toBe(false);
+        expect(checkout.selectedBillingAddressId).toBe(10);
+        expect(picked).toEqual([10]);
+
+        leaveSelection(checkout, FLATRATE);
+        await nextTick();
+
+        expect(checkout.sameAsShipping).toBe(true);
+        expect(checkout.selectedBillingAddressId).toBeNull();
+        expect(picked).toEqual([10, null]);
+    });
+
+    it("preserves an already-chosen billing address when switching to pickup", async () => {
+        const checkout = fakeCheckout({
+            sameAsShipping: false,
+            savedAddresses: [{ id: 10, isDefaultShipping: true }],
+            selectedBillingAddressId: 10,
+            billingAddress: address({ firstname: "Ada", city: "Paris", postcode: "75001" }),
+            selectBillingAddress(id: number | null) {
+                checkout.selectedBillingAddressId = id;
+            },
+        });
+        within(() => usePickupCarrier(checkout));
+
+        checkout.selectMethod(PICKUP as never);
+        await nextTick();
+        leaveSelection(checkout, FLATRATE);
+        await nextTick();
+
+        expect(checkout.sameAsShipping).toBe(false);
+        expect(checkout.selectedBillingAddressId).toBe(10);
+    });
+
+    it("seeds billing from the shopper's personal shipping address when no saved addresses exist", async () => {
+        const checkout = fakeCheckout({
+            shippingAddress: PERSONAL as never,
+            billingAddress: address(),
+        });
+        within(() => usePickupCarrier(checkout));
+
+        checkout.selectMethod(PICKUP as never);
+        await nextTick();
+
+        expect(checkout.sameAsShipping).toBe(false);
+        expect(checkout.billingAddress).toEqual(PERSONAL);
+    });
 });
