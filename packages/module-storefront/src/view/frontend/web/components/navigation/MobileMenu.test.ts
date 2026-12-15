@@ -237,8 +237,11 @@ describe("MobileMenu", () => {
             signOutUrl: "/customer/account/logout/",
         };
 
-        const open = async () => {
-            const wrapper = mount(MobileMenu, { props: { links, label: "Menu", account }, attachTo: document.body });
+        const open = async (extra: Record<string, unknown> = {}) => {
+            const wrapper = mount(MobileMenu, {
+                props: { links, label: "Menu", account, ...extra },
+                attachTo: document.body,
+            });
             await wrapper.get("button[aria-haspopup='dialog']").trigger("click");
             return { wrapper, dialog: document.querySelector('[role="dialog"]') as HTMLElement };
         };
@@ -252,6 +255,24 @@ describe("MobileMenu", () => {
             expect(dialog.querySelector("a[href='/customer/account/create/']")!.textContent).toContain("Create an Account");
             expect(dialog.querySelector("a[href='/customer/account/']")).toBeNull();
             expect(dialog.querySelector("a[href='/customer/account/logout/']")).toBeNull();
+
+            wrapper.unmount();
+        });
+
+        it("hides the way to register when registration is disabled", async () => {
+            const { wrapper, dialog } = await open({ registrationEnabled: false });
+
+            expect(dialog.querySelector("a[href='/customer/account/login/']")!.textContent).toContain("Sign In");
+            expect(dialog.querySelector("a[href='/customer/account/create/']")).toBeNull();
+            expect(dialog.textContent).not.toContain("Create an Account");
+
+            wrapper.unmount();
+        });
+
+        it("hides the way to register when the page gives no registration address", async () => {
+            const { wrapper, dialog } = await open({ account: { ...account, createUrl: "" } });
+
+            expect(dialog.textContent).not.toContain("Create an Account");
 
             wrapper.unmount();
         });

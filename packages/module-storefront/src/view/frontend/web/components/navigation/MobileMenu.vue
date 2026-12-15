@@ -56,6 +56,7 @@ const props = withDefaults(
     defineProps<{
         links?: NavLink[];
         account?: AccountLinks | null;
+        registrationEnabled?: boolean;
         utilities?: UtilityLink[];
         label?: string;
         // Distinct from `label`: the dialog is labelled "Menu", so the inner nav
@@ -71,6 +72,7 @@ const props = withDefaults(
     {
         links: () => [],
         account: null,
+        registrationEnabled: true,
         utilities: () => [],
         label: "Menu",
         navLabel: "Browse",
@@ -98,7 +100,9 @@ const accountLinks = computed(() => {
           ]
         : [
               { label: account.signInLabel, url: account.signInUrl },
-              { label: account.createLabel, url: account.createUrl },
+              ...(props.registrationEnabled && account.createUrl
+                  ? [{ label: account.createLabel, url: account.createUrl }]
+                  : []),
           ];
 });
 

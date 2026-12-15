@@ -50,6 +50,8 @@ type RawItemPayload = NonNullable<Decoded<typeof itemDecoder>>;
 
 const LIST_SELECTOR = "[data-analytics-list]";
 const ITEM_SELECTOR = "[data-analytics-item]";
+const CARD_ACTION_SELECTOR =
+    '[data-wishlist-action], [data-compare-action], button[type="submit"], form[data-buy-form] button';
 const PURCHASE_SELECTOR = 'script[type="application/json"][data-analytics-purchase]';
 
 let seenContainers = new WeakSet<Element>();
@@ -265,6 +267,10 @@ function handleDocumentClick(event: Event): void {
     }
     const itemNode = (target as Element).closest(ITEM_SELECTOR);
     if (!itemNode) {
+        return;
+    }
+    const cardAction = (target as Element).closest(CARD_ACTION_SELECTOR);
+    if (cardAction && itemNode.contains(cardAction)) {
         return;
     }
     const parsedItem = parsePayload(itemNode.getAttribute("data-analytics-item"), itemDecoder);

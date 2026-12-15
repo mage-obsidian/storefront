@@ -146,6 +146,58 @@ describe("analytics-dom", () => {
         off();
     });
 
+    describe("card action controls", () => {
+        function card(): void {
+            document.body.innerHTML = `
+                <section data-analytics-list='{"listId":"category-4","listName":"Gear"}'>
+                    <article data-analytics-item='{"id":"12","sku":"24-MB01","name":"Joust Duffle Bag","price":34}'>
+                        <a href="/joust-duffle-bag.html" id="card-link"><span id="card-title">Joust Duffle Bag</span></a>
+                        <button type="button" data-wishlist-action id="wishlist"><i id="wishlist-icon"></i></button>
+                        <button type="button" data-compare-action id="compare"></button>
+                        <form data-add-to-cart action="/checkout/cart/add/"><button type="submit" id="submit"><i id="submit-icon"></i></button></form>
+                        <form data-buy-form data-product-id="12"><button type="button" id="buy-button">Buy</button></form>
+                    </article>
+                </section>
+            `;
+        }
+
+        function click(id: string): Promise<void> {
+            document.getElementById(id)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+            return Promise.resolve();
+        }
+
+        it.each(["wishlist", "wishlist-icon", "compare", "submit", "submit-icon", "buy-button"])(
+            "does not emit select_item for a click on %s",
+            async (id) => {
+                card();
+                const received: AnalyticsEnvelope[] = [];
+                const off = onAnalytics((entry) => {
+                    received.push(entry);
+                });
+                bindAnalyticsDom(document, document, window);
+
+                await click(id);
+
+                expect(received.filter((entry) => entry.event === "analytics:select_item")).toHaveLength(0);
+                off();
+            },
+        );
+
+        it.each(["card-link", "card-title"])("still emits select_item for a click on %s", async (id) => {
+            card();
+            const received: AnalyticsEnvelope[] = [];
+            const off = onAnalytics((entry) => {
+                received.push(entry);
+            });
+            bindAnalyticsDom(document, document, window);
+
+            await click(id);
+
+            expect(received.map((entry) => entry.event)).toEqual(["analytics:select_item"]);
+            off();
+        });
+    });
+
     it("emits view_promotion and select_promotion for declarative promotion containers", async () => {
         document.body.innerHTML = `
             <div data-analytics-list='{"promotionId":"promo-hero","promotionName":"Summer Sale","creativeName":"Hero","creativeSlot":"slot-1"}'>
