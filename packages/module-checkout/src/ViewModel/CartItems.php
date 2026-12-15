@@ -12,10 +12,10 @@ namespace MageObsidian\Checkout\ViewModel;
 use Magento\Catalog\Helper\Image as ImageHelper;
 use Magento\Catalog\Helper\Product\ConfigurationPool;
 use Magento\Checkout\Model\Session as CheckoutSession;
-use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Quote\Model\Quote\Item as QuoteItem;
+use MageObsidian\Storefront\Model\MoneyFormatter;
 use Throwable;
 
 /**
@@ -48,7 +48,7 @@ class CartItems implements ArgumentInterface
      * @param CheckoutSession $checkoutSession
      * @param ConfigurationPool $configurationPool
      * @param ImageHelper $imageHelper
-     * @param PriceCurrencyInterface $priceCurrency
+     * @param MoneyFormatter $moneyFormatter
      * @param UrlInterface $url
      * @param TaxDisplay $taxDisplay
      */
@@ -56,7 +56,7 @@ class CartItems implements ArgumentInterface
         private readonly CheckoutSession $checkoutSession,
         private readonly ConfigurationPool $configurationPool,
         private readonly ImageHelper $imageHelper,
-        private readonly PriceCurrencyInterface $priceCurrency,
+        private readonly MoneyFormatter $moneyFormatter,
         private readonly UrlInterface $url,
         private readonly TaxDisplay $taxDisplay
     ) {
@@ -118,7 +118,7 @@ class CartItems implements ArgumentInterface
 
     private function money(?float $amount): string
     {
-        return (string)$this->priceCurrency->format((float)$amount, false);
+        return (string)$this->moneyFormatter->format((float)$amount, false);
     }
 
     /**

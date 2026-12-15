@@ -80,6 +80,8 @@
                     <!-- Subcategory tiles for PAGE / static landings. -->
                     <argument name="landing" xsi:type="object">MageObsidian\Catalog\ViewModel\CategoryLanding</argument>
                 </arguments>
+                <container name="category.products.list.before" label="Category Products List Before" before="category.products.list"/>
+                <container name="category.products.list.after" label="Category Products List After" after="category.products.list"/>
                 <block class="Magento\Catalog\Block\Product\ListProduct" name="category.products.list"
                        as="product_list" template="Magento_Catalog::product/list.twig">
                     <arguments>

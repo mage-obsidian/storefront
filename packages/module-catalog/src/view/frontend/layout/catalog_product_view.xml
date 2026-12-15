@@ -124,6 +124,9 @@
                         </arguments>
                     </block>
                 </block>
+                <container name="product.info.extra" label="Product Info Extra"/>
+                <container name="product.info.addto" label="Product Info Add To"/>
+                <container name="product.info.social" label="Product Info Social"/>
                 <!-- Related + upsell: native link-based product lists (suppressed
                      with the core layout). Both extend AbstractProduct, so they
                      reuse the listing ProductCard (image/add-to-cart helpers) via

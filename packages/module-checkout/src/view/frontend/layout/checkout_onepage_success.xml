@@ -38,7 +38,7 @@
                     <argument name="defer_reason" xsi:type="string">a purchase reported on the shopper's next move is a purchase never reported</argument>
                 </arguments>
             </block>
-            <block class="Magento\GoogleAdwords\Block\Code" name="google.adwords.code"
+            <block class="MageObsidian\ModernFrontend\Block\Template" name="google.adwords.code"
                    template="Magento_GoogleAdwords::code.twig" cacheable="false">
                 <arguments>
                     <argument name="legacy_conversion" xsi:type="object">MageObsidian\Storefront\ViewModel\LegacyGoogleAdsConversion</argument>

@@ -22,6 +22,7 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Tax\Helper\Data as TaxHelper;
 use MageObsidian\Catalog\Service\Product\ConfigurableInitialState;
+use MageObsidian\Storefront\Model\MoneyFormatter;
 use Throwable;
 
 /**
@@ -45,6 +46,7 @@ class ProductView implements ArgumentInterface
      * @param UrlInterface $url
      * @param UrlHelper $urlHelper
      * @param PriceCurrencyInterface $priceCurrency
+     * @param MoneyFormatter $moneyFormatter
      * @param LayoutInterface $layout
      * @param Request $request
      * @param ConfigurableInitialState $configurableInitialState
@@ -56,6 +58,7 @@ class ProductView implements ArgumentInterface
         private readonly UrlInterface $url,
         private readonly UrlHelper $urlHelper,
         private readonly PriceCurrencyInterface $priceCurrency,
+        private readonly MoneyFormatter $moneyFormatter,
         private readonly LayoutInterface $layout,
         private readonly Request $request,
         private readonly ConfigurableInitialState $configurableInitialState,
@@ -481,7 +484,16 @@ class ProductView implements ArgumentInterface
      */
     public function formatPrice(float $amount): string
     {
-        return (string)$this->priceCurrency->format($amount, false);
+        return $this->moneyFormatter->format($amount, false);
+    }
+
+    public function formatOptionPrice(float $price, string $priceType = 'fixed'): string
+    {
+        if ($priceType === 'percent') {
+            return (string)$price . '%';
+        }
+
+        return $this->moneyFormatter->format((float)$this->priceCurrency->convert($price), false);
     }
 
     /**

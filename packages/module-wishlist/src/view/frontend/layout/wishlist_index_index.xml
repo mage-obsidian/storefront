@@ -26,6 +26,8 @@
                 <arguments>
                     <argument name="thumbnail" xsi:type="object">MageObsidian\Wishlist\ViewModel\ProductThumbnail</argument>
                 </arguments>
+                <container name="wishlist.account.header" label="Wish List Header"/>
+                <container name="wishlist.account.item.actions" label="Wish List Item Actions"/>
                 <block class="Magento\Wishlist\Block\Rss\Link" name="wishlist.rss.link"
                        template="Magento_Wishlist::rss/link.twig" ifconfig="rss/config/active"/>
                 <block class="Magento\Wishlist\Block\Customer\Wishlist" name="customer.wishlist" as="wishlist">

@@ -16,6 +16,7 @@
                     <item name="label" xsi:type="string" translate="true">My Product Reviews</item>
                     <item name="icon" xsi:type="string">star</item>
                     <item name="config" xsi:type="string">catalog/review/active</item>
+                    <item name="feature" xsi:type="string">reviews</item>
                     <item name="sortOrder" xsi:type="string">45</item>
                 </item>
             </argument>

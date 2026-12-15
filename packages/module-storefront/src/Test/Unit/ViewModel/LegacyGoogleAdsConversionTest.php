@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace MageObsidian\Storefront\Test\Unit\ViewModel;
 
 use Magento\Cookie\Helper\Cookie as CookieHelper;
+use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\GoogleAdwords\Helper\Data;
 use Magento\Store\Api\Data\WebsiteInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -29,8 +30,12 @@ class LegacyGoogleAdsConversionTest extends TestCase
         bool $active = true,
         bool $sendsCurrency = true,
         bool $restricted = false,
-        bool $declined = false
+        bool $declined = false,
+        bool $moduleEnabled = true
     ): LegacyGoogleAdsConversion {
+        $moduleManager = $this->createStub(ModuleManager::class);
+        $moduleManager->method('isEnabled')->with('Magento_GoogleAdwords')->willReturn($moduleEnabled);
+
         $helper = $this->createStub(Data::class);
         $helper->method('isGoogleAdwordsActive')->willReturn($active);
         $helper->method('getConversionId')->willReturn(123456);
@@ -54,7 +59,7 @@ class LegacyGoogleAdsConversionTest extends TestCase
         $stores = $this->createStub(StoreManagerInterface::class);
         $stores->method('getWebsite')->willReturn($website);
 
-        return new LegacyGoogleAdsConversion($helper, $cookies, $stores);
+        return new LegacyGoogleAdsConversion($moduleManager, $helper, $cookies, $stores);
     }
 
     public function testItHandsTheConfiguredValuesToTheConversionScript(): void
@@ -96,6 +101,31 @@ class LegacyGoogleAdsConversionTest extends TestCase
     public function testAnInactiveTagEmitsNothing(): void
     {
         $viewModel = $this->viewModel(active: false);
+
+        $this->assertSame([], $viewModel->conversion());
+        $this->assertSame('', $viewModel->pixelUrl());
+    }
+
+    public function testADisabledModuleEmitsNothingEvenWhenTheStoreFlagIsOn(): void
+    {
+        $viewModel = $this->viewModel(active: true, moduleEnabled: false);
+
+        $this->assertSame([], $viewModel->conversion());
+        $this->assertSame('', $viewModel->pixelUrl());
+    }
+
+    public function testADisabledModuleNeverAsksTheHelper(): void
+    {
+        $moduleManager = $this->createStub(ModuleManager::class);
+        $moduleManager->method('isEnabled')->willReturn(false);
+        $helper = $this->createMock(Data::class);
+        $helper->expects($this->never())->method('isGoogleAdwordsActive');
+        $viewModel = new LegacyGoogleAdsConversion(
+            $moduleManager,
+            $helper,
+            $this->createStub(CookieHelper::class),
+            $this->createStub(StoreManagerInterface::class)
+        );
 
         $this->assertSame([], $viewModel->conversion());
         $this->assertSame('', $viewModel->pixelUrl());

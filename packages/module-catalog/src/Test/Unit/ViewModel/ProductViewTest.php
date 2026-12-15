@@ -27,6 +27,7 @@ use Magento\Framework\View\LayoutInterface;
 use Magento\Tax\Helper\Data as TaxHelper;
 use MageObsidian\Catalog\Service\Product\ConfigurableInitialState;
 use MageObsidian\Catalog\ViewModel\ProductView;
+use MageObsidian\Storefront\Model\MoneyFormatter;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -64,7 +65,8 @@ class ProductViewTest extends TestCase
         $urlHelper->method('getEncodedUrl')->willReturn('ENC');
 
         $priceCurrency = $this->createMock(PriceCurrencyInterface::class);
-        $priceCurrency->method('format')->willReturn('$10.00');
+        $moneyFormatter = $this->createMock(MoneyFormatter::class);
+        $moneyFormatter->method('format')->willReturn('$10.00');
 
         if ($request === null) {
             $request = $this->createMock(Request::class);
@@ -77,6 +79,7 @@ class ProductViewTest extends TestCase
             $url,
             $urlHelper,
             $priceCurrency,
+            $moneyFormatter,
             $layout ?? $this->createMock(LayoutInterface::class),
             $request,
             new ConfigurableInitialState(),
@@ -253,6 +256,7 @@ class ProductViewTest extends TestCase
             $this->createMock(UrlInterface::class),
             $this->createMock(UrlHelper::class),
             $priceCurrency,
+            $this->createMock(MoneyFormatter::class),
             $this->createMock(LayoutInterface::class),
             $this->createMock(Request::class),
             new ConfigurableInitialState(),
@@ -260,6 +264,54 @@ class ProductViewTest extends TestCase
         );
 
         $this->assertSame('$%s', $view->getCurrencyFormat());
+    }
+
+    private function optionPriceView(PriceCurrencyInterface $priceCurrency, MoneyFormatter $moneyFormatter): ProductView
+    {
+        return new ProductView(
+            $this->createMock(Registry::class),
+            $this->createMock(OutputHelper::class),
+            $this->createMock(UrlInterface::class),
+            $this->createMock(UrlHelper::class),
+            $priceCurrency,
+            $moneyFormatter,
+            $this->createMock(LayoutInterface::class),
+            $this->createMock(Request::class),
+            new ConfigurableInitialState(),
+            $this->createMock(TaxHelper::class)
+        );
+    }
+
+    public function testAFixedOptionPriceIsConvertedToTheDisplayCurrencyBeforeFormatting(): void
+    {
+        $priceCurrency = $this->createMock(PriceCurrencyInterface::class);
+        $priceCurrency->expects($this->once())->method('convert')->with(10.0)->willReturn(9.2);
+        $moneyFormatter = $this->createMock(MoneyFormatter::class);
+        $moneyFormatter->expects($this->once())->method('format')->with(9.2, false)->willReturn('9,20 €');
+
+        $this->assertSame('9,20 €', $this->optionPriceView($priceCurrency, $moneyFormatter)->formatOptionPrice(10.0));
+    }
+
+    public function testAPercentOptionPriceIsNeverConverted(): void
+    {
+        $priceCurrency = $this->createMock(PriceCurrencyInterface::class);
+        $priceCurrency->expects($this->never())->method('convert');
+        $moneyFormatter = $this->createMock(MoneyFormatter::class);
+        $moneyFormatter->expects($this->never())->method('format');
+        $view = $this->optionPriceView($priceCurrency, $moneyFormatter);
+
+        $this->assertSame('10%', $view->formatOptionPrice(10.0, 'percent'));
+        $this->assertSame('12.5%', $view->formatOptionPrice(12.5, 'percent'));
+    }
+
+    public function testFormatPriceDelegatesToTheMoneyFormatterWithoutContainer(): void
+    {
+        $moneyFormatter = $this->createMock(MoneyFormatter::class);
+        $moneyFormatter->expects($this->once())->method('format')->with(1234.0, false)->willReturn('￥1,234');
+
+        $view = $this->optionPriceView($this->createMock(PriceCurrencyInterface::class), $moneyFormatter);
+
+        $this->assertSame('￥1,234', $view->formatPrice(1234.0));
     }
 
     public function testConfigureModeSwitchesActionAndLabel(): void

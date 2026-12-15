@@ -46,7 +46,12 @@ class CurrencySwitcher implements ArgumentInterface
             $current = (string)$store->getCurrentCurrencyCode();
 
             $items = [];
+            $base = (string)$store->getBaseCurrencyCode();
+            $baseCurrency = $store->getBaseCurrency();
             foreach ($store->getAvailableCurrencyCodes(true) as $code) {
+                if ((string)$code !== $base && !$this->hasRate($baseCurrency, (string)$code)) {
+                    continue;
+                }
                 $items[] = [
                     'label' => (string)$code,
                     'url' => $this->switchUrl((string)$code),
@@ -82,6 +87,17 @@ class CurrencySwitcher implements ArgumentInterface
     public function hasMultiple(): bool
     {
         return count($this->getItems()) > 1;
+    }
+
+    private function hasRate(mixed $baseCurrency, string $code): bool
+    {
+        try {
+            $rate = $baseCurrency->getRate($code);
+        } catch (Throwable) {
+            return false;
+        }
+
+        return is_numeric($rate) && (float)$rate > 0.0;
     }
 
     private function switchUrl(string $code): string

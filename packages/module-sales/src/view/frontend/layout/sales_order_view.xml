@@ -20,7 +20,7 @@
             <block class="MageObsidian\ModernFrontend\Block\Template" name="account.order.view"
                    as="account_content" template="Magento_Sales::account/order-view.twig" cacheable="false">
                 <arguments>
-                    <argument name="cancellation" xsi:type="object">Magento\OrderCancellationUi\ViewModel\Config</argument>
+                    <argument name="cancellation" xsi:type="object">MageObsidian\Sales\ViewModel\OrderCancellation</argument>
                     <argument name="item_options" xsi:type="object">MageObsidian\Sales\ViewModel\ItemOptions</argument>
                     <argument name="order_presentation" xsi:type="object">MageObsidian\Sales\ViewModel\OrderPresentation</argument>
                 </arguments>
@@ -46,6 +46,8 @@
                     </arguments>
                 </block>
                 <block class="Magento\Sales\Block\Order\Info" name="sales.order.info" as="info"/>
+                <container name="sales.order.info.links" label="Order Info Links"/>
+                <container name="sales.order.info.buttons" label="Order Info Buttons"/>
             </block>
         </referenceBlock>
     </body>

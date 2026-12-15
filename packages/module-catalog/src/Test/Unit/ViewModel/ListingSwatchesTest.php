@@ -12,12 +12,12 @@ namespace MageObsidian\Catalog\Test\Unit\ViewModel;
 use Magento\Catalog\Model\Product;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable as ConfigurableType;
 use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Swatches\Block\Product\Renderer\Listing\Configurable;
 use MageObsidian\Catalog\Service\Product\ConfigurableInitialState;
 use MageObsidian\Catalog\Service\Product\ListingSwatchState;
 use MageObsidian\Catalog\ViewModel\ListingSwatches;
 use MageObsidian\Catalog\ViewModel\ProductCard;
+use MageObsidian\Storefront\Model\MoneyFormatter;
 use PHPUnit\Framework\TestCase;
 
 class ListingSwatchesTest extends TestCase
@@ -81,8 +81,8 @@ class ListingSwatchesTest extends TestCase
             static fn(string $path): bool => $flags[$path] ?? false
         );
 
-        $priceCurrency = $this->createMock(PriceCurrencyInterface::class);
-        $priceCurrency->method('format')->willReturnCallback(
+        $moneyFormatter = $this->createMock(MoneyFormatter::class);
+        $moneyFormatter->method('format')->willReturnCallback(
             static fn(float $amount): string => sprintf('$%.2f', $amount)
         );
 
@@ -90,7 +90,7 @@ class ListingSwatchesTest extends TestCase
             new ListingSwatchState(new ConfigurableInitialState()),
             $card ?? $this->createMock(ProductCard::class),
             $scopeConfig,
-            $priceCurrency
+            $moneyFormatter
         );
     }
 

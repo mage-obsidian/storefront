@@ -68,6 +68,7 @@ jobs:
       - run: vendor/bin/monorepo-builder validate
       - run: vendor/bin/phpunit
       - run: bin/precommit-config --check
+      - run: bin/child-html-gate
       - name: Package manifests are valid
         run: for manifest in packages/*/composer.json; do composer validate --no-check-publish --no-check-lock "$manifest"; done
 

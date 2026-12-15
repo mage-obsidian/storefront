@@ -12,10 +12,14 @@ namespace MageObsidian\Customer\ViewModel;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\Http;
+use Magento\Framework\Phrase;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\ScopeInterface;
+use MageObsidian\Customer\Api\AccountLinkConditionInterface;
 use MageObsidian\Customer\Api\AccountNavCounterInterface;
+use MageObsidian\Storefront\Api\FeatureAvailabilityInterface;
+use Throwable;
 
 /**
  * Account sidebar links, injected via di.xml so domain modules (reviews, wishlist)
@@ -29,13 +33,15 @@ class AccountNav implements ArgumentInterface
      * @param Http $request
      * @param ScopeConfigInterface $scopeConfig
      * @param array $links Account-nav link defs keyed by id
-     *                     (route/match/label/sortOrder/icon/counter/config)
+     *                     (route/match/label/sortOrder/icon/counter/config/ifconfig/feature/condition)
+     * @param FeatureAvailabilityInterface|null $features
      */
     public function __construct(
         private readonly UrlInterface $url,
         private readonly Http $request,
         private readonly ScopeConfigInterface $scopeConfig,
-        private readonly array $links = []
+        private readonly array $links = [],
+        private readonly ?FeatureAvailabilityInterface $features = null
     ) {
     }
 
@@ -50,14 +56,14 @@ class AccountNav implements ArgumentInterface
 
         $items = [];
         foreach ($this->links as $id => $link) {
-            if (empty($link['route']) || !$this->isEnabled($link)) {
+            if (empty($link['route']) || !$this->isAvailable($link)) {
                 continue;
             }
             $items[] = [
                 'id' => (string)$id,
                 'url' => $this->url->getUrl($link['route']),
                 'active' => str_starts_with($current, (string)($link['match'] ?? '')),
-                'label' => (string)($link['label'] ?? $id),
+                'label' => $this->translate($link['label'] ?? $id),
                 'icon' => (string)($link['icon'] ?? ''),
                 'count' => $this->countOf($link['counter'] ?? null),
                 'sortOrder' => (int)($link['sortOrder'] ?? 0),
@@ -78,10 +84,69 @@ class AccountNav implements ArgumentInterface
         );
     }
 
-    private function isEnabled(array $link): bool
+    private function translate(mixed $label): string
     {
-        return empty($link['config'])
-            || $this->scopeConfig->isSetFlag((string)$link['config'], ScopeInterface::SCOPE_STORE);
+        return (string)($label instanceof Phrase ? $label : new Phrase((string)$label));
+    }
+
+    private function isAvailable(array $link): bool
+    {
+        try {
+            return $this->flagsAllow($link) && $this->featuresAllow($link) && $this->conditionsAllow($link);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    private function flagsAllow(array $link): bool
+    {
+        $paths = array_merge(
+            empty($link['config']) ? [] : (array)$link['config'],
+            (array)($link['ifconfig'] ?? [])
+        );
+        foreach ($paths as $path) {
+            if (!is_string($path) || $path === '') {
+                return false;
+            }
+            if (!$this->scopeConfig->isSetFlag($path, ScopeInterface::SCOPE_STORE)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function featuresAllow(array $link): bool
+    {
+        $features = array_filter((array)($link['feature'] ?? []), static fn (mixed $name): bool => $name !== '');
+        if ($features === []) {
+            return true;
+        }
+        if ($this->features === null) {
+            return false;
+        }
+        foreach ($features as $name) {
+            if (!is_string($name) || !$this->features->isAvailable($name)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function conditionsAllow(array $link): bool
+    {
+        if (!array_key_exists('condition', $link)) {
+            return true;
+        }
+        $conditions = is_array($link['condition']) ? $link['condition'] : [$link['condition']];
+        foreach ($conditions as $condition) {
+            if (!$condition instanceof AccountLinkConditionInterface || $condition->isVisible() !== true) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

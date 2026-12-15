@@ -54,7 +54,7 @@
                         <argument name="tax_display" xsi:type="object">MageObsidian\Checkout\ViewModel\TaxDisplay</argument>
                     </arguments>
                 </block>
-                <block class="Magento\Msrp\Block\Total" name="checkout.cart.totals.msrp"
+                <block class="MageObsidian\Checkout\Block\Cart\MsrpTotal" name="checkout.cart.totals.msrp"
                        as="totals_msrp" template="Magento_Checkout::cart/totals-msrp.twig">
                     <arguments>
                         <argument name="original_block_name" xsi:type="string">checkout.cart.totals</argument>
@@ -72,6 +72,10 @@
                 </block>
                 <block class="Magento\Checkout\Block\Cart\Crosssell" name="checkout.cart.crosssell"
                        as="crosssell" template="Magento_Checkout::cart/cross-sell.twig"/>
+                <container name="checkout.cart.form.before" label="Cart Form Before"/>
+                <container name="checkout.cart.empty.widget" label="Cart Empty Widget"/>
+                <container name="checkout.cart.methods" label="Cart Methods"/>
+                <container name="cart.discount" label="Cart Discount"/>
             </block>
         </referenceContainer>
     </body>

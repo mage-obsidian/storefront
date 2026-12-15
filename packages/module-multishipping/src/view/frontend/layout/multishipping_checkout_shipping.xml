@@ -27,6 +27,7 @@
                 </block>
                 <block class="Magento\Multishipping\Block\Checkout\Billing\Items" name="checkout_billing_items"
                        template="Magento_Multishipping::checkout/other-items.twig" cacheable="false"/>
+                <container name="checkout.multishipping.shipping.address.after" label="Multishipping Shipping Address After"/>
             </block>
         </referenceContainer>
     </body>

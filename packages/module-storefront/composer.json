@@ -6,6 +6,10 @@
         "mage-obsidian/module-modern-frontend": "^4.4",
         "mage-obsidian/module-modern-frontend-twig": "^4.4"
     },
+    "suggest": {
+        "magento/module-google-adwords": "Legacy Google Ads conversion tag.",
+        "magento/module-login-as-customer-api": "Assisted session banner for administrators browsing as a customer."
+    },
     "type": "magento2-module",
     "license": [
         "MIT"

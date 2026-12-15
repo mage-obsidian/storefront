@@ -12,9 +12,15 @@ namespace MageObsidian\Customer\Test\Unit\ViewModel;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\UrlInterface;
+use Magento\Framework\Phrase;
+use Magento\Framework\Phrase\Renderer\Placeholder;
+use Magento\Framework\Phrase\RendererInterface;
+use MageObsidian\Customer\Api\AccountLinkConditionInterface;
 use MageObsidian\Customer\Api\AccountNavCounterInterface;
 use MageObsidian\Customer\ViewModel\AccountNav;
+use MageObsidian\Storefront\Api\FeatureAvailabilityInterface;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 /**
  * The account sidebar links come from di.xml; we assert injected links are sorted,
@@ -36,8 +42,12 @@ class AccountNavTest extends TestCase
         }
     }
 
-    private function buildViewModel(string $fullActionName, ?array $links = null, array $flags = []): AccountNav
-    {
+    private function buildViewModel(
+        string $fullActionName,
+        ?array $links = null,
+        array $flags = [],
+        ?FeatureAvailabilityInterface $features = null
+    ): AccountNav {
         $url = $this->createMock(UrlInterface::class);
         $url->method('getUrl')->willReturnCallback(static fn (string $route): string => '/' . $route);
 
@@ -47,7 +57,7 @@ class AccountNavTest extends TestCase
         $config = $this->createMock(ScopeConfigInterface::class);
         $config->method('isSetFlag')->willReturnCallback(static fn (string $path): bool => $flags[$path] ?? true);
 
-        return new AccountNav($url, $request, $config, $links ?? self::LINKS);
+        return new AccountNav($url, $request, $config, $links ?? self::LINKS, $features);
     }
 
     public function testReturnsInjectedLinksWithUrlAndLabel(): void
@@ -179,5 +189,241 @@ class AccountNavTest extends TestCase
         ], ['anything' => false])->getLinks();
 
         $this->assertSame(['orders'], array_column($links, 'id'));
+    }
+
+    private function features(array $available): FeatureAvailabilityInterface
+    {
+        $features = $this->createStub(FeatureAvailabilityInterface::class);
+        $features->method('isAvailable')->willReturnCallback(
+            static fn (string $name): bool => $available[$name] ?? false
+        );
+
+        return $features;
+    }
+
+    private function condition(bool $visible): AccountLinkConditionInterface
+    {
+        $condition = $this->createStub(AccountLinkConditionInterface::class);
+        $condition->method('isVisible')->willReturn($visible);
+
+        return $condition;
+    }
+
+    private function translating(array $dictionary, callable $run): void
+    {
+        $renderer = new class ($dictionary) implements RendererInterface {
+            public function __construct(private readonly array $dictionary)
+            {
+            }
+
+            public function render(array $source, array $arguments): string
+            {
+                return $this->dictionary[$source[0]] ?? $source[0];
+            }
+        };
+        Phrase::setRenderer($renderer);
+        try {
+            $run();
+        } finally {
+            Phrase::setRenderer(new Placeholder());
+        }
+    }
+
+    public function testTranslatesPlainStringLabelsThroughTheStoreLocale(): void
+    {
+        $this->translating(['My Orders' => 'Mis pedidos'], function (): void {
+            $links = $this->buildViewModel('cms_index_index', [
+                'orders' => ['route' => 'sales/order/history', 'label' => 'My Orders'],
+            ])->getLinks();
+
+            $this->assertSame('Mis pedidos', $links[0]['label']);
+        });
+    }
+
+    public function testTranslatesALabelContributedAsAPhrase(): void
+    {
+        $this->translating(['Wish List' => 'Lista de deseos'], function (): void {
+            $links = $this->buildViewModel('cms_index_index', [
+                'wishlist' => ['route' => 'wishlist', 'label' => new Phrase('Wish List')],
+            ])->getLinks();
+
+            $this->assertSame('Lista de deseos', $links[0]['label']);
+        });
+    }
+
+    public function testFallsBackToTheIdWhenALinkHasNoLabel(): void
+    {
+        $links = $this->buildViewModel('cms_index_index', [
+            'orders' => ['route' => 'sales/order/history'],
+        ])->getLinks();
+
+        $this->assertSame('orders', $links[0]['label']);
+    }
+
+    public function testEveryIfconfigPathMustBeOn(): void
+    {
+        $links = [
+            'a' => ['route' => 'a', 'label' => 'A', 'ifconfig' => ['x/on', 'y/on']],
+            'b' => ['route' => 'b', 'label' => 'B', 'ifconfig' => ['x/on', 'y/off']],
+        ];
+
+        $result = $this->buildViewModel('cms_index_index', $links, ['x/on' => true, 'y/on' => true, 'y/off' => false]);
+
+        $this->assertSame(['a'], array_column($result->getLinks(), 'id'));
+    }
+
+    public function testAnIfconfigPathThatIsNotAStringClosesTheLink(): void
+    {
+        $links = $this->buildViewModel('cms_index_index', [
+            'a' => ['route' => 'a', 'label' => 'A', 'ifconfig' => [['nested']]],
+            'b' => ['route' => 'b', 'label' => 'B', 'ifconfig' => ['']],
+        ])->getLinks();
+
+        $this->assertSame([], $links);
+    }
+
+    public function testAFeatureThatIsAvailableKeepsTheLink(): void
+    {
+        $links = $this->buildViewModel(
+            'cms_index_index',
+            ['wishlist' => ['route' => 'wishlist', 'label' => 'Wish List', 'feature' => 'wishlist']],
+            [],
+            $this->features(['wishlist' => true])
+        )->getLinks();
+
+        $this->assertSame(['wishlist'], array_column($links, 'id'));
+    }
+
+    public function testAnUnavailableFeatureDropsTheLink(): void
+    {
+        $links = $this->buildViewModel(
+            'cms_index_index',
+            [
+                'wishlist' => ['route' => 'wishlist', 'label' => 'Wish List', 'feature' => 'wishlist'],
+                'orders' => ['route' => 'sales/order/history', 'label' => 'Orders'],
+            ],
+            [],
+            $this->features(['wishlist' => false])
+        )->getLinks();
+
+        $this->assertSame(['orders'], array_column($links, 'id'));
+    }
+
+    public function testEveryFeatureOfAListMustBeAvailable(): void
+    {
+        $links = $this->buildViewModel(
+            'cms_index_index',
+            ['x' => ['route' => 'x', 'label' => 'X', 'feature' => ['wishlist', 'reviews']]],
+            [],
+            $this->features(['wishlist' => true, 'reviews' => false])
+        )->getLinks();
+
+        $this->assertSame([], $links);
+    }
+
+    public function testAFeatureWithoutTheSeamClosesTheLink(): void
+    {
+        $links = $this->buildViewModel('cms_index_index', [
+            'wishlist' => ['route' => 'wishlist', 'label' => 'Wish List', 'feature' => 'wishlist'],
+        ])->getLinks();
+
+        $this->assertSame([], $links);
+    }
+
+    public function testASeamThatThrowsClosesTheLinkInsteadOfTheWholeRail(): void
+    {
+        $features = $this->createStub(FeatureAvailabilityInterface::class);
+        $features->method('isAvailable')->willThrowException(new RuntimeException('module removed'));
+
+        $links = $this->buildViewModel(
+            'cms_index_index',
+            [
+                'wishlist' => ['route' => 'wishlist', 'label' => 'Wish List', 'feature' => 'wishlist'],
+                'orders' => ['route' => 'sales/order/history', 'label' => 'Orders'],
+            ],
+            [],
+            $features
+        )->getLinks();
+
+        $this->assertSame(['orders'], array_column($links, 'id'));
+    }
+
+    public function testAVisibleConditionKeepsTheLink(): void
+    {
+        $links = $this->buildViewModel('cms_index_index', [
+            'x' => ['route' => 'x', 'label' => 'X', 'condition' => $this->condition(true)],
+        ])->getLinks();
+
+        $this->assertSame(['x'], array_column($links, 'id'));
+    }
+
+    public function testAHiddenConditionDropsTheLink(): void
+    {
+        $links = $this->buildViewModel('cms_index_index', [
+            'x' => ['route' => 'x', 'label' => 'X', 'condition' => $this->condition(false)],
+        ])->getLinks();
+
+        $this->assertSame([], $links);
+    }
+
+    public function testEveryConditionOfAListMustBeVisible(): void
+    {
+        $links = $this->buildViewModel('cms_index_index', [
+            'x' => ['route' => 'x', 'label' => 'X', 'condition' => [$this->condition(true), $this->condition(false)]],
+            'y' => ['route' => 'y', 'label' => 'Y', 'condition' => [$this->condition(true)]],
+        ])->getLinks();
+
+        $this->assertSame(['y'], array_column($links, 'id'));
+    }
+
+    public function testAConditionThatIsNotTheContractClosesTheLink(): void
+    {
+        $links = $this->buildViewModel('cms_index_index', [
+            'x' => ['route' => 'x', 'label' => 'X', 'condition' => new \stdClass()],
+            'y' => ['route' => 'y', 'label' => 'Y', 'condition' => null],
+            'z' => ['route' => 'z', 'label' => 'Z', 'condition' => 'yes'],
+        ])->getLinks();
+
+        $this->assertSame([], $links);
+    }
+
+    public function testAConditionThatThrowsClosesOnlyItsLink(): void
+    {
+        $condition = $this->createStub(AccountLinkConditionInterface::class);
+        $condition->method('isVisible')->willThrowException(new RuntimeException('boom'));
+
+        $links = $this->buildViewModel('cms_index_index', [
+            'x' => ['route' => 'x', 'label' => 'X', 'condition' => $condition],
+            'y' => ['route' => 'y', 'label' => 'Y'],
+        ])->getLinks();
+
+        $this->assertSame(['y'], array_column($links, 'id'));
+    }
+
+    public function testFlagFeatureAndConditionAreAllRequired(): void
+    {
+        $link = static fn (AccountLinkConditionInterface $condition): array => [
+            'route' => 'x',
+            'label' => 'X',
+            'ifconfig' => ['x/on'],
+            'feature' => 'wishlist',
+            'condition' => $condition,
+        ];
+
+        $open = $this->buildViewModel(
+            'cms_index_index',
+            ['x' => $link($this->condition(true))],
+            ['x/on' => true],
+            $this->features(['wishlist' => true])
+        )->getLinks();
+        $closed = $this->buildViewModel(
+            'cms_index_index',
+            ['x' => $link($this->condition(false))],
+            ['x/on' => true],
+            $this->features(['wishlist' => true])
+        )->getLinks();
+
+        $this->assertSame(['x'], array_column($open, 'id'));
+        $this->assertSame([], $closed);
     }
 }
