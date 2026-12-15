@@ -8,6 +8,10 @@
         "mage-obsidian/module-modern-frontend-twig": "^4.4",
         "mage-obsidian/module-storefront": "^4.4"
     },
+    "suggest": {
+        "magento/module-msrp": "Hides the cart totals behind MSRP when a product requires it.",
+        "magento/module-google-adwords": "Legacy Google Ads conversion on the order success page."
+    },
     "type": "magento2-module",
     "license": [
         "MIT"

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace MageObsidian\Storefront\ViewModel;
 
+use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\LoginAsCustomerApi\Api\ConfigInterface;
 use Throwable;
@@ -25,9 +26,11 @@ use Throwable;
 class AssistedSession implements ArgumentInterface
 {
     /**
+     * @param ModuleManager $moduleManager
      * @param ConfigInterface $config
      */
     public function __construct(
+        private readonly ModuleManager $moduleManager,
         private readonly ConfigInterface $config
     ) {
     }
@@ -38,7 +41,7 @@ class AssistedSession implements ArgumentInterface
     public function isEnabled(): bool
     {
         try {
-            return $this->config->isEnabled();
+            return $this->moduleManager->isEnabled('Magento_LoginAsCustomerApi') && $this->config->isEnabled();
         } catch (Throwable) {
             return false;
         }

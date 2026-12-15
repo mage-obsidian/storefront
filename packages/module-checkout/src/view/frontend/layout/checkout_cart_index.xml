@@ -54,7 +54,7 @@
                         <argument name="tax_display" xsi:type="object">MageObsidian\Checkout\ViewModel\TaxDisplay</argument>
                     </arguments>
                 </block>
-                <block class="Magento\Msrp\Block\Total" name="checkout.cart.totals.msrp"
+                <block class="MageObsidian\Checkout\Block\Cart\MsrpTotal" name="checkout.cart.totals.msrp"
                        as="totals_msrp" template="Magento_Checkout::cart/totals-msrp.twig">
                     <arguments>
                         <argument name="original_block_name" xsi:type="string">checkout.cart.totals</argument>

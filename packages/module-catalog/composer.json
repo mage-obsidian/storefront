@@ -7,6 +7,9 @@
         "mage-obsidian/module-modern-frontend-twig": "^4.4",
         "mage-obsidian/module-storefront": "^4.4"
     },
+    "suggest": {
+        "magento/module-msrp": "Minimum Advertised Price rendering on product prices."
+    },
     "type": "magento2-module",
     "license": [
         "MIT"

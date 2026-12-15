@@ -111,6 +111,16 @@
             </argument>
         </arguments>
     </type>
+    <type name="MageObsidian\Storefront\ViewModel\AssistedSession">
+        <arguments>
+            <argument name="config" xsi:type="object">Magento\LoginAsCustomerApi\Api\ConfigInterface\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="MageObsidian\Storefront\ViewModel\LegacyGoogleAdsConversion">
+        <arguments>
+            <argument name="helper" xsi:type="object">Magento\GoogleAdwords\Helper\Data\Proxy</argument>
+        </arguments>
+    </type>
     <type name="MageObsidian\ModernFrontend\ViewModel\PrePaintConfig">
         <arguments>
             <argument name="counters" xsi:type="array">
