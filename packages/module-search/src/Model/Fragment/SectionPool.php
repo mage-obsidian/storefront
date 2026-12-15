@@ -9,32 +9,28 @@ declare(strict_types=1);
 
 namespace MageObsidian\Search\Model\Fragment;
 
+use Magento\Framework\App\RequestInterface;
+use MageObsidian\Search\Api\Fragment\SectionGateInterface;
 use MageObsidian\Search\Exception\FragmentUnavailableException;
 
-/**
- * Which layout blocks make up the servable fragments of a listing page, keyed by
- * full action name. Declared in di.xml so a module that adds a region to a
- * listing adds it here too, instead of this shipping a hardcoded pair.
- */
 class SectionPool
 {
-    /**
-     * @param array<string, array<string, string>> $sections action name => section key => block name
-     */
-    public function __construct(private readonly array $sections = [])
-    {
+    public function __construct(
+        private readonly array $sections = [],
+        private readonly array $gates = []
+    ) {
     }
 
-    public function isServable(string $actionName): bool
+    public function isServable(string $actionName, ?RequestInterface $request = null): bool
     {
-        return $this->configured($actionName) !== [];
+        $configured = $this->configured($actionName);
+
+        return $request === null
+            ? $configured !== []
+            : $this->allowed($configured, $request) !== [];
     }
 
-    /**
-     * @return array<string, string> section key => block name
-     * @throws FragmentUnavailableException
-     */
-    public function get(string $actionName): array
+    public function get(string $actionName, ?RequestInterface $request = null): array
     {
         $sections = $this->configured($actionName);
         if ($sections === []) {
@@ -43,16 +39,31 @@ class SectionPool
             );
         }
 
-        return $sections;
+        return $request === null ? $sections : $this->allowed($sections, $request);
     }
 
-    /**
-     * @return array<string, string>
-     */
+    private function allowed(array $sections, RequestInterface $request): array
+    {
+        return array_filter(
+            $sections,
+            fn (string $blockName, string $section): bool => $this->sectionAllowed($section, $request),
+            ARRAY_FILTER_USE_BOTH
+        );
+    }
+
+    private function sectionAllowed(string $section, RequestInterface $request): bool
+    {
+        foreach (array_filter($this->gates) as $gate) {
+            if (!$gate->isAllowed($section, $request)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function configured(string $actionName): array
     {
-        // A section is switched off by overriding its block name with an empty
-        // string, the only way di.xml array merging lets you unset an item.
         return array_filter($this->sections[$actionName] ?? []);
     }
 }

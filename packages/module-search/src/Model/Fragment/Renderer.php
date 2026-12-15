@@ -9,32 +9,26 @@ declare(strict_types=1);
 
 namespace MageObsidian\Search\Model\Fragment;
 
+use Magento\Framework\App\RequestInterface;
 use Magento\Framework\View\LayoutInterface;
 use MageObsidian\Search\Exception\FragmentUnavailableException;
 
-/**
- * Renders the fragments off the page's own layout.
- *
- * The blocks are the ones the page would have rendered — same classes, same
- * templates, same third-party additions — so the fragment cannot drift from the
- * markup it replaces. Asking the layout for a block is what triggers the build,
- * which is also what puts the page-cache headers on the response.
- */
 class Renderer
 {
     public function __construct(private readonly SectionPool $sectionPool)
     {
     }
 
-    /**
-     * @return array<string, string> section key => rendered HTML
-     * @throws FragmentUnavailableException
-     */
-    public function render(LayoutInterface $layout, string $actionName): array
+    public function isServable(string $actionName, RequestInterface $request): bool
+    {
+        return $this->sectionPool->isServable($actionName, $request);
+    }
+
+    public function render(LayoutInterface $layout, string $actionName, ?RequestInterface $request = null): array
     {
         $rendered = [];
 
-        foreach ($this->sectionPool->get($actionName) as $section => $blockName) {
+        foreach ($this->sectionPool->get($actionName, $request) as $section => $blockName) {
             $block = $layout->getBlock($blockName);
             if (!$block) {
                 throw new FragmentUnavailableException(

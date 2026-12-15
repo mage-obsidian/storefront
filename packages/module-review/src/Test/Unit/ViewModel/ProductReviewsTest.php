@@ -15,15 +15,10 @@ use Magento\Review\Model\ResourceModel\Review\Collection;
 use Magento\Review\Model\ResourceModel\Review\CollectionFactory;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
+use MageObsidian\Review\Service\RatingSummaryReader;
 use MageObsidian\Review\ViewModel\ProductReviews;
 use PHPUnit\Framework\TestCase;
 
-/**
- * PDP review list ViewModel. Asserts it maps the approved-review collection (with
- * each review's average vote percentage) and derives the aggregate, and that it
- * degrades to empty off a product page. Needs Magento Review/Store types, so it
- * runs in a Magento root.
- */
 class ProductReviewsTest extends TestCase
 {
     protected function setUp(): void
@@ -81,31 +76,6 @@ class ProductReviewsTest extends TestCase
         };
     }
 
-    private function subject(?object $product, array $reviews, int $page = 1): ProductReviews
-    {
-        $registry = $this->createMock(Registry::class);
-        $registry->method('registry')->with('current_product')->willReturn($product);
-
-        $collection = $this->createMock(Collection::class);
-        foreach (['addStoreFilter', 'addStatusFilter', 'addEntityFilter', 'setDateOrder', 'addRateVotes'] as $m) {
-            $collection->method($m)->willReturnSelf();
-        }
-        $collection->method('getIterator')->willReturn(new \ArrayIterator($reviews));
-
-        $factory = $this->createMock(CollectionFactory::class);
-        $factory->method('create')->willReturn($collection);
-
-        $store = $this->createMock(Store::class);
-        $store->method('getId')->willReturn(1);
-        $storeManager = $this->createMock(StoreManagerInterface::class);
-        $storeManager->method('getStore')->willReturn($store);
-
-        $request = $this->createMock(RequestInterface::class);
-        $request->method('getParam')->with(ProductReviews::PAGE_PARAM)->willReturn((string)$page);
-
-        return new ProductReviews($registry, $factory, $storeManager, $request);
-    }
-
     private function product(): object
     {
         return new class {
@@ -126,7 +96,81 @@ class ProductReviewsTest extends TestCase
         };
     }
 
-    public function testMapsApprovedReviewsWithAverageVotePercent(): void
+    private function collectionOf(array $reviews, array &$calls): Collection
+    {
+        $collection = $this->createMock(Collection::class);
+        foreach (['addStoreFilter', 'addStatusFilter', 'addEntityFilter', 'setDateOrder'] as $method) {
+            $collection->method($method)->willReturnSelf();
+        }
+        foreach (['setPageSize', 'setCurPage', 'addRateVotes'] as $method) {
+            $collection->method($method)->willReturnCallback(
+                function (mixed ...$arguments) use (&$calls, $method, $collection): Collection {
+                    $calls[] = [$method, ...$arguments];
+
+                    return $collection;
+                }
+            );
+        }
+        $collection->method('getSize')->willReturn(count($reviews));
+        $collection->method('getIterator')->willReturnCallback(
+            function () use (&$calls, $reviews): \ArrayIterator {
+                $calls[] = ['load'];
+                $pageSize = 5;
+                $page = 1;
+                foreach ($calls as $call) {
+                    if ($call[0] === 'setPageSize') {
+                        $pageSize = $call[1];
+                    }
+                    if ($call[0] === 'setCurPage') {
+                        $page = $call[1];
+                    }
+                }
+
+                return new \ArrayIterator(array_slice($reviews, ($page - 1) * $pageSize, $pageSize));
+            }
+        );
+
+        return $collection;
+    }
+
+    private function subject(
+        ?object $product,
+        array $reviews,
+        int $page = 1,
+        ?array $summary = null,
+        array &$calls = []
+    ): ProductReviews {
+        $registry = $this->createStub(Registry::class);
+        $registry->method('registry')->willReturn($product);
+
+        $factory = $this->createStub(CollectionFactory::class);
+        $factory->method('create')->willReturn($this->collectionOf($reviews, $calls));
+
+        $store = $this->createStub(Store::class);
+        $store->method('getId')->willReturn(1);
+        $storeManager = $this->createStub(StoreManagerInterface::class);
+        $storeManager->method('getStore')->willReturn($store);
+
+        $request = $this->createStub(RequestInterface::class);
+        $request->method('getParam')->willReturn((string)$page);
+
+        $percents = $reviews === [] ? 0 : (int)round(array_sum(array_map(
+            static fn (object $review): int => $review->getRatingVotes()[0]->getPercent(),
+            $reviews
+        )) / count($reviews));
+        $summary ??= ['percent' => $percents, 'count' => count($reviews)];
+        $reader = $this->createStub(RatingSummaryReader::class);
+        $reader->method('read')->willReturn($reviews === [] && $summary['count'] === 0 ? [] : [682 => $summary]);
+
+        return new ProductReviews($registry, $factory, $storeManager, $request, $reader);
+    }
+
+    private function reviews(int $count): array
+    {
+        return array_map(fn (int $n) => $this->review('Review ' . $n, [100]), range(1, $count));
+    }
+
+    public function testMapsTheCurrentPageWithEachReviewsAverageVotePercent(): void
     {
         $vm = $this->subject($this->product(), [
             $this->review('Great', [100, 80]),
@@ -143,15 +187,14 @@ class ProductReviewsTest extends TestCase
         $this->assertSame(2, $vm->getCount());
     }
 
-    public function testDerivesAggregateAcrossReviews(): void
+    public function testReadsTheAverageAndTotalFromTheAggregateSummary(): void
     {
-        $vm = $this->subject($this->product(), [
-            $this->review('A', [100]),
-            $this->review('B', [50]),
-        ]);
+        $vm = $this->subject($this->product(), $this->reviews(2), 1, ['percent' => 75, 'count' => 120]);
 
         $this->assertSame(75, $vm->getAveragePercent());
         $this->assertSame(3.8, $vm->getAverageStars());
+        $this->assertSame(120, $vm->getCount());
+        $this->assertSame(24, $vm->getPageCount());
         $this->assertSame('Helios Tank', $vm->getProductName());
     }
 
@@ -165,22 +208,71 @@ class ProductReviewsTest extends TestCase
         $this->assertSame('', $vm->getProductName());
     }
 
-    private function reviews(int $count): array
+    public function testPagesInTheCollectionAndLoadsVotesOnlyAfterPaging(): void
     {
-        return array_map(fn (int $n) => $this->review('Review ' . $n, [100]), range(1, $count));
+        $calls = [];
+        $vm = $this->subject($this->product(), $this->reviews(12), 2, null, $calls);
+
+        $titles = array_column($vm->getPageItems(), 'title');
+
+        $this->assertSame(['Review 6', 'Review 7', 'Review 8', 'Review 9', 'Review 10'], $titles);
+        $this->assertSame(
+            [['setPageSize', 5], ['setCurPage', 2], ['addRateVotes'], ['load']],
+            $calls
+        );
     }
 
-    public function testListsOnlyAPageOfReviewsAndCountsThePages(): void
+    public function testLoadsTheCollectionOncePerRequest(): void
+    {
+        $calls = [];
+        $vm = $this->subject($this->product(), $this->reviews(7), 1, null, $calls);
+
+        $vm->getItems();
+        $vm->getPageItems();
+        $vm->getItems();
+
+        $this->assertCount(1, array_filter($calls, static fn (array $call): bool => $call[0] === 'addRateVotes'));
+    }
+
+    public function testDoesNotQueryReviewsWhenTheSummaryHasNone(): void
+    {
+        $calls = [];
+        $vm = $this->subject($this->product(), [], 1, ['percent' => 0, 'count' => 0], $calls);
+
+        $this->assertSame([], $vm->getItems());
+        $this->assertSame([], $calls);
+    }
+
+    public function testCountsFromTheCollectionWhenNoSummaryRowExistsYet(): void
+    {
+        $registry = $this->createStub(Registry::class);
+        $registry->method('registry')->willReturn($this->product());
+        $calls = [];
+        $factory = $this->createStub(CollectionFactory::class);
+        $factory->method('create')->willReturn($this->collectionOf($this->reviews(3), $calls));
+        $store = $this->createStub(Store::class);
+        $store->method('getId')->willReturn(1);
+        $storeManager = $this->createStub(StoreManagerInterface::class);
+        $storeManager->method('getStore')->willReturn($store);
+        $request = $this->createStub(RequestInterface::class);
+        $request->method('getParam')->willReturn('1');
+        $reader = $this->createStub(RatingSummaryReader::class);
+        $reader->method('read')->willReturn([]);
+
+        $vm = new ProductReviews($registry, $factory, $storeManager, $request, $reader);
+
+        $this->assertSame(3, $vm->getCount());
+        $this->assertSame(0, $vm->getAveragePercent());
+    }
+
+    public function testCountsThePagesFromTheSummaryTotal(): void
     {
         $vm = $this->subject($this->product(), $this->reviews(7));
 
         $this->assertSame(7, $vm->getCount());
         $this->assertSame(2, $vm->getPageCount());
         $this->assertSame(1, $vm->getPage());
-        $this->assertSame(
-            ['Review 1', 'Review 2', 'Review 3', 'Review 4', 'Review 5'],
-            array_column($vm->getPageItems(), 'title')
-        );
+        $this->assertCount(5, $vm->getPageItems());
     }
 
     public function testServesTheRemainingReviewsOnTheLastPage(): void
@@ -208,10 +300,9 @@ class ProductReviewsTest extends TestCase
         $this->assertSame('https://shop.test/helios.html?review_page=2#reviews', $vm->getPageUrl(2));
     }
 
-    public function testAveragesOverEveryReviewNotJustTheVisiblePage(): void
+    public function testAverageComesFromTheSummaryNotFromTheVisiblePage(): void
     {
-        $reviews = array_merge($this->reviews(5), [$this->review('Low', [20]), $this->review('Low', [20])]);
-        $vm = $this->subject($this->product(), $reviews);
+        $vm = $this->subject($this->product(), $this->reviews(5), 1, ['percent' => 77, 'count' => 7]);
 
         $this->assertSame(77, $vm->getAveragePercent());
     }

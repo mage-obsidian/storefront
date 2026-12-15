@@ -13,22 +13,19 @@ use Magento\Catalog\Helper\Image as ImageHelper;
 use Magento\Catalog\Helper\Output as OutputHelper;
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\Product;
-use Magento\Catalog\Model\Product\Visibility;
+use Magento\Catalog\Model\ProductFactory;
 use Magento\Catalog\Model\ResourceModel\Category\Collection as CategoryCollection;
 use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory as CategoryCollectionFactory;
-use Magento\Catalog\Model\ResourceModel\Product\Collection as ProductCollection;
-use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory as ProductCollectionFactory;
+use Magento\Framework\App\CacheInterface;
+use Magento\Framework\App\Http\Context as HttpContext;
 use Magento\Framework\Registry;
+use Magento\Framework\Serialize\Serializer\Json;
+use Magento\Store\Model\Store;
+use Magento\Store\Model\StoreManagerInterface;
+use MageObsidian\Catalog\Model\Category\LandingProductStats;
 use MageObsidian\Catalog\ViewModel\CategoryLanding;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Landing tiles for static/PAGE categories. We assert the contract the template
- * relies on: no current category degrades to an empty list, visible children are
- * mapped to {label,url,count,image} tiles with a representative product image,
- * and the description is run through the catalog output filter. Needs Magento
- * Catalog types, so it runs in a Magento root (see phpunit.ci.xml).
- */
 class CategoryLandingTest extends TestCase
 {
     protected function setUp(): void
@@ -41,24 +38,76 @@ class CategoryLandingTest extends TestCase
     private function viewModel(
         ?Category $currentCategory,
         ?CategoryCollectionFactory $childrenFactory = null,
-        ?ProductCollectionFactory $productsFactory = null,
+        ?LandingProductStats $stats = null,
         ?ImageHelper $imageHelper = null,
-        ?OutputHelper $outputHelper = null
+        ?OutputHelper $outputHelper = null,
+        ?CacheInterface $cache = null
     ): CategoryLanding {
-        $registry = $this->createMock(Registry::class);
-        $registry->method('registry')->with('current_category')->willReturn($currentCategory);
+        $registry = $this->createStub(Registry::class);
+        $registry->method('registry')->willReturn($currentCategory);
 
-        $visibility = $this->createMock(Visibility::class);
-        $visibility->method('getVisibleInCatalogIds')->willReturn([3, 4]);
+        $store = $this->createStub(Store::class);
+        $store->method('getId')->willReturn(2);
+        $store->method('getWebsiteId')->willReturn(1);
+        $storeManager = $this->createStub(StoreManagerInterface::class);
+        $storeManager->method('getStore')->willReturn($store);
+
+        $httpContext = $this->createStub(HttpContext::class);
+        $httpContext->method('getValue')->willReturn(3);
+
+        $productFactory = $this->createStub(ProductFactory::class);
+        $productFactory->method('create')->willReturnCallback(fn (): Product => $this->getMockBuilder(Product::class)->disableOriginalConstructor()->onlyMethods([])->getMock());
+
+        if ($cache === null) {
+            $cache = $this->createStub(CacheInterface::class);
+            $cache->method('load')->willReturn(false);
+        }
 
         return new CategoryLanding(
             $registry,
-            $childrenFactory ?? $this->createMock(CategoryCollectionFactory::class),
-            $productsFactory ?? $this->createMock(ProductCollectionFactory::class),
-            $visibility,
-            $imageHelper ?? $this->createMock(ImageHelper::class),
-            $outputHelper ?? $this->createMock(OutputHelper::class)
+            $childrenFactory ?? $this->createStub(CategoryCollectionFactory::class),
+            $stats ?? $this->createStub(LandingProductStats::class),
+            $imageHelper ?? $this->createStub(ImageHelper::class),
+            $outputHelper ?? $this->createStub(OutputHelper::class),
+            $productFactory,
+            $storeManager,
+            $cache,
+            new Json(),
+            $httpContext
         );
+    }
+
+    private function child(int $id, string $name, string $url): Category
+    {
+        $child = $this->createStub(Category::class);
+        $child->method('getId')->willReturn($id);
+        $child->method('getName')->willReturn($name);
+        $child->method('getUrl')->willReturn($url);
+
+        return $child;
+    }
+
+    private function childrenFactory(array $children, ?CategoryCollection &$collection = null): CategoryCollectionFactory
+    {
+        $collection = $this->createMock(CategoryCollection::class);
+        $collection->method('addAttributeToSelect')->willReturnSelf();
+        $collection->method('addAttributeToFilter')->willReturnSelf();
+        $collection->method('addIsActiveFilter')->willReturnSelf();
+        $collection->method('setOrder')->willReturnSelf();
+        $collection->method('getIterator')->willReturn(new \ArrayIterator($children));
+
+        $factory = $this->createStub(CategoryCollectionFactory::class);
+        $factory->method('create')->willReturn($collection);
+
+        return $factory;
+    }
+
+    private function parent(int $id = 20): Category
+    {
+        $parent = $this->createStub(Category::class);
+        $parent->method('getId')->willReturn($id);
+
+        return $parent;
     }
 
     public function testNoCurrentCategoryYieldsNoTiles(): void
@@ -78,7 +127,7 @@ class CategoryLandingTest extends TestCase
 
     public function testCategoryWithoutImageYieldsNoImage(): void
     {
-        $category = $this->createMock(Category::class);
+        $category = $this->createStub(Category::class);
         $category->method('getImageUrl')->willReturn('');
         $category->method('getName')->willReturn('Tops');
 
@@ -87,7 +136,7 @@ class CategoryLandingTest extends TestCase
 
     public function testCategoryImageCarriesItsUrlAndTheCategoryNameAsAlternativeText(): void
     {
-        $category = $this->createMock(Category::class);
+        $category = $this->createStub(Category::class);
         $category->method('getImageUrl')->willReturn('https://shop.test/media/catalog/category/tops.png');
         $category->method('getName')->willReturn('Tops');
 
@@ -97,86 +146,111 @@ class CategoryLandingTest extends TestCase
         );
     }
 
-    public function testChildrenAreMappedToTilesWithCountAndImage(): void
+    public function testChildrenAreMappedToTilesFromASingleAggregateRead(): void
     {
-        $parent = $this->createMock(Category::class);
-        $parent->method('getId')->willReturn(20);
-
-        $child = $this->createMock(Category::class);
-        $child->method('getName')->willReturn('Tops');
-        $child->method('getUrl')->willReturn('https://shop.test/women/tops.html');
-
-        $childrenCollection = $this->createMock(CategoryCollection::class);
-        $childrenCollection->method('addAttributeToSelect')->willReturnSelf();
-        $childrenCollection->method('addAttributeToFilter')->willReturnSelf();
-        $childrenCollection->method('addIsActiveFilter')->willReturnSelf();
-        $childrenCollection->method('setOrder')->willReturnSelf();
-        $childrenCollection->method('getIterator')->willReturn(new \ArrayIterator([$child]));
-
-        $childrenFactory = $this->createMock(CategoryCollectionFactory::class);
-        $childrenFactory->method('create')->willReturn($childrenCollection);
-
-        $firstProduct = $this->createMock(Product::class);
-        $firstProduct->method('getId')->willReturn(101);
-
-        $productsCollection = $this->createMock(ProductCollection::class);
-        $productsCollection->method('addCategoryFilter')->willReturnSelf();
-        $productsCollection->method('setVisibility')->willReturnSelf();
-        $productsCollection->method('addAttributeToSelect')->willReturnSelf();
-        $productsCollection->method('setPageSize')->willReturnSelf();
-        $productsCollection->method('setCurPage')->willReturnSelf();
-        $productsCollection->method('getSize')->willReturn(50);
-        $productsCollection->method('getFirstItem')->willReturn($firstProduct);
-
-        $productsFactory = $this->createMock(ProductCollectionFactory::class);
-        $productsFactory->method('create')->willReturn($productsCollection);
-
+        $stats = $this->createMock(LandingProductStats::class);
+        $stats->expects($this->once())
+            ->method('read')
+            ->with([31, 32], 2, 1)
+            ->willReturn([
+                31 => ['count' => 50, 'product_id' => 101, 'image' => '/t/o/tops.jpg'],
+                32 => ['count' => 0, 'product_id' => 0, 'image' => ''],
+            ]);
         $imageHelper = $this->createMock(ImageHelper::class);
-        $imageHelper->method('init')->willReturnSelf();
+        $imageHelper->expects($this->once())
+            ->method('init')
+            ->with($this->callback(
+                static fn (Product $product): bool => (int)$product->getId() === 101
+                    && $product->getData('small_image') === '/t/o/tops.jpg'
+            ), 'category_page_grid')
+            ->willReturnSelf();
         $imageHelper->method('getUrl')->willReturn('https://shop.test/media/tops.jpg');
+        $children = [
+            $this->child(31, 'Tops', 'https://shop.test/women/tops.html'),
+            $this->child(32, 'Bottoms', 'https://shop.test/women/bottoms.html'),
+        ];
 
-        $tiles = $this->viewModel($parent, $childrenFactory, $productsFactory, $imageHelper)->getItems();
+        $tiles = $this->viewModel($this->parent(), $this->childrenFactory($children), $stats, $imageHelper)->getItems();
 
-        $this->assertSame([[
-            'label' => 'Tops',
-            'url' => 'https://shop.test/women/tops.html',
-            'count' => 50,
-            'image' => 'https://shop.test/media/tops.jpg',
-        ]], $tiles);
+        $this->assertSame([
+            [
+                'label' => 'Tops',
+                'url' => 'https://shop.test/women/tops.html',
+                'count' => 50,
+                'image' => 'https://shop.test/media/tops.jpg',
+            ],
+            [
+                'label' => 'Bottoms',
+                'url' => 'https://shop.test/women/bottoms.html',
+                'count' => 0,
+                'image' => '',
+            ],
+        ], $tiles);
     }
 
-    public function testEmptyChildCategoryHasNoImage(): void
+    public function testChildWithoutStatsRowIsAnEmptyTile(): void
     {
-        $parent = $this->createMock(Category::class);
-        $parent->method('getId')->willReturn(20);
+        $stats = $this->createStub(LandingProductStats::class);
+        $stats->method('read')->willReturn([]);
+        $children = [$this->child(31, 'Tops', 'https://shop.test/women/tops.html')];
 
-        $child = $this->createMock(Category::class);
-        $child->method('getName')->willReturn('Bottoms');
-        $child->method('getUrl')->willReturn('https://shop.test/women/bottoms.html');
-
-        $childrenCollection = $this->createMock(CategoryCollection::class);
-        $childrenCollection->method('addAttributeToSelect')->willReturnSelf();
-        $childrenCollection->method('addAttributeToFilter')->willReturnSelf();
-        $childrenCollection->method('addIsActiveFilter')->willReturnSelf();
-        $childrenCollection->method('setOrder')->willReturnSelf();
-        $childrenCollection->method('getIterator')->willReturn(new \ArrayIterator([$child]));
-
-        $childrenFactory = $this->createMock(CategoryCollectionFactory::class);
-        $childrenFactory->method('create')->willReturn($childrenCollection);
-
-        $productsCollection = $this->createMock(ProductCollection::class);
-        $productsCollection->method('addCategoryFilter')->willReturnSelf();
-        $productsCollection->method('setVisibility')->willReturnSelf();
-        $productsCollection->method('addAttributeToSelect')->willReturnSelf();
-        $productsCollection->method('getSize')->willReturn(0);
-
-        $productsFactory = $this->createMock(ProductCollectionFactory::class);
-        $productsFactory->method('create')->willReturn($productsCollection);
-
-        $tiles = $this->viewModel($parent, $childrenFactory, $productsFactory)->getItems();
+        $tiles = $this->viewModel($this->parent(), $this->childrenFactory($children), $stats)->getItems();
 
         $this->assertSame(0, $tiles[0]['count']);
         $this->assertSame('', $tiles[0]['image']);
+    }
+
+    public function testSkipsTheAggregateReadWhenThereAreNoChildren(): void
+    {
+        $stats = $this->createMock(LandingProductStats::class);
+        $stats->expects($this->never())->method('read');
+
+        $this->assertSame([], $this->viewModel($this->parent(), $this->childrenFactory([]), $stats)->getItems());
+    }
+
+    public function testCachesTilesByStoreCategoryAndCustomerGroupWithCategoryAndProductTags(): void
+    {
+        $stats = $this->createStub(LandingProductStats::class);
+        $stats->method('read')->willReturn([
+            31 => ['count' => 2, 'product_id' => 101, 'image' => ''],
+            32 => ['count' => 1, 'product_id' => 102, 'image' => ''],
+        ]);
+        $imageHelper = $this->createStub(ImageHelper::class);
+        $imageHelper->method('init')->willReturnSelf();
+        $imageHelper->method('getUrl')->willReturn('https://shop.test/media/p.jpg');
+        $cache = $this->createMock(CacheInterface::class);
+        $cache->method('load')->willReturn(false);
+        $cache->expects($this->once())
+            ->method('save')
+            ->with(
+                $this->isString(),
+                'obsidian_category_landing_2_20_3',
+                ['cat_c_20', 'cat_c_31', 'cat_p_101', 'cat_c_32', 'cat_p_102']
+            );
+        $children = [
+            $this->child(31, 'Tops', 'https://shop.test/tops.html'),
+            $this->child(32, 'Bottoms', 'https://shop.test/bottoms.html'),
+        ];
+
+        $this->viewModel($this->parent(), $this->childrenFactory($children), $stats, $imageHelper, null, $cache)
+            ->getItems();
+    }
+
+    public function testServesCachedTilesWithoutQueryingCategoriesOrProducts(): void
+    {
+        $tiles = [['label' => 'Tops', 'url' => 'https://shop.test/tops.html', 'count' => 2, 'image' => 'x.jpg']];
+        $cache = $this->createMock(CacheInterface::class);
+        $cache->method('load')->with('obsidian_category_landing_2_20_3')
+            ->willReturn(json_encode(['tiles' => $tiles, 'tags' => ['cat_c_20']]));
+        $cache->expects($this->never())->method('save');
+        $factory = $this->createMock(CategoryCollectionFactory::class);
+        $factory->expects($this->never())->method('create');
+        $stats = $this->createMock(LandingProductStats::class);
+        $stats->expects($this->never())->method('read');
+
+        $result = $this->viewModel($this->parent(), $factory, $stats, null, null, $cache)->getItems();
+
+        $this->assertSame($tiles, $result);
     }
 
     private function categoryDescribedAs(?string $description): Category
@@ -213,25 +287,17 @@ class CategoryLandingTest extends TestCase
 
     public function testFiltersActiveChildrenThroughThePermissionAwareFilter(): void
     {
-        $parent = $this->createMock(Category::class);
-        $parent->method('getId')->willReturn(20);
+        $collection = null;
+        $factory = $this->childrenFactory([], $collection);
+        $collection->expects($this->once())->method('addIsActiveFilter')->willReturnSelf();
+        $collection->expects($this->exactly(2))->method('addAttributeToFilter')->willReturnCallback(
+            function (string $attribute) use ($collection): CategoryCollection {
+                $this->assertContains($attribute, ['parent_id', 'include_in_menu']);
 
-        $childrenCollection = $this->createMock(CategoryCollection::class);
-        $childrenCollection->method('addAttributeToSelect')->willReturnSelf();
-        $childrenCollection->method('addAttributeToFilter')->willReturnCallback(
-            function (string $attribute) use ($childrenCollection): CategoryCollection {
-                $this->assertNotSame('is_active', $attribute);
-
-                return $childrenCollection;
+                return $collection;
             }
         );
-        $childrenCollection->expects($this->once())->method('addIsActiveFilter')->willReturnSelf();
-        $childrenCollection->method('setOrder')->willReturnSelf();
-        $childrenCollection->method('getIterator')->willReturn(new \ArrayIterator([]));
 
-        $childrenFactory = $this->createMock(CategoryCollectionFactory::class);
-        $childrenFactory->method('create')->willReturn($childrenCollection);
-
-        $this->assertSame([], $this->viewModel($parent, $childrenFactory)->getItems());
+        $this->assertSame([], $this->viewModel($this->parent(), $factory)->getItems());
     }
 }

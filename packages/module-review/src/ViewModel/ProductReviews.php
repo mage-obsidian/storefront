@@ -13,46 +13,30 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Registry;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Review\Model\Review;
+use Magento\Review\Model\ResourceModel\Review\Collection;
 use Magento\Review\Model\ResourceModel\Review\CollectionFactory;
 use Magento\Store\Model\StoreManagerInterface;
+use MageObsidian\Review\Service\RatingSummaryReader;
 use Throwable;
 
-/**
- * Approved product reviews for the PDP, consumed from Twig as
- * `block.getReviews().getItems()`. The rating summary and the submit form reuse
- * core blocks (ReviewRenderer / Block\Form) as data sources; this ViewModel owns
- * the approved-review list, normalized for our Twig + the review JSON-LD.
- *
- * Each item carries an average star percentage (0–100) computed from its rating
- * votes, so the template can draw stars without re-querying.
- */
 class ProductReviews implements ArgumentInterface
 {
     public const string PAGE_PARAM = 'review_page';
     public const int PAGE_SIZE = 5;
 
-    /** @var array<int, array{title: string, detail: string, nickname: string, created_at: string, percent: int}>|null */
     private ?array $items = null;
 
-    /**
-     * @param Registry $registry
-     * @param CollectionFactory $collectionFactory
-     * @param StoreManagerInterface $storeManager
-     * @param RequestInterface $request
-     */
+    private ?array $summary = null;
+
     public function __construct(
         private readonly Registry $registry,
         private readonly CollectionFactory $collectionFactory,
         private readonly StoreManagerInterface $storeManager,
-        private readonly RequestInterface $request
+        private readonly RequestInterface $request,
+        private readonly RatingSummaryReader $summaryReader
     ) {
     }
 
-    /**
-     * Approved reviews for the current product, newest first.
-     *
-     * @return array<int, array{title: string, detail: string, nickname: string, created_at: string, percent: int}>
-     */
     public function getItems(): array
     {
         if ($this->items !== null) {
@@ -61,15 +45,14 @@ class ProductReviews implements ArgumentInterface
 
         $this->items = [];
         try {
-            $product = $this->registry->registry('current_product');
-            if (!$product) {
+            $productId = $this->productId();
+            if ($productId === 0 || $this->getCount() === 0) {
                 return $this->items;
             }
-            $collection = $this->collectionFactory->create()
-                ->addStoreFilter((int)$this->storeManager->getStore()->getId())
-                ->addStatusFilter(Review::STATUS_APPROVED)
-                ->addEntityFilter('product', (int)$product->getId())
+            $collection = $this->collection($productId)
                 ->setDateOrder()
+                ->setPageSize(self::PAGE_SIZE)
+                ->setCurPage($this->getPage())
                 ->addRateVotes();
 
             foreach ($collection as $review) {
@@ -88,54 +71,31 @@ class ProductReviews implements ArgumentInterface
         return $this->items;
     }
 
-    /**
-     * Whether the current product has at least one approved review.
-     *
-     * @return bool
-     */
     public function hasReviews(): bool
     {
-        return $this->getItems() !== [];
+        return $this->getCount() > 0;
     }
 
-    /**
-     * Number of approved reviews.
-     *
-     * @return int
-     */
     public function getCount(): int
     {
-        return count($this->getItems());
+        return $this->summary()['count'];
     }
 
-    /**
-     * @return int
-     */
     public function getPageCount(): int
     {
         return max(1, (int)ceil($this->getCount() / self::PAGE_SIZE));
     }
 
-    /**
-     * @return int
-     */
     public function getPage(): int
     {
         return min(max(1, (int)$this->request->getParam(self::PAGE_PARAM, 1)), $this->getPageCount());
     }
 
-    /**
-     * @return array<int, array{title: string, detail: string, nickname: string, created_at: string, percent: int}>
-     */
     public function getPageItems(): array
     {
-        return array_slice($this->getItems(), ($this->getPage() - 1) * self::PAGE_SIZE, self::PAGE_SIZE);
+        return $this->getItems();
     }
 
-    /**
-     * @param int $page
-     * @return string
-     */
     public function getPageUrl(int $page): string
     {
         $url = $this->getProductUrl();
@@ -143,11 +103,6 @@ class ProductReviews implements ArgumentInterface
         return $page <= 1 ? $url : $url . '?' . self::PAGE_PARAM . '=' . $page . '#reviews';
     }
 
-    /**
-     * Current product name, for the aggregateRating JSON-LD itemReviewed.
-     *
-     * @return string
-     */
     public function getProductName(): string
     {
         $product = $this->registry->registry('current_product');
@@ -155,14 +110,6 @@ class ProductReviews implements ArgumentInterface
         return $product ? (string)$product->getName() : '';
     }
 
-    /**
-     * Current product URL for the JSON-LD node.
-     *
-     * Used as the node URL so crawlers merge it with the engine's Product node
-     * for the same page.
-     *
-     * @return string
-     */
     public function getProductUrl(): string
     {
         $product = $this->registry->registry('current_product');
@@ -170,40 +117,60 @@ class ProductReviews implements ArgumentInterface
         return $product ? (string)$product->getProductUrl() : '';
     }
 
-    /**
-     * Average rating on a 0–5 scale (one decimal), for display and JSON-LD.
-     *
-     * @return float
-     */
     public function getAverageStars(): float
     {
         return round($this->getAveragePercent() / 20, 1);
     }
 
-    /**
-     * Average star percentage (0–100) across all approved reviews.
-     *
-     * Feeds the aggregateRating JSON-LD and the summary fallback.
-     *
-     * @return int
-     */
     public function getAveragePercent(): int
     {
-        $items = $this->getItems();
-        if ($items === []) {
-            return 0;
-        }
-        $sum = array_sum(array_column($items, 'percent'));
-
-        return (int)round($sum / count($items));
+        return $this->summary()['percent'];
     }
 
-    /**
-     * Average of a review's rating votes as a 0–100 percentage.
-     *
-     * @param object $review
-     * @return int
-     */
+    private function summary(): array
+    {
+        if ($this->summary !== null) {
+            return $this->summary;
+        }
+
+        $this->summary = ['percent' => 0, 'count' => 0];
+        try {
+            $productId = $this->productId();
+            if ($productId === 0) {
+                return $this->summary;
+            }
+            $summaries = $this->summaryReader->read([$productId], $this->storeId());
+            $this->summary = $summaries[$productId] ?? $this->summary;
+            if (!isset($summaries[$productId])) {
+                $this->summary['count'] = (int)$this->collection($productId)->getSize();
+            }
+        } catch (Throwable) {
+            $this->summary = ['percent' => 0, 'count' => 0];
+        }
+
+        return $this->summary;
+    }
+
+    private function collection(int $productId): Collection
+    {
+        return $this->collectionFactory->create()
+            ->addStoreFilter($this->storeId())
+            ->addStatusFilter(Review::STATUS_APPROVED)
+            ->addEntityFilter('product', $productId);
+    }
+
+    private function productId(): int
+    {
+        $product = $this->registry->registry('current_product');
+
+        return $product ? (int)$product->getId() : 0;
+    }
+
+    private function storeId(): int
+    {
+        return (int)$this->storeManager->getStore()->getId();
+    }
+
     private function averagePercent(object $review): int
     {
         $votes = $review->getRatingVotes();

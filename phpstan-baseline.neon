@@ -37,12 +37,6 @@ parameters:
 			path: packages/module-catalog/src/ViewModel/CategoryLanding.php
 
 		-
-			message: '#^PHPDoc tag @SuppressWarnings has invalid value \(\(PHPMD\.LongVariable\) Magento DI factory names are descriptive by convention\.\)\: Unexpected token "\.LongVariable\)", expected ''\)'' at offset 323 on line 9$#'
-			identifier: phpDoc.parseError
-			count: 1
-			path: packages/module-catalog/src/ViewModel/CategoryLanding.php
-
-		-
 			message: '#^Parameter \#1 \$category of method Magento\\Catalog\\Helper\\Output\:\:categoryAttribute\(\) expects Magento\\Catalog\\Model\\Category, Magento\\Catalog\\Api\\Data\\CategoryInterface given\.$#'
 			identifier: argument.type
 			count: 1
@@ -539,12 +533,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: packages/module-storefront/src/ViewModel/StoreSwitcher.php
-
-		-
-			message: '#^Parameter \#1 \$size of method Magento\\Framework\\Data\\Collection\:\:setPageSize\(\) expects int, false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: packages/module-wishlist/src/Plugin/CustomerData/WishlistSection.php
 
 		-
 			message: '#^Parameter \#1 \$product of method Magento\\Catalog\\Helper\\Image\:\:init\(\) expects Magento\\Catalog\\Model\\Product, Magento\\Catalog\\Api\\Data\\ProductInterface given\.$#'

@@ -38,6 +38,9 @@
                     <item name="results" xsi:type="string">search.result</item>
                 </item>
             </argument>
+            <argument name="gates" xsi:type="array">
+                <item name="page_display_mode" xsi:type="object">MageObsidian\Search\Model\Fragment\SectionGate\PageDisplayModeGate</item>
+            </argument>
         </arguments>
     </type>
 

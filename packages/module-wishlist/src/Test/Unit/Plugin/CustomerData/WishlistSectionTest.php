@@ -14,15 +14,12 @@ use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\UrlInterface;
 use Magento\Wishlist\CustomerData\Wishlist;
 use Magento\Wishlist\Helper\Data as WishlistHelper;
+use Magento\Wishlist\Model\Wishlist as WishlistModel;
 use MageObsidian\ModernFrontend\Service\Theme\ObsidianThemeDetector;
+use MageObsidian\Wishlist\Model\SavedProductsReader;
 use MageObsidian\Wishlist\Plugin\CustomerData\WishlistSection;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Attaches `saved` (product id → remove url) to the wishlist section so the heart
- * reflects every membership beyond the native three-item cap. Needs Magento
- * Wishlist types, so it runs in a Magento root.
- */
 class WishlistSectionTest extends TestCase
 {
     protected function setUp(): void
@@ -30,63 +27,6 @@ class WishlistSectionTest extends TestCase
         if (!class_exists(Wishlist::class)) {
             $this->markTestSkipped('Magento Wishlist is not available in this runtime.');
         }
-    }
-
-    private function item(int $productId, int $itemId): object
-    {
-        return new class ($productId, $itemId) {
-            public function __construct(private readonly int $productId, private readonly int $itemId)
-            {
-            }
-
-            public function getProductId(): int
-            {
-                return $this->productId;
-            }
-
-            public function getId(): int
-            {
-                return $this->itemId;
-            }
-        };
-    }
-
-    private function collection(array $items): object
-    {
-        return new class ($items) implements \IteratorAggregate {
-            public mixed $pageSize = 3;
-
-            public function __construct(private readonly array $items)
-            {
-            }
-
-            public function clear(): self
-            {
-                return $this;
-            }
-
-            public function setPageSize(mixed $size): self
-            {
-                $this->pageSize = $size;
-
-                return $this;
-            }
-
-            public function getSelect(): object
-            {
-                return new class () {
-                    public function reset(string $part): self
-                    {
-                        return $this;
-                    }
-                };
-            }
-
-            public function getIterator(): \Traversable
-            {
-                return new \ArrayIterator($this->pageSize === 3 ? array_slice($this->items, 0, 3) : $this->items);
-            }
-        };
     }
 
     private function detector(bool $active): ObsidianThemeDetector
@@ -97,35 +37,52 @@ class WishlistSectionTest extends TestCase
         return $detector;
     }
 
-    private function subject(array $items, bool $obsidianTheme = true): WishlistSection
+    private function url(): UrlInterface
     {
-        $helper = $this->createMock(WishlistHelper::class);
-        $helper->method('getWishlistItemCollection')->willReturn($this->collection($items));
-
-        $url = $this->createMock(UrlInterface::class);
+        $url = $this->createStub(UrlInterface::class);
         $url->method('getUrl')->willReturnCallback(
             static fn (string $route, array $params): string => "/$route/item/{$params['item']}/"
         );
 
-        return new WishlistSection($helper, $url, $this->detector($obsidianTheme));
+        return $url;
+    }
+
+    private function wishlist(int $id, array $storeIds): WishlistModel
+    {
+        $wishlist = $this->createStub(WishlistModel::class);
+        $wishlist->method('getId')->willReturn($id);
+        $wishlist->method('getSharedStoreIds')->willReturn($storeIds);
+
+        return $wishlist;
+    }
+
+    private function subject(array $itemIds, bool $obsidianTheme = true): WishlistSection
+    {
+        $helper = $this->createStub(WishlistHelper::class);
+        $helper->method('getWishlist')->willReturn($this->wishlist(7, [1, 2]));
+        $reader = $this->createStub(SavedProductsReader::class);
+        $reader->method('read')->willReturn($itemIds);
+
+        return new WishlistSection($helper, $this->url(), $reader, $this->detector($obsidianTheme));
     }
 
     public function testLeavesTheSectionUntouchedOutsideAnObsidianTheme(): void
     {
         $helper = $this->createMock(WishlistHelper::class);
-        $helper->expects($this->never())->method('getWishlistItemCollection');
-        $plugin = new WishlistSection($helper, $this->createMock(UrlInterface::class), $this->detector(false));
+        $helper->expects($this->never())->method('getWishlist');
+        $reader = $this->createMock(SavedProductsReader::class);
+        $reader->expects($this->never())->method('read');
+        $plugin = new WishlistSection($helper, $this->url(), $reader, $this->detector(false));
         $payload = ['counter' => '1 item', 'items' => []];
 
         $result = $plugin->afterGetSectionData($this->createMock(Wishlist::class), $payload);
 
         $this->assertSame($payload, $result);
-        $this->assertArrayNotHasKey('saved', $result);
     }
 
-    public function testAttachesSavedMapToTheNativePayload(): void
+    public function testExposesIdsItemIdsSavedAndCountFromTheReader(): void
     {
-        $plugin = $this->subject([$this->item(12, 5), $this->item(34, 9)]);
+        $plugin = $this->subject([12 => 5, 34 => 9]);
 
         $result = $plugin->afterGetSectionData(
             $this->createMock(Wishlist::class),
@@ -133,45 +90,65 @@ class WishlistSectionTest extends TestCase
         );
 
         $this->assertSame('2 items', $result['counter']);
+        $this->assertSame([12, 34], $result['ids']);
+        $this->assertSame([12 => 5, 34 => 9], $result['itemIds']);
         $this->assertSame([
             12 => '/wishlist/index/remove/item/5/',
             34 => '/wishlist/index/remove/item/9/',
         ], $result['saved']);
+        $this->assertSame(2, $result['count']);
     }
 
-    public function testListsEverySavedProductEvenWhenTheSidebarCappedTheSharedCollection(): void
+    public function testQueriesTheReaderOnceWithTheWishlistAndItsSharedStores(): void
     {
-        $items = [];
+        $helper = $this->createStub(WishlistHelper::class);
+        $helper->method('getWishlist')->willReturn($this->wishlist(7, [1, 2]));
+        $reader = $this->createMock(SavedProductsReader::class);
+        $reader->expects($this->once())->method('read')->with(7, [1, 2])->willReturn([]);
+        $plugin = new WishlistSection($helper, $this->url(), $reader, $this->detector(true));
+
+        $plugin->afterGetSectionData($this->createStub(Wishlist::class), []);
+    }
+
+    public function testListsEverySavedProductBeyondTheSidebarCap(): void
+    {
+        $itemIds = [];
         foreach (range(1, 8) as $index) {
-            $items[] = $this->item($index * 10, $index);
+            $itemIds[$index * 10] = $index;
         }
 
-        $result = $this->subject($items)->afterGetSectionData($this->createMock(Wishlist::class), ['items' => []]);
+        $result = $this->subject($itemIds)->afterGetSectionData($this->createStub(Wishlist::class), []);
 
         $this->assertCount(8, $result['saved']);
+        $this->assertCount(8, $result['ids']);
+        $this->assertSame(8, $result['count']);
         $this->assertArrayHasKey(80, $result['saved']);
     }
 
-    public function testSavedIsEmptyWhenTheCollectionThrows(): void
+    public function testExposesEmptyCollectionsWhenTheWishlistCannotBeResolved(): void
     {
-        $helper = $this->createMock(WishlistHelper::class);
-        $helper->method('getWishlistItemCollection')
-            ->willThrowException(new \RuntimeException('no customer'));
-        $plugin = new WishlistSection($helper, $this->createMock(UrlInterface::class), $this->detector(true));
+        $helper = $this->createStub(WishlistHelper::class);
+        $helper->method('getWishlist')->willThrowException(new \RuntimeException('no customer'));
+        $reader = $this->createMock(SavedProductsReader::class);
+        $reader->expects($this->never())->method('read');
+        $plugin = new WishlistSection($helper, $this->url(), $reader, $this->detector(true));
 
-        $result = $plugin->afterGetSectionData($this->createMock(Wishlist::class), ['items' => []]);
+        $result = $plugin->afterGetSectionData($this->createStub(Wishlist::class), ['items' => []]);
 
         $this->assertSame([], $result['saved']);
+        $this->assertSame([], $result['ids']);
+        $this->assertSame([], $result['itemIds']);
+        $this->assertSame(0, $result['count']);
     }
 
     public function testResolvesTheThemeDetectorItselfWhenAnOlderCallerOmitsIt(): void
     {
         $this->objectManagerResolving($this->detector(false));
         $helper = $this->createMock(WishlistHelper::class);
-        $helper->expects($this->never())->method('getWishlistItemCollection');
+        $helper->expects($this->never())->method('getWishlist');
         $payload = ['counter' => '1 item', 'items' => []];
 
-        $plugin = new WishlistSection($helper, $this->createStub(UrlInterface::class));
+        $plugin = new WishlistSection($helper, $this->url(), $this->createStub(SavedProductsReader::class));
 
         $this->assertSame($payload, $plugin->afterGetSectionData($this->createStub(Wishlist::class), $payload));
     }

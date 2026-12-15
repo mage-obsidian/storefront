@@ -85,6 +85,10 @@ class RenderListingFragment
             return $result;
         }
 
+        if (!$this->renderer->isServable($this->request->getFullActionName(), $this->request)) {
+            return $result;
+        }
+
         try {
             $result->addHandle(self::FRAGMENT_HANDLE);
 
@@ -155,7 +159,7 @@ class RenderListingFragment
      */
     private function sections(LayoutInterface $layout): array
     {
-        return $this->renderer->render($layout, $this->request->getFullActionName());
+        return $this->renderer->render($layout, $this->request->getFullActionName(), $this->request);
     }
 
     /**
