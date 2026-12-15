@@ -52,6 +52,17 @@
         <plugin name="mage_obsidian_strip_luma_extra_actions"
                 type="MageObsidian\Checkout\Plugin\CustomerData\StripLumaExtraActions"/>
     </type>
+    <type name="Magento\Catalog\Block\ShortcutButtons">
+        <plugin name="mage_obsidian_strip_luma_shortcut_buttons"
+                type="MageObsidian\Checkout\Plugin\Catalog\StripLumaShortcutButtons"/>
+    </type>
+    <type name="MageObsidian\Checkout\Plugin\Catalog\StripLumaShortcutButtons">
+        <arguments>
+            <argument name="containers" xsi:type="array">
+                <item name="cart_extra_actions" xsi:type="string">cart.extra_actions</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="MageObsidian\Checkout\Model\Payment\StoreScopedConfigProviders">
         <arguments>
             <argument name="excluded" xsi:type="array">
