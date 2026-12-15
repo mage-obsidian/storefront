@@ -24,6 +24,90 @@
         <arguments>
             <argument name="extensions" xsi:type="array">
                 <item name="storefront_price" xsi:type="object">MageObsidian\Storefront\Model\Template\Extension\PriceExtension</item>
+                <item name="storefront_feature" xsi:type="object">MageObsidian\Storefront\Model\Template\Extension\FeatureExtension</item>
+            </argument>
+        </arguments>
+    </type>
+    <preference for="MageObsidian\Storefront\Api\FeatureAvailabilityInterface"
+                type="MageObsidian\Storefront\Model\FeatureAvailability"/>
+    <virtualType name="MageObsidian\Storefront\Model\Feature\WishlistCheck" type="MageObsidian\Storefront\Model\Feature\ConfigCheck">
+        <arguments>
+            <argument name="modules" xsi:type="array">
+                    <item name="0" xsi:type="string">Magento_Wishlist</item>
+            </argument>
+            <argument name="flags" xsi:type="array">
+                    <item name="0" xsi:type="string">wishlist/general/active</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageObsidian\Storefront\Model\Feature\CompareCheck" type="MageObsidian\Storefront\Model\Feature\ConfigCheck">
+        <arguments>
+            <argument name="modules" xsi:type="array">
+                    <item name="0" xsi:type="string">Magento_Catalog</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageObsidian\Storefront\Model\Feature\ReviewsCheck" type="MageObsidian\Storefront\Model\Feature\ConfigCheck">
+        <arguments>
+            <argument name="modules" xsi:type="array">
+                    <item name="0" xsi:type="string">Magento_Review</item>
+            </argument>
+            <argument name="flags" xsi:type="array">
+                    <item name="0" xsi:type="string">catalog/review/active</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageObsidian\Storefront\Model\Feature\NewsletterCheck" type="MageObsidian\Storefront\Model\Feature\ConfigCheck">
+        <arguments>
+            <argument name="modules" xsi:type="array">
+                    <item name="0" xsi:type="string">Magento_Newsletter</item>
+            </argument>
+            <argument name="flags" xsi:type="array">
+                    <item name="0" xsi:type="string">newsletter/general/active</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageObsidian\Storefront\Model\Feature\ContactCheck" type="MageObsidian\Storefront\Model\Feature\ConfigCheck">
+        <arguments>
+            <argument name="modules" xsi:type="array">
+                    <item name="0" xsi:type="string">Magento_Contact</item>
+            </argument>
+            <argument name="flags" xsi:type="array">
+                    <item name="0" xsi:type="string">contact/contact/enabled</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageObsidian\Storefront\Model\Feature\LoginAsCustomerCheck" type="MageObsidian\Storefront\Model\Feature\ConfigCheck">
+        <arguments>
+            <argument name="modules" xsi:type="array">
+                    <item name="0" xsi:type="string">Magento_LoginAsCustomerApi</item>
+            </argument>
+            <argument name="flags" xsi:type="array">
+                    <item name="0" xsi:type="string">login_as_customer/general/enabled</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageObsidian\Storefront\Model\Feature\OrderCancellationCheck" type="MageObsidian\Storefront\Model\Feature\ConfigCheck">
+        <arguments>
+            <argument name="modules" xsi:type="array">
+                    <item name="0" xsi:type="string">Magento_OrderCancellation</item>
+            </argument>
+            <argument name="flags" xsi:type="array">
+                    <item name="0" xsi:type="string">sales/cancellation/enabled</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <type name="MageObsidian\Storefront\Model\FeatureAvailability">
+        <arguments>
+            <argument name="checks" xsi:type="array">
+                <item name="wishlist" xsi:type="object">MageObsidian\Storefront\Model\Feature\WishlistCheck</item>
+                <item name="compare" xsi:type="object">MageObsidian\Storefront\Model\Feature\CompareCheck</item>
+                <item name="registration" xsi:type="object">MageObsidian\Storefront\Model\Feature\RegistrationCheck</item>
+                <item name="reviews" xsi:type="object">MageObsidian\Storefront\Model\Feature\ReviewsCheck</item>
+                <item name="newsletter" xsi:type="object">MageObsidian\Storefront\Model\Feature\NewsletterCheck</item>
+                <item name="contact" xsi:type="object">MageObsidian\Storefront\Model\Feature\ContactCheck</item>
+                <item name="login_as_customer" xsi:type="object">MageObsidian\Storefront\Model\Feature\LoginAsCustomerCheck</item>
+                <item name="order_cancellation" xsi:type="object">MageObsidian\Storefront\Model\Feature\OrderCancellationCheck</item>
             </argument>
         </arguments>
     </type>
