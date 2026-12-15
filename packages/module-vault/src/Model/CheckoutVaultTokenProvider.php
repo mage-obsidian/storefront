@@ -36,6 +36,7 @@ class CheckoutVaultTokenProvider implements MethodDataProviderInterface
      * @param PaymentConfig $paymentConfig
      * @param Json $serializer
      * @param StoreManagerInterface $storeManager
+     * @param string[] $tokenTypes
      */
     public function __construct(
         private readonly CustomerSession $customerSession,
@@ -43,7 +44,8 @@ class CheckoutVaultTokenProvider implements MethodDataProviderInterface
         private readonly PaymentMethodListInterface $vaultMethodList,
         private readonly PaymentConfig $paymentConfig,
         private readonly Json $serializer,
-        private readonly StoreManagerInterface $storeManager
+        private readonly StoreManagerInterface $storeManager,
+        private readonly array $tokenTypes = [CreditCardTokenFactory::TOKEN_TYPE_CREDIT_CARD]
     ) {
     }
 
@@ -80,7 +82,7 @@ class CheckoutVaultTokenProvider implements MethodDataProviderInterface
             $ccTypes = $this->paymentConfig->getCcTypes();
             $tokens = [];
             foreach ($this->customerTokenManagement->getCustomerSessionTokens() as $token) {
-                if ($token->getType() !== CreditCardTokenFactory::TOKEN_TYPE_CREDIT_CARD) {
+                if (!in_array($token->getType(), $this->tokenTypes, true)) {
                     continue;
                 }
                 $provider = (string)$token->getPaymentMethodCode();
@@ -88,14 +90,15 @@ class CheckoutVaultTokenProvider implements MethodDataProviderInterface
                     continue;
                 }
                 $details = $this->decodeDetails($token->getTokenDetails());
-                $type = (string)($details['type'] ?? '');
+                $type = (string)($details['type'] ?? $details['cc_type'] ?? '');
                 $tokens[] = [
                     'publicHash' => (string)$token->getPublicHash(),
                     'methodCode' => $methodByProvider[$provider],
-                    'last4' => (string)($details['maskedCC'] ?? ''),
+                    'tokenType' => (string)$token->getType(),
+                    'last4' => (string)($details['maskedCC'] ?? $details['cc_last_4'] ?? ''),
                     'type' => $type,
                     'typeLabel' => (string)($ccTypes[$type] ?? $type),
-                    'expiration' => (string)($details['expirationDate'] ?? ''),
+                    'expiration' => $this->expiration($details),
                 ];
             }
 
@@ -119,6 +122,29 @@ class CheckoutVaultTokenProvider implements MethodDataProviderInterface
         }
 
         return $map;
+    }
+
+    /**
+     * The expiration in the shape the island prints, from the standard Vault key or
+     * from the split month/year pair Payflow Pro stores.
+     *
+     * @param array<string, mixed> $details
+     * @return string
+     */
+    private function expiration(array $details): string
+    {
+        $standard = (string)($details['expirationDate'] ?? '');
+        if ($standard !== '') {
+            return $standard;
+        }
+
+        $month = trim((string)($details['cc_exp_month'] ?? ''));
+        $year = trim((string)($details['cc_exp_year'] ?? ''));
+        if ($month === '' || $year === '') {
+            return '';
+        }
+
+        return sprintf('%02d/%s', (int)$month, strlen($year) === 2 ? '20' . $year : $year);
     }
 
     /**
