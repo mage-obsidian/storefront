@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!--
+ This file is part of the MageObsidian - GoogleAnalytics project.
+
+ SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+ SPDX-License-Identifier: MIT
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="google_gtag_analytics" remove="true"/>
+        <referenceBlock name="gtag_google_adwords" remove="true"/>
+        <referenceBlock name="head.additional">
+            <block class="MageObsidian\ModernFrontend\Block\Template" name="obsidian.google_analytics"
+                   as="obsidian_google_analytics" template="MageObsidian_GoogleAnalytics::analytics.twig">
+                <arguments>
+                    <argument name="google_analytics" xsi:type="object">MageObsidian\GoogleAnalytics\ViewModel\GoogleAnalyticsConfig</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

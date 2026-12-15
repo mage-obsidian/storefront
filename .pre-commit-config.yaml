@@ -172,6 +172,34 @@ repos:
         files: '^packages/module-gift-message/.*\.css$'
         args: [--license-filepath, packages/module-gift-message/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '/*| *| */']
       - id: insert-license
+        name: SPDX header (PHP) packages/module-google-analytics
+        files: '^packages/module-google-analytics/.*\.php$'
+        args: [--license-filepath, packages/module-google-analytics/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '/**| *| */', --insert-license-after-regex, '^<\?php$']
+      - id: insert-license
+        name: SPDX header (PHTML) packages/module-google-analytics
+        files: '^packages/module-google-analytics/.*\.phtml$'
+        args: [--license-filepath, packages/module-google-analytics/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '<?php /**| *| */ ?>']
+      - id: insert-license
+        name: SPDX header (Twig) packages/module-google-analytics
+        files: '^packages/module-google-analytics/.*\.twig$'
+        args: [--license-filepath, packages/module-google-analytics/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '{#||#}']
+      - id: insert-license
+        name: SPDX header (Vue and HTML) packages/module-google-analytics
+        files: '^packages/module-google-analytics/.*\.(vue|html)$'
+        args: [--license-filepath, packages/module-google-analytics/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '<!--||-->']
+      - id: insert-license
+        name: SPDX header (XML) packages/module-google-analytics
+        files: '^packages/module-google-analytics/.*\.xml$'
+        args: [--license-filepath, packages/module-google-analytics/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '<!--||-->', --insert-license-after-regex, '^<\?xml.*\?>$']
+      - id: insert-license
+        name: SPDX header (TypeScript and JavaScript) packages/module-google-analytics
+        files: '^packages/module-google-analytics/.*\.(ts|js|mjs)$'
+        args: [--license-filepath, packages/module-google-analytics/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '//']
+      - id: insert-license
+        name: SPDX header (CSS) packages/module-google-analytics
+        files: '^packages/module-google-analytics/.*\.css$'
+        args: [--license-filepath, packages/module-google-analytics/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '/*| *| */']
+      - id: insert-license
         name: SPDX header (PHP) packages/module-instant-purchase
         files: '^packages/module-instant-purchase/.*\.php$'
         args: [--license-filepath, packages/module-instant-purchase/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '/**| *| */', --insert-license-after-regex, '^<\?php$']

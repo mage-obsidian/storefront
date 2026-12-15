@@ -12,6 +12,7 @@
  */
 import { ref, computed, watch } from 'vue';
 import { defineStore } from 'pinia';
+import { store } from 'mage-obsidian/runtime/store.ts';
 import { ensureSharedPinia } from 'MageObsidian_ModernFrontend::js/store';
 import { createCheckoutApi } from 'MageObsidian_Checkout::js/useCheckoutApi';
 import {
@@ -23,7 +24,8 @@ import {
     type TaxTotals,
 } from 'MageObsidian_Checkout::js/tax-display';
 import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
-import { bool, int, list, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
+import { bool, int, list, num, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
+import { emitAnalytics, type AnalyticsItem } from 'MageObsidian_Storefront::js/analytics-events';
 import {
     defaultAddressRules,
     emptyAddress,
@@ -146,6 +148,37 @@ const agreement = shape({
 export type Agreement = NonNullable<Decoded<typeof agreement>>;
 
 const captchaConfig = shape({ sitekey: text('') });
+
+const checkoutCartSection = shape({
+    subtotalAmount: num(null),
+    items: list(
+        shape({
+            item_id: text(''),
+            product_id: text(''),
+            product_sku: text(''),
+            product_price_value: num(null),
+        }),
+    ),
+});
+
+function roundCheckoutMoney(value: number): number {
+    return Math.round(value * 100) / 100;
+}
+
+function parseCheckoutMoney(raw: string): number {
+    if (raw === '') {
+        return 0;
+    }
+    const stripped = raw.replace(/<[^>]*>/g, '');
+    const currencyCfg = store()?.currency;
+    const decimal = currencyCfg?.decimalSymbol || '.';
+    const group = currencyCfg?.groupSymbol || ',';
+    const withoutGroup = group !== '' ? stripped.split(group).join('') : stripped;
+    const normalized = decimal !== '.' ? withoutGroup.replace(decimal, '.') : withoutGroup;
+    const match = normalized.match(/-?\d+(?:\.\d+)?/);
+    const parsed = match ? Number(match[0]) : 0;
+    return Number.isFinite(parsed) ? parsed : 0;
+}
 
 export const AGREEMENT_MODE_MANUAL = 1;
 
@@ -283,6 +316,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
     const subtotal = ref('');
     const grandTotal = ref('');
     const currencyFormat = ref('');
+    const currencyCode = ref('');
 
     const statesRequired = ref<string[]>([]);
     const addressRules = ref<AddressRules>(defaultAddressRules());
@@ -343,6 +377,154 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
     let ratedSignature = '';
     let syncTimer: ReturnType<typeof setTimeout> | undefined;
     let syncChain: Promise<void> = Promise.resolve();
+    let beginCheckoutEmitted = false;
+    let lastEmittedPayment = '';
+
+    function displayCurrency(): string {
+        return currencyCode.value || store()?.currency.code || '';
+    }
+
+    function buildAnalyticsItems(): AnalyticsItem[] {
+        const cartDecoded = checkoutCartSection(useCustomerData().section('cart'));
+        const cartByItemId = new Map<string, { product_id: string; product_sku: string; product_price_value: number | null }>();
+        const cartBySku = new Map<string, { product_id: string; product_sku: string; product_price_value: number | null }>();
+        for (const entry of cartDecoded?.items ?? []) {
+            if (entry.item_id !== '') {
+                cartByItemId.set(entry.item_id, entry);
+            }
+            if (entry.product_sku !== '') {
+                cartBySku.set(entry.product_sku, entry);
+            }
+        }
+
+        return items.value.map((item, index) => {
+            const qty = Math.max(1, Number(item.qty) || 1);
+            const matched =
+                cartByItemId.get(String(item.id)) ??
+                (item.sku ? cartBySku.get(item.sku) : undefined);
+            const rawItem = item as CheckoutItem & { price?: string | number; priceValue?: number };
+            let price = 0;
+            if (typeof rawItem.priceValue === 'number' && Number.isFinite(rawItem.priceValue)) {
+                price = roundCheckoutMoney(rawItem.priceValue);
+            } else if (matched?.product_price_value !== null && matched?.product_price_value !== undefined) {
+                price = roundCheckoutMoney(matched.product_price_value);
+            } else if (typeof rawItem.price === 'number' && Number.isFinite(rawItem.price)) {
+                price = roundCheckoutMoney(rawItem.price);
+            } else if (typeof rawItem.price === 'string' && rawItem.price !== '') {
+                price = roundCheckoutMoney(parseCheckoutMoney(rawItem.price));
+            } else if (typeof item.rowTotal === 'string' && item.rowTotal !== '') {
+                price = roundCheckoutMoney(parseCheckoutMoney(item.rowTotal) / qty);
+            }
+
+            const variantParts = (item.options ?? [])
+                .map((opt) => String(opt.value ?? '').trim())
+                .filter((val) => val !== '');
+            const id = matched?.product_id || String(item.id);
+            const sku = item.sku || matched?.product_sku || id;
+
+            return {
+                id,
+                sku,
+                name: item.name ?? '',
+                price,
+                quantity: qty,
+                index,
+                ...(variantParts.length > 0 ? { variant: variantParts.join(' / ') } : {}),
+            };
+        });
+    }
+
+    function resolveCheckoutValue(analyticsItems: AnalyticsItem[]): number {
+        if (typeof quoteTotals.value.grand_total === 'number' && Number.isFinite(quoteTotals.value.grand_total)) {
+            return roundCheckoutMoney(quoteTotals.value.grand_total);
+        }
+        if (grandTotal.value !== '') {
+            const parsedGrand = parseCheckoutMoney(grandTotal.value);
+            if (parsedGrand > 0) {
+                return roundCheckoutMoney(parsedGrand);
+            }
+        }
+        if (subtotal.value !== '') {
+            const parsedSub = parseCheckoutMoney(subtotal.value);
+            if (parsedSub > 0) {
+                return roundCheckoutMoney(parsedSub);
+            }
+        }
+        return roundCheckoutMoney(
+            analyticsItems.reduce((sum, entry) => sum + entry.price * entry.quantity, 0),
+        );
+    }
+
+    function emitBeginCheckoutIfReady(): void {
+        if (beginCheckoutEmitted) {
+            return;
+        }
+        const currency = displayCurrency();
+        if (currency === '' || items.value.length === 0) {
+            return;
+        }
+        const analyticsItems = buildAnalyticsItems();
+        if (analyticsItems.length === 0) {
+            return;
+        }
+        beginCheckoutEmitted = true;
+        void emitAnalytics('analytics:begin_checkout', {
+            currency,
+            value: resolveCheckoutValue(analyticsItems),
+            ...(appliedCoupon.value !== '' ? { coupon: appliedCoupon.value } : {}),
+            items: analyticsItems,
+        });
+    }
+
+    async function emitShippingInfo(method: ShippingMethod): Promise<void> {
+        const currency = displayCurrency();
+        if (currency === '' || items.value.length === 0) {
+            return;
+        }
+        const analyticsItems = buildAnalyticsItems();
+        if (analyticsItems.length === 0) {
+            return;
+        }
+        const titles = [method.carrier_title, method.method_title].filter(
+            (part): part is string => typeof part === 'string' && part.trim() !== '',
+        );
+        const shippingTier =
+            titles.length > 0
+                ? titles.join(' - ')
+                : `${method.carrier_code}_${method.method_code}`;
+        if (shippingTier === '' || shippingTier === '_') {
+            return;
+        }
+        await emitAnalytics('analytics:add_shipping_info', {
+            currency,
+            value: resolveCheckoutValue(analyticsItems),
+            shippingTier,
+            ...(appliedCoupon.value !== '' ? { coupon: appliedCoupon.value } : {}),
+            items: analyticsItems,
+        });
+    }
+
+    async function emitPaymentInfo(code: string): Promise<void> {
+        if (code === '' || code === lastEmittedPayment) {
+            return;
+        }
+        const currency = displayCurrency();
+        if (currency === '' || items.value.length === 0) {
+            return;
+        }
+        const analyticsItems = buildAnalyticsItems();
+        if (analyticsItems.length === 0) {
+            return;
+        }
+        lastEmittedPayment = code;
+        await emitAnalytics('analytics:add_payment_info', {
+            currency,
+            value: resolveCheckoutValue(analyticsItems),
+            paymentType: code,
+            ...(appliedCoupon.value !== '' ? { coupon: appliedCoupon.value } : {}),
+            items: analyticsItems,
+        });
+    }
 
     /**
      * Seed the store-scoped half. Leaves the store unready on purpose: nothing
@@ -355,6 +537,9 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
         publicSeeded = true;
         const cfg = config || {};
         layout.value = cfg.layoutMode === 'onepage' ? 'onepage' : 'stepped';
+        if (typeof cfg.currencyCode === 'string' && cfg.currencyCode.trim() !== '') {
+            currencyCode.value = cfg.currencyCode.trim();
+        }
         successUrl.value = cfg.successUrl || '';
         restBaseUrl = cfg.restBaseUrl || '';
         defaultCountry = cfg.defaultCountry || '';
@@ -394,8 +579,18 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
         items.value = Array.isArray(quote.items) ? quote.items : [];
         subtotal.value = quote.subtotal || '';
         grandTotal.value = quote.grandTotal || '';
+        const contextCurrency =
+            typeof d.context?.currencyCode === 'string'
+                ? d.context.currencyCode.trim()
+                : typeof d.currencyCode === 'string'
+                  ? d.currencyCode.trim()
+                  : '';
+        if (contextCurrency !== '') {
+            currencyCode.value = contextCurrency;
+        }
 
         if (ready.value) {
+            emitBeginCheckoutIfReady();
             return;
         }
 
@@ -416,6 +611,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
             }
         }
         ready.value = true;
+        emitBeginCheckoutIfReady();
         if (email.value !== '') {
             enterStep(CheckoutStep.Shipping);
         }
@@ -512,6 +708,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
         selectedPayment.value = '';
         methodState.value = {};
         shippingSaved.value = false;
+        lastEmittedPayment = '';
     }
 
     function clearRates(): void {
@@ -597,6 +794,9 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
         const from = step.value;
         enterStep(key as CheckoutStep);
         void events.dispatch(CHECKOUT_STEP_CHANGE_EVENT, { from, to: step.value });
+        if (step.value === CheckoutStep.Review && selectedPayment.value !== '') {
+            void emitPaymentInfo(selectedPayment.value);
+        }
     }
 
     /** Record the guest email and advance to the shipping step. */
@@ -740,6 +940,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
             persistedSignature.value = signature;
             shippingSaved.value = true;
             shippingTouched.value = true;
+            await emitShippingInfo(selectedMethod.value);
             goToStep(CheckoutStep.Payment);
             return true;
         } catch (e) {
@@ -791,6 +992,9 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
             return;
         }
         selectedPayment.value = code;
+        if (layout.value === CheckoutLayout.OnePage && shippingSaved.value && code !== '') {
+            void emitPaymentInfo(code);
+        }
     }
 
     async function syncSelectedPaymentMethod(code: string): Promise<void> {
@@ -801,6 +1005,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
         try {
             await api.setSelectedPaymentMethod(payload);
             await refreshTotals();
+            await emitPaymentInfo(code);
         } catch {
             // A method the cart cannot carry yet (an incomplete address, a
             // renderer still gathering its data) leaves the summary as it was;
@@ -928,6 +1133,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
             if (!isLoggedIn.value) {
                 payload.email = email.value;
             }
+            await emitPaymentInfo(selectedPayment.value);
             // The platform validates the place-order challenge on the REST
             // call itself; an empty token means the store configured none.
             const orderId = (await api.placeOrder(payload, (await tokenFor(RECAPTCHA_FORM)) ?? '')) as number;

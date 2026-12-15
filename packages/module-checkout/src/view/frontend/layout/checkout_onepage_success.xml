@@ -46,8 +46,17 @@
             </block>
             <block class="Magento\Checkout\Block\Onepage\Success" name="checkout.success"
                    template="Magento_Checkout::checkout/success.twig" cacheable="false">
+                <arguments>
+                    <argument name="purchase_payload" xsi:type="object">MageObsidian\Checkout\ViewModel\PurchasePayload</argument>
+                </arguments>
                 <block class="Magento\Checkout\Block\Onepage\Success" name="checkout.success.print.button"
                        template="Magento_Checkout::checkout/print-button.twig" cacheable="false"/>
+            </block>
+            <block class="MageObsidian\ModernFrontend\Block\Template" name="checkout.analytics.purchase"
+                   template="MageObsidian_Checkout::checkout/success.twig" cacheable="false">
+                <arguments>
+                    <argument name="purchase_payload" xsi:type="object">MageObsidian\Checkout\ViewModel\PurchasePayload</argument>
+                </arguments>
             </block>
             <block class="Magento\Checkout\Block\Registration" name="checkout.registration"
                    template="Magento_Checkout::checkout/registration.twig" cacheable="false"/>

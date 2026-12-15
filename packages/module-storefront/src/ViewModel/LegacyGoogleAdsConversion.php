@@ -17,6 +17,12 @@ use Magento\Store\Model\StoreManagerInterface;
 
 class LegacyGoogleAdsConversion implements ArgumentInterface
 {
+    public const string DEPRECATED_SINCE = '4.5.0';
+    public const string REMOVED_IN = '5.0.0';
+    public const string REPLACEMENT_PACKAGE = 'mage-obsidian/module-google-analytics';
+
+    private const string REPLACEMENT_MODULE = 'MageObsidian_GoogleAnalytics';
+
     public function __construct(
         private readonly ModuleManager $moduleManager,
         private readonly Data $helper,
@@ -63,6 +69,10 @@ class LegacyGoogleAdsConversion implements ArgumentInterface
 
     private function isActive(): bool
     {
+        if ($this->moduleManager->isEnabled(self::REPLACEMENT_MODULE)) {
+            return false;
+        }
+
         return $this->moduleManager->isEnabled('Magento_GoogleAdwords') && $this->helper->isGoogleAdwordsActive();
     }
 }

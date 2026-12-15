@@ -3,8 +3,10 @@
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import { withCookiesOff, NO_COOKIES_URL } from "../../../../Test/Js/cookiesOff.ts";
+import { resetStore } from "mage-obsidian/runtime/store.ts";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { useCart, getFormKey } from "./useCart.ts";
+import { onAnalytics, resetAnalyticsBus, type AnalyticsEnvelope } from "./analytics-events.ts";
 import { observeSectionMessages } from "./session-messages.ts";
 import { onNotification } from "./notifications.ts";
 import {
@@ -20,6 +22,9 @@ import events, { dispatched, __reset as __resetEvents } from "MageObsidian_Moder
 beforeEach(() => {
     __reset();
     __resetEvents();
+    resetAnalyticsBus();
+    resetStore();
+    document.head.innerHTML = "";
     observeSectionMessages();
     // The provider seeds a form_key on import; clear it so a test that pins the
     // value is not reading a second cookie left over from that.
@@ -534,5 +539,127 @@ describe("saving the options of a wish list item", () => {
         await useCart().addRaw("/checkout/cart/add/product/1/", new FormData());
 
         expect(visited).toEqual([]);
+    });
+});
+
+describe("useCart analytics emissions", () => {
+    function seedCurrency(code = "EUR"): void {
+        resetStore();
+        document.head.innerHTML = `<script type="application/json" id="mage-obsidian-site-config">${JSON.stringify({
+            version: 2,
+            cookie: { domain: "", path: "/", lifetime: 3600, secure: false, sameSite: "lax" },
+            websiteId: 1,
+            storeId: 1,
+            storeCode: "eu",
+            baseUrl: "https://shop.test/",
+            locale: "en_US",
+            currency: { code, precision: 2, decimalSymbol: ".", groupSymbol: ",", groupLength: 3, pattern: "%s" },
+            noCookiesUrl: "https://shop.test/cookie/index/noCookies/",
+        })}</script>`;
+    }
+
+    it("emits analytics:add_to_cart and analytics:remove_from_cart in display currency", async () => {
+        seedCurrency("EUR");
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+        document.cookie = "form_key=ck; path=/";
+
+        const received: AnalyticsEnvelope[] = [];
+        const off = onAnalytics((entry) => {
+            received.push(entry);
+        });
+
+        __setSection("cart", { summary_count: 0, items: [] });
+        __setReloadResponse({
+            cart: {
+                summary_count: 2,
+                items: [
+                    {
+                        item_id: "15",
+                        product_id: "42",
+                        product_sku: "MH01-M-Gray",
+                        product_name: "Chaz &amp; Co Hoodie",
+                        product_price_value: 52,
+                        qty: 2,
+                        options: [
+                            { label: "Size", value: "M" },
+                            { label: "Color", value: "Gray" },
+                        ],
+                    },
+                ],
+            },
+        });
+
+        await useCart().addProduct({ action: "/checkout/cart/add", product: 42, qty: 2 });
+
+        __setReloadResponse({
+            cart: {
+                summary_count: 0,
+                items: [],
+            },
+        });
+
+        await useCart().removeItem(15, "/checkout/sidebar/removeItem");
+
+        expect(received).toEqual([
+            {
+                event: "analytics:add_to_cart",
+                payload: {
+                    schema: 1,
+                    currency: "EUR",
+                    value: 104,
+                    items: [
+                        {
+                            id: "42",
+                            sku: "MH01-M-Gray",
+                            name: "Chaz & Co Hoodie",
+                            price: 52,
+                            quantity: 2,
+                            variant: "M / Gray",
+                        },
+                    ],
+                },
+            },
+            {
+                event: "analytics:remove_from_cart",
+                payload: {
+                    schema: 1,
+                    currency: "EUR",
+                    value: 104,
+                    items: [
+                        {
+                            id: "42",
+                            sku: "MH01-M-Gray",
+                            name: "Chaz & Co Hoodie",
+                            price: 52,
+                            quantity: 2,
+                            variant: "M / Gray",
+                        },
+                    ],
+                },
+            },
+        ]);
+
+        off();
+    });
+
+    it("does not emit analytics:add_to_cart when Magento reports a validation error", async () => {
+        seedCurrency("EUR");
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+        __setReloadResponse({
+            messages: { messages: [{ type: "error", text: "Out of stock." }] },
+        });
+        document.body.innerHTML =
+            '<form action="/checkout/cart/add" data-analytics-item=\'{"id":"42","sku":"SKU-42","name":"Bag","price":34}\'></form>';
+
+        const received: AnalyticsEnvelope[] = [];
+        const off = onAnalytics((entry) => {
+            received.push(entry);
+        });
+
+        const result = await useCart().addFromForm(document.querySelector("form")!);
+
+        expect(result.ok).toBe(false);
+        expect(received).toEqual([]);
+        off();
     });
 });

@@ -3,7 +3,14 @@
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import { map, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
+import { isGoogleAnalyticsConsumerClaimed } from "MageObsidian_Storefront::js/analytics-events";
 import { consentFields, hasConsent } from "MageObsidian_Storefront::js/consent";
+
+export const LEGACY_GOOGLE_CONVERSION_SHIM_DEPRECATED = {
+    since: "4.5.0",
+    removeIn: "5.0.0",
+    replacement: "mage-obsidian/module-google-analytics",
+} as const;
 
 const scalar = (value: unknown): string | number | null =>
     typeof value === "string" || (typeof value === "number" && Number.isFinite(value)) ? value : null;
@@ -27,6 +34,13 @@ export function isGoogleConversionSource(src: string): boolean {
 
 export function startConversion(root: ParentNode = document, view: Window = window): void {
     const doc = (root as Document).defaultView?.document ?? document;
+    if (
+        isGoogleAnalyticsConsumerClaimed() ||
+        root.querySelector?.("[data-google-analytics-consumer], [data-google-legacy-ads]") !== null ||
+        doc.querySelector?.("[data-google-analytics-consumer], [data-google-legacy-ads]") !== null
+    ) {
+        return;
+    }
 
     root.querySelectorAll<HTMLElement>(SELECTOR).forEach((element) => {
         let config: ConversionConfig | null;

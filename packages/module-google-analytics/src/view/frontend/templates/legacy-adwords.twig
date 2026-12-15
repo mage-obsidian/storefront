@@ -1,0 +1,14 @@
+{#
+ This file is part of the MageObsidian - GoogleAnalytics project.
+
+ SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+ SPDX-License-Identifier: MIT
+#}
+{% set legacy = block.getLegacyAds() %}
+{% if legacy and legacy.isEnabled() %}
+    <script type="application/json" data-google-legacy-ads>{{ legacy.toJson()|raw }}</script>
+    {{ script('MageObsidian_GoogleAnalytics::js/google-analytics') }}
+    {% if legacy.pixelUrl() != '' %}
+        <noscript><img height="1" width="1" alt="" src="{{ legacy.pixelUrl()|escape_url }}"></noscript>
+    {% endif %}
+{% endif %}

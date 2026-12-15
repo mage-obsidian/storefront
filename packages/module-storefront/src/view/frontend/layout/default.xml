@@ -175,6 +175,8 @@
                    name="obsidian.session_messages"/>
             <block class="MageObsidian\Storefront\Block\NavigationProgress"
                    name="obsidian.navigation_progress"/>
+            <block class="MageObsidian\Storefront\Block\AnalyticsDom"
+                   name="obsidian.analytics_dom"/>
         </referenceContainer>
 
         <!-- Header quick-search island. Foundation chrome (present on every page),

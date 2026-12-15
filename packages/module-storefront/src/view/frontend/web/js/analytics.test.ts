@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+    LEGACY_ANALYTICS_SHIM_DEPRECATED,
     advertise,
     mayAdvertise,
     mayReport,
@@ -13,6 +14,7 @@ import {
     type AdsConfig,
     type AnalyticsConfig,
 } from "./analytics.ts";
+import { claimGoogleAnalyticsConsumer, resetAnalyticsBus } from "./analytics-events.ts";
 
 const CONFIG: AnalyticsConfig = {
     isCookieRestrictionModeEnabled: false,
@@ -32,6 +34,7 @@ const holder = (): Window & { dataLayer?: unknown[]; gtag?: unknown } =>
     window as Window & { dataLayer?: unknown[]; gtag?: unknown };
 
 beforeEach(() => {
+    resetAnalyticsBus();
     document.body.innerHTML = "";
     document.head.querySelectorAll("script").forEach((script) => script.remove());
     delete holder().dataLayer;
@@ -71,10 +74,16 @@ describe("mayReport", () => {
 });
 
 describe("report", () => {
-    it("queues the page view so the library drains it when it lands", () => {
+    it("queues the page view as native IArguments objects so gtag.js drains it when it lands", () => {
         report(CONFIG, window);
 
-        expect(holder().dataLayer).toEqual([
+        const entries = holder().dataLayer ?? [];
+        expect(entries).toHaveLength(2);
+        for (const entry of entries) {
+            expect(Object.prototype.toString.call(entry)).toBe("[object Arguments]");
+            expect(Array.isArray(entry)).toBe(false);
+        }
+        expect(queued()).toEqual([
             expect.arrayContaining(["js"]),
             ["config", "G-OBSIDIAN", { anonymize_ip: true }],
         ]);
@@ -84,7 +93,7 @@ describe("report", () => {
      * A purchase reported without its lines is a number nobody can reconcile,
      * and it is the one event a store cannot re-derive later.
      */
-    it("reports the purchase with the order and its lines", () => {
+    it("reports the purchase with the order and its lines as an IArguments entry", () => {
         report(
             {
                 ...CONFIG,
@@ -96,16 +105,22 @@ describe("report", () => {
             window,
         );
 
-        const purchase = (holder().dataLayer ?? []).find(
-            (entry) => Array.isArray(entry) && entry[0] === "event" && entry[1] === "purchase",
-        ) as unknown[];
+        const rawPurchase = (holder().dataLayer ?? []).find(
+            (entry) =>
+                (entry as ArrayLike<unknown>)[0] === "event" &&
+                (entry as ArrayLike<unknown>)[1] === "purchase",
+        );
+        expect(rawPurchase).toBeDefined();
+        expect(Object.prototype.toString.call(rawPurchase)).toBe("[object Arguments]");
+        expect(Array.isArray(rawPurchase)).toBe(false);
+        const purchase = Array.from(rawPurchase as ArrayLike<unknown>);
         expect(purchase[2]).toMatchObject({ transaction_id: "000000123", value: 99.5, items: [{ item_id: "SKU-1" }] });
     });
 
     it("reports no purchase on a page that placed no order", () => {
         report(CONFIG, window);
 
-        expect((holder().dataLayer ?? []).some((entry) => Array.isArray(entry) && entry[1] === "purchase")).toBe(false);
+        expect(queued().some((entry) => entry[1] === "purchase")).toBe(false);
     });
 });
 
@@ -326,6 +341,37 @@ describe("startAnalytics for Google Ads", () => {
 
         startAnalytics(document, window);
 
+        expect(document.head.querySelectorAll("script")).toHaveLength(0);
+    });
+
+    it("declares 4.5 deprecation metadata and suppresses emission when module-google-analytics is active", () => {
+        expect(LEGACY_ANALYTICS_SHIM_DEPRECATED).toEqual({
+            since: "4.5.0",
+            removeIn: "5.0.0",
+            replacement: "mage-obsidian/module-google-analytics",
+        });
+
+        declare({}, 'data-until="now"');
+        const release = claimGoogleAnalyticsConsumer();
+
+        startAnalytics(document, window);
+
+        expect(holder().dataLayer).toBeUndefined();
+        expect(document.head.querySelectorAll("script")).toHaveLength(0);
+
+        release();
+    });
+
+    it("suppresses legacy shim emission when the DOM carries a module-google-analytics consumer marker", () => {
+        const payload = JSON.stringify(CONFIG).replace(/"/g, "&quot;");
+        document.body.innerHTML = `
+            <script type="application/json" data-google-analytics-consumer>{}</script>
+            <div data-analytics="${payload}" data-until="now" hidden></div>
+        `;
+
+        startAnalytics(document, window);
+
+        expect(holder().dataLayer).toBeUndefined();
         expect(document.head.querySelectorAll("script")).toHaveLength(0);
     });
 });

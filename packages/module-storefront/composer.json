@@ -7,6 +7,7 @@
         "mage-obsidian/module-modern-frontend-twig": "^4.4"
     },
     "suggest": {
+        "mage-obsidian/module-google-analytics": "Decoupled GA4 and Google Ads consumer over the storefront analytics bus (replaces the deprecated 4.5 core shim removed in 5.0).",
         "magento/module-google-adwords": "Legacy Google Ads conversion tag.",
         "magento/module-login-as-customer-api": "Assisted session banner for administrators browsing as a customer."
     },
