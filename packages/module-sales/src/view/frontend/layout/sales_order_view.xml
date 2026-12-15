@@ -46,6 +46,8 @@
                     </arguments>
                 </block>
                 <block class="Magento\Sales\Block\Order\Info" name="sales.order.info" as="info"/>
+                <container name="sales.order.info.links" label="Order Info Links"/>
+                <container name="sales.order.info.buttons" label="Order Info Buttons"/>
             </block>
         </referenceBlock>
     </body>

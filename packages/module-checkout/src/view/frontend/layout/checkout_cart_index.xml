@@ -72,6 +72,10 @@
                 </block>
                 <block class="Magento\Checkout\Block\Cart\Crosssell" name="checkout.cart.crosssell"
                        as="crosssell" template="Magento_Checkout::cart/cross-sell.twig"/>
+                <container name="checkout.cart.form.before" label="Cart Form Before"/>
+                <container name="checkout.cart.empty.widget" label="Cart Empty Widget"/>
+                <container name="checkout.cart.methods" label="Cart Methods"/>
+                <container name="cart.discount" label="Cart Discount"/>
             </block>
         </referenceContainer>
     </body>

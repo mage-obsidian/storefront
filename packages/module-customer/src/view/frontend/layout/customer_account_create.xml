@@ -31,6 +31,8 @@
                     <argument name="checkout_context" xsi:type="object">MageObsidian\Customer\ViewModel\CheckoutContext</argument>
                 </arguments>
                 <block class="Magento\Customer\Block\Form\Register" name="customer.form.register.data" as="form_data"/>
+                <container name="customer.form.register.fields.before" label="Register Fields Before"/>
+                <container name="form.additional.info" label="Form Additional Info"/>
                 <!-- The customer's own decision about being assisted. The core
                      module's layout is suppressed, so the slot is declared here. -->
                 <block class="MageObsidian\ModernFrontend\Block\Template" name="customer.create.assistance" as="assistance"
