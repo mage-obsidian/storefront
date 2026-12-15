@@ -474,4 +474,12 @@ describe("a visible challenge left unsolved", () => {
 
         expect(trySubmit(form).defaultPrevented).toBe(true);
     });
+
+    it("lets self-managed island forms submit without capture-phase interception", async () => {
+        stubApi();
+        const form = await mountedForm();
+        form.dataset.recaptchaManaged = "1";
+
+        expect(trySubmit(form).defaultPrevented).toBe(false);
+    });
 });

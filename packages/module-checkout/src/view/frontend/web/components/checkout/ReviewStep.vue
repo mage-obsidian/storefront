@@ -108,7 +108,7 @@ const paymentTitle = (): string =>
                     {{ t("remove", "Remove") }}
                 </button>
             </div>
-            <form v-else class="flex flex-col gap-3 sm:flex-row sm:items-start" @submit.prevent="apply">
+            <form v-else data-recaptcha-managed="1" class="flex flex-col gap-3 sm:flex-row sm:items-start" @submit.prevent="apply">
                 <div class="flex flex-1 flex-col gap-1">
                     <label for="coupon-code" class="sr-only">{{ t("couponHeading", "Discount code") }}</label>
                     <input

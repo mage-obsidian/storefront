@@ -232,7 +232,11 @@ function guardReCaptchaSubmits(root: ParentNode & EventTarget, doc: Document): v
         "submit",
         (event) => {
             const form = event.target;
-            if (!(form instanceof HTMLFormElement) || form.dataset.recaptchaCleared === "1") {
+            if (
+                !(form instanceof HTMLFormElement) ||
+                form.dataset.recaptchaCleared === "1" ||
+                form.dataset.recaptchaManaged === "1"
+            ) {
                 return;
             }
 
