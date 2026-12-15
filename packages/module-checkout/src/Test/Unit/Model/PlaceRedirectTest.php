@@ -14,9 +14,9 @@ use MageObsidian\Checkout\Model\PlaceRedirect;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The session is not a DataObject: writes go through its __call magic and reads
- * through getData($key, $clear). The double answers both the way the platform
- * does, so a change of accessor shows up here.
+ * The session forwards every setter to its storage through __call, so the double
+ * answers setData(SESSION_KEY, ...) and getData($key, $clear) the way the platform
+ * does: a write under any other accessor name never reaches the read.
  */
 class PlaceRedirectTest extends TestCase
 {
@@ -27,11 +27,12 @@ class PlaceRedirectTest extends TestCase
     {
         $session = $this->createMock(CheckoutSession::class);
         $session->method('__call')->willReturnCallback(
-            static function (string $method, array $args) use (&$store) {
-                if ($method === 'setMageObsidianPlaceRedirect') {
-                    $store[PlaceRedirect::SESSION_KEY] = $args[0];
+            static function (string $method, array $args) use (&$store, $session) {
+                if ($method === 'setData') {
+                    $store[$args[0]] = $args[1] ?? null;
                 }
-                return null;
+
+                return $session;
             }
         );
         $session->method('getData')->willReturnCallback(
@@ -64,6 +65,28 @@ class PlaceRedirectTest extends TestCase
         $redirect->take();
 
         $this->assertSame('', $redirect->take());
+    }
+
+    public function testTheUrlIsStoredUnderTheSessionKeyThroughSetData(): void
+    {
+        $session = $this->createMock(CheckoutSession::class);
+        $session->expects($this->once())
+            ->method('__call')
+            ->with('setData', [PlaceRedirect::SESSION_KEY, 'https://gateway.test/pay/abc'])
+            ->willReturnSelf();
+
+        (new PlaceRedirect($session))->remember('  https://gateway.test/pay/abc ');
+    }
+
+    public function testAnEmptyUrlStoresNullThroughSetData(): void
+    {
+        $session = $this->createMock(CheckoutSession::class);
+        $session->expects($this->once())
+            ->method('__call')
+            ->with('setData', [PlaceRedirect::SESSION_KEY, null])
+            ->willReturnSelf();
+
+        (new PlaceRedirect($session))->remember('   ');
     }
 
     public function testAMethodThatWantsNoRedirectLeavesNothingBehind(): void

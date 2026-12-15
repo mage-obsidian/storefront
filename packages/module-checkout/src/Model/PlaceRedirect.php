@@ -41,7 +41,8 @@ class PlaceRedirect
      */
     public function remember(string $url): void
     {
-        $this->checkoutSession->setMageObsidianPlaceRedirect(trim($url) === '' ? null : trim($url));
+        $trimmed = trim($url);
+        $this->checkoutSession->setData(self::SESSION_KEY, $trimmed === '' ? null : $trimmed);
     }
 
     /**
