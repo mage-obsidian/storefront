@@ -17,6 +17,19 @@
                 sortOrder="10"/>
     </type>
 
+    <type name="MageObsidian\Storefront\Model\Totals\TotalRowPolicy">
+        <arguments>
+            <argument name="hidden" xsi:type="array"/>
+            <argument name="order" xsi:type="array"/>
+            <argument name="labels" xsi:type="array"/>
+            <argument name="displayZero" xsi:type="array"/>
+            <argument name="emphasised" xsi:type="array">
+                <item name="grand_total" xsi:type="string">grand_total</item>
+            </argument>
+            <argument name="showTax" xsi:type="boolean">true</argument>
+        </arguments>
+    </type>
+
     <type name="MageObsidian\ModernFrontend\Controller\Cms\Css">
         <plugin name="mage_obsidian_cms_css_not_cacheable"
                 type="MageObsidian\Storefront\Plugin\Cms\MarkDeltaCssNotCacheable"/>

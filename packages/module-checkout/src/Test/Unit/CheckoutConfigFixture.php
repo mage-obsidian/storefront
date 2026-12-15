@@ -36,6 +36,7 @@ use MageObsidian\Checkout\ViewModel\TaxDisplay;
 use MageObsidian\Customer\ViewModel\FormAttributes;
 use MageObsidian\ModernFrontend\Model\Config\ConfigProvider;
 use MageObsidian\Storefront\Model\MoneyFormatter;
+use MageObsidian\Storefront\Model\Totals\TotalRowPolicy;
 use MageObsidian\Storefront\ViewModel\ReCaptcha;
 
 /**
@@ -60,7 +61,8 @@ trait CheckoutConfigFixture
         array $reCaptchaConfig = [],
         array $paymentConfig = [],
         array $addressFields = [],
-        array $extensions = []
+        array $extensions = [],
+        ?TotalRowPolicy $totalRowPolicy = null
     ): CheckoutConfig {
         $quote = $this->getMockBuilder(Quote::class)
             ->disableOriginalConstructor()
@@ -179,7 +181,8 @@ trait CheckoutConfigFixture
             $reCaptcha,
             $formAttributes,
             $taxDisplay,
-            $extensions
+            $extensions,
+            $totalRowPolicy
         );
     }
 

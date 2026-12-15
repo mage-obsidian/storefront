@@ -52,6 +52,10 @@
         <plugin name="mage_obsidian_strip_luma_extra_actions"
                 type="MageObsidian\Checkout\Plugin\CustomerData\StripLumaExtraActions"/>
     </type>
+    <type name="Magento\Checkout\Block\Cart\Totals">
+        <plugin name="mage_obsidian_apply_total_row_policy"
+                type="MageObsidian\Checkout\Plugin\Cart\ApplyTotalRowPolicy"/>
+    </type>
     <type name="Magento\Catalog\Block\ShortcutButtons">
         <plugin name="mage_obsidian_strip_luma_shortcut_buttons"
                 type="MageObsidian\Checkout\Plugin\Catalog\StripLumaShortcutButtons"/>
@@ -90,6 +94,7 @@
     </type>
     <type name="MageObsidian\Checkout\ViewModel\CheckoutConfig">
         <arguments>
+            <argument name="totalRowPolicy" xsi:type="object">MageObsidian\Storefront\Model\Totals\TotalRowPolicy</argument>
             <argument name="extensions" xsi:type="array"/>
         </arguments>
     </type>

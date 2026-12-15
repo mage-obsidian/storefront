@@ -30,6 +30,7 @@ use Magento\Quote\Model\QuoteIdToMaskedQuoteIdInterface;
 use Magento\Quote\Model\ResourceModel\Quote\QuoteIdMask as QuoteIdMaskResource;
 use Magento\Store\Model\StoreManagerInterface;
 use MageObsidian\Storefront\Model\MoneyFormatter;
+use MageObsidian\Storefront\Model\Totals\TotalRowPolicy;
 use MageObsidian\Storefront\ViewModel\ReCaptcha;
 use Throwable;
 
@@ -86,6 +87,7 @@ class CheckoutConfig implements ArgumentInterface
      * @param FormAttributes $formAttributes
      * @param TaxDisplay $taxDisplay
      * @param CheckoutExtensionConfigInterface[] $extensions
+     * @param TotalRowPolicy|null $totalRowPolicy
      */
     public function __construct(
         private readonly CheckoutSession $checkoutSession,
@@ -106,7 +108,8 @@ class CheckoutConfig implements ArgumentInterface
         private readonly ReCaptcha $reCaptcha,
         private readonly FormAttributes $formAttributes,
         private readonly TaxDisplay $taxDisplay,
-        private readonly array $extensions = []
+        private readonly array $extensions = [],
+        private readonly ?TotalRowPolicy $totalRowPolicy = null
     ) {
     }
 
@@ -210,6 +213,7 @@ class CheckoutConfig implements ArgumentInterface
             'couponRecaptcha' => $this->reCaptcha->configFor(self::COUPON_RECAPTCHA_FORM),
             'addressFields' => $this->formAttributes->checkoutConfig(),
             'taxDisplay' => $this->taxDisplay->getConfig(),
+            'totalRowPolicy' => $this->totalRowPolicy?->toArray() ?? [],
         ];
     }
 
@@ -603,6 +607,7 @@ class CheckoutConfig implements ArgumentInterface
             'payment' => [],
             'recaptcha' => [],
             'couponRecaptcha' => [],
+            'totalRowPolicy' => [],
         ];
     }
 

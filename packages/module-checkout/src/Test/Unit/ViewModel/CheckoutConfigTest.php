@@ -13,6 +13,7 @@ use Magento\Quote\Model\QuoteIdToMaskedQuoteIdInterface;
 use MageObsidian\Checkout\Api\CheckoutExtensionConfigInterface;
 use MageObsidian\Checkout\Test\Unit\CheckoutConfigFixture;
 use MageObsidian\Checkout\ViewModel\CheckoutConfig;
+use MageObsidian\Storefront\Model\Totals\TotalRowPolicy;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -198,7 +199,7 @@ class CheckoutConfigTest extends TestCase
         sort($whole);
         sort($halves);
         $this->assertSame($halves, $whole);
-        $this->assertCount(26, $whole);
+        $this->assertCount(27, $whole);
     }
 
     public function testPrivateDataCarriesTheShippingChoiceHeldOnTheQuote(): void
@@ -461,6 +462,23 @@ class CheckoutConfigTest extends TestCase
         $this->assertSame(['ok' => ['a' => 1]], $private['extensions']);
     }
 
+    public function testTheCacheableHalfCarriesTheTotalRowPolicy(): void
+    {
+        $policy = $this->createStub(TotalRowPolicy::class);
+        $policy->method('toArray')->willReturn(['hidden' => ['discount'], 'showTax' => true]);
+
+        $public = $this->viewModel(isLoggedIn: false, maskedId: 'guestmask123', totalRowPolicy: $policy)->getPublicConfig();
+
+        $this->assertSame(['hidden' => ['discount'], 'showTax' => true], $public['totalRowPolicy']);
+    }
+
+    public function testWithoutAPolicyTheClientGetsAnEmptyOne(): void
+    {
+        $public = $this->viewModel(isLoggedIn: false, maskedId: 'guestmask123')->getPublicConfig();
+
+        $this->assertSame([], $public['totalRowPolicy']);
+    }
+
     public function testAGuestHasNoAddressBook(): void
     {
         $private = $this->viewModel(isLoggedIn: false, maskedId: 'guestmask123')->getPrivateData();
@@ -598,7 +616,8 @@ class CheckoutConfigTest extends TestCase
         array $reCaptchaConfig = [],
         array $paymentConfig = [],
         array $addressFields = [],
-        array $extensions = []
+        array $extensions = [],
+        ?TotalRowPolicy $totalRowPolicy = null
     ): CheckoutConfig {
         return $this->checkoutConfig(
             $isLoggedIn,
@@ -613,7 +632,8 @@ class CheckoutConfigTest extends TestCase
             $reCaptchaConfig,
             $paymentConfig,
             $addressFields,
-            $extensions
+            $extensions,
+            $totalRowPolicy
         );
     }
 

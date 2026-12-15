@@ -62,6 +62,7 @@ export interface TotalRow {
     label: string;
     amount: number | null;
     detail: boolean;
+    emphasised?: boolean;
 }
 
 export type TaxLabels = Partial<

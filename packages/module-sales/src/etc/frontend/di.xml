@@ -22,6 +22,10 @@
             </argument>
         </arguments>
     </type>
+    <type name="Magento\Sales\Block\Order\Totals">
+        <plugin name="mage_obsidian_apply_total_row_policy"
+                type="MageObsidian\Sales\Plugin\Order\ApplyTotalRowPolicy"/>
+    </type>
     <type name="MageObsidian\Sales\ViewModel\OrderCancellation">
         <arguments>
             <argument name="config" xsi:type="object">Magento\OrderCancellationUi\ViewModel\Config\Proxy</argument>

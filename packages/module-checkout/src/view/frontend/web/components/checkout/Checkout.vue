@@ -257,7 +257,7 @@ const lineTotals = (item: CheckoutItem): Array<[string, string]> =>
     Object.entries(item.rowTotals ?? { [checkout.taxDisplay.price === "incl" ? "incl" : "excl"]: item.rowTotal ?? "" });
 
 const totalRowClass = (row: TotalRow): string => {
-    if (row.code === "grand_total") {
+    if (row.emphasised === true || row.code === "grand_total") {
         return "border-t border-ash-200 pt-2 text-base text-ink";
     }
     return row.detail ? "pl-4 text-xs text-ash-500" : "text-ink-soft";

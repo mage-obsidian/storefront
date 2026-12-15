@@ -39,6 +39,11 @@ import {
     type AddressRules,
 } from 'MageObsidian_Storefront::js/address';
 import { formatCurrency } from 'MageObsidian_Storefront::js/currency';
+import {
+    applyTotalRowPolicy,
+    normalizeTotalRowPolicy,
+    type TotalRowPolicyConfig,
+} from 'MageObsidian_Storefront::js/total-rows';
 import { resetToken, tokenFor } from 'MageObsidian_Storefront::js/recaptcha';
 import events from 'MageObsidian_ModernFrontend::js/events';
 import { MutationPhase } from 'mage-obsidian/runtime/mutationEvent.ts';
@@ -419,6 +424,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
     const quoteTotals = ref<QuoteTotals>({});
     const taxDisplay = ref<TaxDisplayConfig>({ ...DEFAULT_TAX_DISPLAY });
     const taxLabels = ref<TaxLabels>({});
+    const totalRowPolicy = ref<TotalRowPolicyConfig>(normalizeTotalRowPolicy(null));
     const couponCode = ref('');
     const appliedCoupon = ref('');
     const couponError = ref('');
@@ -622,6 +628,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
         guestCheckout.value = cfg.guestCheckout !== false;
         guestCheckoutLogin.value = !!cfg.guestCheckoutLogin;
         taxDisplay.value = normalizeTaxDisplay(cfg.taxDisplay);
+        totalRowPolicy.value = normalizeTotalRowPolicy(cfg.totalRowPolicy);
         displayBillingOnPayment.value = cfg.displayBillingOnPayment !== false;
         if (typeof cfg.maxSummaryItems === 'number' && cfg.maxSummaryItems > 0) {
             maxSummaryItems.value = cfg.maxSummaryItems;
@@ -1468,7 +1475,12 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
     const placeOrderAvailable = computed(
         () => selectedPayment.value !== '' && !selectedMethodState.value.takesOver,
     );
-    const totalRows = computed(() => buildTotalRows(quoteTotals.value, taxDisplay.value, taxLabels.value));
+    const totalRows = computed(() =>
+        applyTotalRowPolicy(
+            buildTotalRows(quoteTotals.value, taxDisplay.value, taxLabels.value),
+            totalRowPolicy.value,
+        ),
+    );
     const visibleItems = computed(() => items.value.slice(0, maxSummaryItems.value));
     const hiddenItemCount = computed(() => Math.max(0, items.value.length - maxSummaryItems.value));
 
@@ -1592,6 +1604,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
         totalRows,
         taxDisplay,
         taxLabels,
+        totalRowPolicy,
         couponCode,
         appliedCoupon,
         couponError,
