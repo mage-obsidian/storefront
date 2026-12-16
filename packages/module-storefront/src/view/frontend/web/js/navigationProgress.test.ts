@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { bindNavigationProgress } from "./navigationProgress.ts";
+import { finishProgress, startProgress } from "./progress-events.ts";
 
 type NavigateInit = {
     url?: string;
@@ -133,5 +134,89 @@ describe("navigation progress", () => {
 
         expect(document.querySelector("[data-navigation-progress]")).toBeNull();
         unbind = () => {};
+    });
+
+    describe("partial navigations", () => {
+        it("shows at once when a swap starts and hides when it finishes", () => {
+            startProgress();
+            expect(active()).toBe(true);
+
+            finishProgress();
+            expect(active()).toBe(false);
+            expect(indicator().textContent).toBe("");
+        });
+
+        it("stays visible until the last of several overlapping swaps finishes", () => {
+            startProgress();
+            startProgress();
+            finishProgress();
+            expect(active()).toBe(true);
+
+            finishProgress();
+            expect(active()).toBe(false);
+        });
+
+        it("ignores a finish that has no matching start", () => {
+            finishProgress();
+            startProgress();
+
+            expect(active()).toBe(true);
+            finishProgress();
+            expect(active()).toBe(false);
+        });
+
+        it("does not hide a page navigation when a swap finishes", () => {
+            navigate();
+            startProgress();
+            finishProgress();
+
+            expect(active()).toBe(true);
+        });
+
+        it("does not hide a swap when a same-page navigation event arrives", () => {
+            startProgress();
+            navigate({ sameDocument: true });
+
+            expect(active()).toBe(true);
+        });
+
+        it("keeps the swap visible when a page navigation fails", () => {
+            startProgress();
+            navigate();
+            navigation.dispatchEvent(new Event("navigateerror"));
+
+            expect(active()).toBe(true);
+        });
+
+        it("clears every pending swap when the page returns from the back/forward cache", () => {
+            startProgress();
+            startProgress();
+            window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+
+            expect(active()).toBe(false);
+            startProgress();
+            finishProgress();
+            expect(active()).toBe(false);
+        });
+
+        it("holds still for a swap when the shopper prefers reduced motion", () => {
+            reducedMotion = true;
+
+            startProgress();
+
+            expect(indicator().hasAttribute("data-still")).toBe(true);
+        });
+
+        it("works where the Navigation API does not exist", () => {
+            unbind();
+            Object.assign(window, { navigation: undefined });
+            unbind = bindNavigationProgress(window as unknown as Window & typeof globalThis);
+
+            startProgress();
+            expect(active()).toBe(true);
+
+            finishProgress();
+            expect(active()).toBe(false);
+        });
     });
 });
