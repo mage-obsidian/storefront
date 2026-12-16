@@ -58,7 +58,7 @@ function layerFor(element: HTMLElement, view: Window): HTMLElement | null {
     return layer;
 }
 
-function track(element: HTMLElement, layer: HTMLElement, view: Window): void {
+function track(element: HTMLElement, layer: HTMLElement, view: Window & typeof globalThis): void {
     const speed = speedOf(element);
     let pending = 0;
 
@@ -99,7 +99,7 @@ function track(element: HTMLElement, layer: HTMLElement, view: Window): void {
     observer.observe(element);
 }
 
-export function enhanceParallax(root: ParentNode = document, view: Window = window): void {
+export function enhanceParallax(root: ParentNode = document, view: Window & typeof globalThis = window): void {
     if (prefersReducedMotion(view)) {
         return;
     }

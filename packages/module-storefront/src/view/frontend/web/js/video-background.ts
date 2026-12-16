@@ -69,7 +69,7 @@ function play(video: HTMLVideoElement, source: string): void {
     void video.play?.().catch(() => undefined);
 }
 
-export function enhanceVideoBackgrounds(root: ParentNode = document, view: Window = window): void {
+export function enhanceVideoBackgrounds(root: ParentNode = document, view: Window & typeof globalThis = window): void {
     root.querySelectorAll<HTMLElement>(VIDEO_BACKGROUND).forEach((element) => {
         const source = sourceOf(element);
         if (bound.has(element) || !isSelfHosted(source)) {

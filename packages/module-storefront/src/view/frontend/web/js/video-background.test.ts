@@ -16,12 +16,12 @@ const build = (attributes: string): HTMLElement => {
     return document.querySelector("[data-background-type]") as HTMLElement;
 };
 
-const view = (): Window =>
+const view = (): Window & typeof globalThis =>
     ({
         document,
         getComputedStyle: (element: Element) => window.getComputedStyle(element),
         IntersectionObserver: undefined,
-    }) as unknown as Window;
+    }) as unknown as Window & typeof globalThis;
 
 beforeEach(() => {
     document.body.innerHTML = "";
@@ -118,7 +118,7 @@ describe("enhanceVideoBackgrounds", () => {
                 }
                 observe(): void {}
             },
-        } as unknown as Window;
+        } as unknown as Window & typeof globalThis;
 
         enhanceVideoBackgrounds(document, observing);
 
