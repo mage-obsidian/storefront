@@ -88,9 +88,8 @@ class OrderPickupDetails implements ArgumentInterface
             return true;
         }
         $attributes = $order->getExtensionAttributes();
-        $assignments = $attributes !== null && method_exists($attributes, 'getShippingAssignments')
-            ? ($attributes->getShippingAssignments() ?? [])
-            : [];
+        $getter = [$attributes, 'getShippingAssignments'];
+        $assignments = is_callable($getter) ? ($getter() ?? []) : [];
         foreach ($assignments as $assignment) {
             if ((string)$assignment->getShipping()?->getMethod() === self::PICKUP_METHOD) {
                 return true;

@@ -153,7 +153,7 @@ final class AuditExceptions
                     continue;
                 }
 
-                $primaryId = $candidateIds[0] ?? 'unknown';
+                $primaryId = $candidateIds[0] !== '' ? $candidateIds[0] : 'unknown';
                 $title = is_string($advisory['title'] ?? null) && $advisory['title'] !== '' ? $advisory['title'] : 'advisory';
                 $unexcepted[] = sprintf('composer advisory %s on %s: %s', $primaryId, $packageName, $title);
             }
@@ -181,7 +181,7 @@ final class AuditExceptions
                 $candidateIds = [];
                 if (isset($advisory['id']) && (is_string($advisory['id']) || is_int($advisory['id']))) {
                     $candidateIds[] = trim((string) $advisory['id']);
-                } elseif (is_string($key) || is_int($key)) {
+                } else {
                     $candidateIds[] = trim((string) $key);
                 }
                 if (isset($advisory['github_advisory_id']) && is_string($advisory['github_advisory_id']) && trim($advisory['github_advisory_id']) !== '') {
@@ -202,7 +202,7 @@ final class AuditExceptions
                     continue;
                 }
 
-                $primaryId = $candidateIds[0] ?? 'unknown';
+                $primaryId = $candidateIds[0] !== '' ? $candidateIds[0] : 'unknown';
                 $title = is_string($advisory['title'] ?? null) && $advisory['title'] !== '' ? $advisory['title'] : 'advisory';
                 $unexcepted[] = sprintf('pnpm advisory %s on %s: %s', $primaryId, $packageName !== '' ? $packageName : 'unknown', $title);
             }
@@ -231,7 +231,7 @@ final class AuditExceptions
                     if (self::matchesAnyException($packageName, $candidateIds, $active)) {
                         continue;
                     }
-                    $primaryId = $candidateIds[0] ?? 'unknown';
+                    $primaryId = $candidateIds[0] !== '' ? $candidateIds[0] : 'unknown';
                     $title = is_string($via['title'] ?? null) && $via['title'] !== '' ? $via['title'] : 'advisory';
                     $unexcepted[] = sprintf('pnpm advisory %s on %s: %s', $primaryId, $packageName, $title);
                 }
