@@ -17,6 +17,12 @@
                 sortOrder="10"/>
     </type>
 
+    <type name="Magento\Framework\App\Response\Http">
+        <plugin name="mage_obsidian_clear_prepared_pages"
+                type="MageObsidian\Storefront\Plugin\App\Response\ClearPreparedPages"
+                sortOrder="10"/>
+    </type>
+
     <type name="MageObsidian\Storefront\Model\Totals\TotalRowPolicy">
         <arguments>
             <argument name="hidden" xsi:type="array"/>

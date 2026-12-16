@@ -12,6 +12,7 @@ namespace MageObsidian\Storefront\ViewModel;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\ScopeInterface;
+use MageObsidian\Storefront\Model\PageTypeResolver;
 use MageObsidian\Storefront\Model\Speculation\Eagerness;
 use MageObsidian\Storefront\Model\Speculation\Mode;
 
@@ -34,6 +35,15 @@ class SpeculationRules implements ArgumentInterface
     public const string CONFIG_EXCLUDE_PATHS = self::CONFIG_PATH . 'exclude_paths';
     public const string CONFIG_EXCLUDE_EXTENSIONS = self::CONFIG_PATH . 'exclude_extensions';
     public const string CONFIG_EXCLUDE_SELECTORS = self::CONFIG_PATH . 'exclude_selectors';
+    public const string CONFIG_LISTING_EAGER_CARDS = self::CONFIG_PATH . 'listing_eager_cards';
+    public const string CONFIG_PRODUCT_PRERENDER = self::CONFIG_PATH . 'product_prerender';
+
+    public const int DEFAULT_LISTING_EAGER_CARDS = 2;
+    public const int MAX_LISTING_EAGER_CARDS = 4;
+
+    private const string CARD_LINK_SELECTOR = '.products-grid > :nth-child(-n+%d) .product-card__media';
+    private const string ALL_CARD_LINKS_SELECTOR = '.products-grid .product-card__media';
+    private const string ANCHORED_LINK_SELECTOR = '[href*="#"]';
 
     private const string SOURCE_DOCUMENT = 'document';
     private const string MATCH_ALL = '/*';
@@ -62,7 +72,8 @@ class SpeculationRules implements ArgumentInterface
      * @param ScopeConfigInterface $scopeConfig
      */
     public function __construct(
-        private readonly ScopeConfigInterface $scopeConfig
+        private readonly ScopeConfigInterface $scopeConfig,
+        private readonly PageTypeResolver $pageTypeResolver
     ) {
     }
 
@@ -95,8 +106,9 @@ class SpeculationRules implements ArgumentInterface
      */
     public function getRules(): array
     {
-        return [
-            $this->getMode()->value => [
+        $mode = $this->getMode();
+        $rules = [
+            $mode->value => [
                 [
                     'source' => self::SOURCE_DOCUMENT,
                     'where' => $this->buildWhere(),
@@ -104,6 +116,42 @@ class SpeculationRules implements ArgumentInterface
                 ],
             ],
         ];
+
+        if (!$this->pageTypeResolver->resolve()->isListing()) {
+            return $rules;
+        }
+
+        $cards = $this->getListingEagerCards();
+        if ($cards > 0) {
+            $rules[Mode::Prefetch->value][] = $this->buildSurfaceRule(
+                sprintf(self::CARD_LINK_SELECTOR, $cards),
+                Eagerness::Eager
+            );
+        }
+
+        if ($mode !== Mode::Prerender && $this->isProductPrerenderEnabled()) {
+            $rules[Mode::Prerender->value][] = $this->buildSurfaceRule(
+                self::ALL_CARD_LINKS_SELECTOR,
+                Eagerness::Moderate
+            );
+        }
+
+        return $rules;
+    }
+
+    public function getListingEagerCards(): int
+    {
+        $value = $this->getConfigValue(self::CONFIG_LISTING_EAGER_CARDS);
+        if ($value === null || !is_numeric($value)) {
+            return self::DEFAULT_LISTING_EAGER_CARDS;
+        }
+
+        return max(0, min(self::MAX_LISTING_EAGER_CARDS, (int)$value));
+    }
+
+    public function isProductPrerenderEnabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::CONFIG_PRODUCT_PRERENDER, ScopeInterface::SCOPE_STORE);
     }
 
     /**
@@ -158,10 +206,22 @@ class SpeculationRules implements ArgumentInterface
         )));
     }
 
+    private function buildSurfaceRule(string $selector, Eagerness $eagerness): array
+    {
+        return [
+            'source' => self::SOURCE_DOCUMENT,
+            'where' => $this->buildWhere([
+                ['selector_matches' => $selector],
+                ['not' => ['selector_matches' => self::ANCHORED_LINK_SELECTOR]],
+            ]),
+            'eagerness' => $eagerness->value,
+        ];
+    }
+
     /**
      * @return array
      */
-    private function buildWhere(): array
+    private function buildWhere(array $extraConditions = []): array
     {
         $conditions = [['href_matches' => self::MATCH_ALL]];
 
@@ -183,7 +243,7 @@ class SpeculationRules implements ArgumentInterface
             $conditions[] = ['not' => ['selector_matches' => $selector]];
         }
 
-        return ['and' => $conditions];
+        return ['and' => [...$conditions, ...$extraConditions]];
     }
 
     /**

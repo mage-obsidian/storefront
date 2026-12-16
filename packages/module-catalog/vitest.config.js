@@ -24,6 +24,9 @@ export default defineConfig({
             "MageObsidian_Storefront::js/currency": fileURLToPath(
                 new URL("../module-storefront/src/view/frontend/web/js/currency.ts", import.meta.url),
             ),
+            "MageObsidian_Storefront::js/prerender": fileURLToPath(
+                new URL("../module-storefront/src/view/frontend/web/js/prerender.ts", import.meta.url),
+            ),
             "MageObsidian_Storefront::js/form-key-provider": fileURLToPath(
                 new URL("../module-storefront/src/view/frontend/web/js/form-key-provider.ts", import.meta.url),
             ),

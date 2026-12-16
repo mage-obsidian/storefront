@@ -10,9 +10,12 @@ declare(strict_types=1);
 namespace MageObsidian\Storefront\Test\Unit\ViewModel;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use MageObsidian\Storefront\Model\PageType;
+use MageObsidian\Storefront\Model\PageTypeResolver;
 use MageObsidian\Storefront\Model\Speculation\Eagerness;
 use MageObsidian\Storefront\Model\Speculation\Mode;
 use MageObsidian\Storefront\ViewModel\SpeculationRules;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,17 +34,28 @@ class SpeculationRulesTest extends TestCase
         SpeculationRules::CONFIG_EXCLUDE_SELECTORS => '.no-prefetch',
     ];
 
-    private function viewModel(array $overrides = [], bool $enabled = true): SpeculationRules
-    {
+    private function viewModel(
+        array $overrides = [],
+        bool $enabled = true,
+        PageType $pageType = PageType::Other,
+        bool $productPrerender = false
+    ): SpeculationRules {
         $values = [...self::DEFAULTS, ...$overrides];
 
         $scopeConfig = $this->createMock(ScopeConfigInterface::class);
-        $scopeConfig->method('isSetFlag')->willReturn($enabled);
+        $scopeConfig->method('isSetFlag')->willReturnCallback(
+            static fn(string $path): bool => $path === SpeculationRules::CONFIG_PRODUCT_PRERENDER
+                ? $productPrerender
+                : $enabled
+        );
         $scopeConfig->method('getValue')->willReturnCallback(
             static fn(string $path): ?string => $values[$path] ?? null
         );
 
-        return new SpeculationRules($scopeConfig);
+        $resolver = $this->createStub(PageTypeResolver::class);
+        $resolver->method('resolve')->willReturn($pageType);
+
+        return new SpeculationRules($scopeConfig, $resolver);
     }
 
     private function conditions(SpeculationRules $viewModel): array
@@ -161,5 +175,161 @@ class SpeculationRulesTest extends TestCase
             ['not' => ['selector_matches' => $selector]],
             $decoded['prefetch'][0]['where']['and']
         );
+    }
+
+    public function testGeneralRulePagesCarryOnlyTheGeneralRule(): void
+    {
+        foreach ([PageType::Home, PageType::Product, PageType::Cart, PageType::Cms, PageType::Other] as $type) {
+            $rules = $this->viewModel(pageType: $type, productPrerender: true)->getRules();
+
+            self::assertSame(['prefetch'], array_keys($rules), $type->value);
+            self::assertCount(1, $rules['prefetch'], $type->value);
+        }
+    }
+
+    public function testListingsAddAnEagerRuleForTheFirstTwoCardsByDefault(): void
+    {
+        $rules = $this->viewModel(pageType: PageType::Category)->getRules();
+
+        self::assertCount(2, $rules['prefetch']);
+        self::assertSame('moderate', $rules['prefetch'][0]['eagerness']);
+        self::assertSame('eager', $rules['prefetch'][1]['eagerness']);
+        self::assertContains(
+            ['selector_matches' => '.products-grid > :nth-child(-n+2) .product-card__media'],
+            $rules['prefetch'][1]['where']['and']
+        );
+    }
+
+    public function testSearchResultsAreListingsToo(): void
+    {
+        $rules = $this->viewModel(pageType: PageType::Search)->getRules();
+
+        self::assertCount(2, $rules['prefetch']);
+    }
+
+    #[DataProvider('cardCounts')]
+    public function testCardCountIsClampedBetweenZeroAndFour(?string $configured, int $expected): void
+    {
+        $overrides = $configured === null ? [] : [SpeculationRules::CONFIG_LISTING_EAGER_CARDS => $configured];
+
+        self::assertSame($expected, $this->viewModel($overrides)->getListingEagerCards());
+    }
+
+    public static function cardCounts(): array
+    {
+        return [
+            'unset falls back to two' => [null, 2],
+            'zero' => ['0', 0],
+            'one' => ['1', 1],
+            'four' => ['4', 4],
+            'above the maximum' => ['9', 4],
+            'negative' => ['-3', 0],
+            'garbage falls back to two' => ['many', 2],
+        ];
+    }
+
+    public function testZeroCardsEmitsExactlyTheVersion45Ruleset(): void
+    {
+        $viewModel = $this->viewModel(
+            [SpeculationRules::CONFIG_LISTING_EAGER_CARDS => '0'],
+            pageType: PageType::Category
+        );
+        $general = $this->viewModel(pageType: PageType::Home)->getRules();
+
+        self::assertSame($general, $viewModel->getRules());
+    }
+
+    public function testEagerRuleFollowsTheConfiguredCount(): void
+    {
+        $rules = $this->viewModel(
+            [SpeculationRules::CONFIG_LISTING_EAGER_CARDS => '4'],
+            pageType: PageType::Category
+        )->getRules();
+
+        self::assertContains(
+            ['selector_matches' => '.products-grid > :nth-child(-n+4) .product-card__media'],
+            $rules['prefetch'][1]['where']['and']
+        );
+    }
+
+    public function testProductPrerenderIsOffByDefault(): void
+    {
+        $rules = $this->viewModel(pageType: PageType::Category)->getRules();
+
+        self::assertArrayNotHasKey('prerender', $rules);
+    }
+
+    public function testProductPrerenderTargetsCardLinksOnListingsOnly(): void
+    {
+        $listing = $this->viewModel(pageType: PageType::Category, productPrerender: true)->getRules();
+        $product = $this->viewModel(pageType: PageType::Product, productPrerender: true)->getRules();
+
+        self::assertSame('moderate', $listing['prerender'][0]['eagerness']);
+        self::assertContains(
+            ['selector_matches' => '.products-grid .product-card__media'],
+            $listing['prerender'][0]['where']['and']
+        );
+        self::assertArrayNotHasKey('prerender', $product);
+    }
+
+    public function testProductPrerenderDoesNotDuplicateAGeneralPrerenderMode(): void
+    {
+        $rules = $this->viewModel(
+            [SpeculationRules::CONFIG_MODE => 'prerender'],
+            pageType: PageType::Category,
+            productPrerender: true
+        )->getRules();
+
+        self::assertCount(1, $rules['prerender']);
+    }
+
+    public function testNoSurfaceRuleCanSkipAnExclusion(): void
+    {
+        $rules = $this->viewModel(pageType: PageType::Category, productPrerender: true)->getRules();
+        $surfaceRules = [$rules['prefetch'][1], $rules['prerender'][0]];
+
+        foreach ($surfaceRules as $rule) {
+            $conditions = $rule['where']['and'];
+            foreach (SpeculationRules::FIXED_EXCLUDED_PATTERNS as $pattern) {
+                self::assertContains(['not' => ['href_matches' => $pattern]], $conditions);
+            }
+            self::assertContains(['not' => ['href_matches' => '/*(customer|checkout|logout)/*']], $conditions);
+            self::assertContains(['not' => ['href_matches' => '*.pdf']], $conditions);
+            self::assertContains(['not' => ['selector_matches' => '.no-prefetch']], $conditions);
+            foreach (['[rel=nofollow]', '[target=_blank]', '[target=_parent]', '[target=_top]'] as $selector) {
+                self::assertContains(['not' => ['selector_matches' => $selector]], $conditions);
+            }
+        }
+    }
+
+    public function testSurfaceRulesRefuseLinksWithAnAnchor(): void
+    {
+        $rules = $this->viewModel(pageType: PageType::Category, productPrerender: true)->getRules();
+
+        foreach ([$rules['prefetch'][1], $rules['prerender'][0]] as $rule) {
+            self::assertContains(['not' => ['selector_matches' => '[href*="#"]']], $rule['where']['and']);
+        }
+    }
+
+    public function testCartCheckoutAndAccountLinksAreOutOfReachOfEveryRule(): void
+    {
+        $rules = $this->viewModel(pageType: PageType::Category, productPrerender: true)->getRules();
+
+        foreach ($rules as $ruleList) {
+            foreach ($ruleList as $rule) {
+                self::assertContains(['not' => ['href_matches' => '/*checkout/*']], $rule['where']['and']);
+                self::assertContains(['not' => ['href_matches' => '/*customer/account/logout*']], $rule['where']['and']);
+                self::assertContains(['not' => ['href_matches' => '/*(customer|checkout|logout)/*']], $rule['where']['and']);
+            }
+        }
+    }
+
+    public function testJsonStaysValidWithSeveralRules(): void
+    {
+        $json = $this->viewModel(pageType: PageType::Category, productPrerender: true)->getRulesJson();
+        $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(['prefetch', 'prerender'], array_keys($decoded));
+        self::assertStringNotContainsString('\\/', $json);
     }
 }

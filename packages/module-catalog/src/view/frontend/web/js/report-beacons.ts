@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import { getFormKey } from "MageObsidian_Storefront::js/form-key-provider";
+import { whenActivated } from "MageObsidian_Storefront::js/prerender";
 
 const MARKER = "[data-report-beacon]";
 const IDLE_TIMEOUT_MS = 4000;
@@ -87,4 +88,4 @@ export function whenIdle(task: () => void, idle: Idle = browserIdle): void {
     idle(task);
 }
 
-whenIdle(() => sendAll());
+whenActivated(() => whenIdle(() => sendAll()));

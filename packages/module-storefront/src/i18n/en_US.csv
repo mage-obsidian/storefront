@@ -55,10 +55,12 @@
 "How early the browser acts on the hint. Higher levels preload sooner and
                         load more pages nobody visits.","How early the browser acts on the hint. Higher levels preload sooner and
                         load more pages nobody visits."
+"How many of the first product cards on a category or search page are prefetched as soon as the browser allows.","How many of the first product cards on a category or search page are prefetched as soon as the browser allows."
 "Last Name","Last Name"
 "Latitude","Latitude"
 "Lets the browser start loading an internal link before it is clicked.","Lets the browser start loading an internal link before it is clicked."
 "Lets the shopper pick a light or dark storefront, or follow their system. Off by default: a storefront only gets a dark appearance once its own catalogue imagery and brand have been checked against one.","Lets the shopper pick a light or dark storefront, or follow their system. Off by default: a storefront only gets a dark appearance once its own catalogue imagery and brand have been checked against one."
+"Listing Cards Loaded Early","Listing Cards Loaded Early"
 "Loading the page","Loading the page"
 "Location Name","Location Name"
 "Longitude","Longitude"
@@ -75,6 +77,7 @@
 "OK","OK"
 "Obsidian Banner","Obsidian Banner"
 "Obsidian Map","Obsidian Map"
+"Off","Off"
 "On interaction","On interaction"
 "One CSS selector per line. Links matching them are never preloaded.","One CSS selector per line. Links matching them are never preloaded."
 "One per line. Each token must stay within a single path segment —
@@ -95,6 +98,7 @@
                         executes analytics early unless they handle prerendering."
 "Prefix","Prefix"
 "Prerender","Prerender"
+"Prerender Products From Listings","Prerender Products From Listings"
 "Product","Product"
 "Product carousel","Product carousel"
 "Publishes a manifest built from the store name, base URL, logo and favicon, and links it from the head.","Publishes a manifest built from the store name, base URL, logo and favicon, and links it from the head."
@@ -103,6 +107,7 @@
 "RSS Feeds","RSS Feeds"
 "Removed from compare","Removed from compare"
 "Removed from wish list","Removed from wish list"
+"Renders a product page behind the scenes when a visitor is about to open it from a listing. It spends a full page render on pages that may never open.","Renders a product page behind the scenes when a visitor is about to open it from a listing. It spends a full page render on pages that may never open."
 "Reveal the button","Reveal the button"
 "SEO","SEO"
 "Search","Search"
