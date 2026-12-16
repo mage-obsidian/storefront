@@ -35,6 +35,10 @@
             <navigation>
                 <retain>1</retain>
             </navigation>
+            <vitals>
+                <enabled>0</enabled>
+                <sample_rate>100</sample_rate>
+            </vitals>
             <speculation>
                 <enabled>1</enabled>
                 <mode>prefetch</mode>

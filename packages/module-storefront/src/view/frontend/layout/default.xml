@@ -177,6 +177,8 @@
                    name="obsidian.navigation_progress"/>
             <block class="MageObsidian\Storefront\Block\AnalyticsDom"
                    name="obsidian.analytics_dom"/>
+            <block class="MageObsidian\Storefront\Block\Vitals"
+                   name="obsidian.vitals"/>
         </referenceContainer>
 
         <!-- Header quick-search island. Foundation chrome (present on every page),

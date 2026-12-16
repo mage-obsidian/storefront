@@ -282,6 +282,26 @@ export function forwardEventToGa4(gtag: Gtag, envelope: AnalyticsEnvelope): void
             });
             return;
         }
+        case "analytics:web_vitals": {
+            const { metric, value, rating, pageType, navigation, target, detail } = envelope.payload;
+            gtag("event", metric, {
+                value: metric === "CLS" ? Math.round(value * 1000) : value,
+                metric_value: value,
+                metric_rating: rating,
+                page_type: pageType,
+                navigation_type: navigation,
+                ...(target !== undefined ? { debug_target: target } : {}),
+                ...(detail !== undefined
+                    ? {
+                          event_type: detail.eventType,
+                          input_delay: detail.inputDelay,
+                          processing_time: detail.processingTime,
+                          presentation_delay: detail.presentationDelay,
+                      }
+                    : {}),
+            });
+            return;
+        }
     }
 }
 

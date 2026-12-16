@@ -288,6 +288,57 @@ describe("module-google-analytics consumer", () => {
         ]);
     });
 
+    it("sends each web vital as its own GA4 event with the rating and the cause", async () => {
+        renderConsumerConfig({ ads: null }, "now");
+        startGoogleAnalytics(document, window);
+
+        await emitAnalytics("analytics:web_vitals", {
+            metric: "INP",
+            value: 312,
+            rating: "needs-improvement",
+            pageType: "product",
+            navigation: "navigate",
+            target: "button#buy.btn",
+            detail: { eventType: "click", inputDelay: 10, processingTime: 200, presentationDelay: 102 },
+        });
+        await emitAnalytics("analytics:web_vitals", {
+            metric: "CLS",
+            value: 0.0512,
+            rating: "good",
+            pageType: "home",
+            navigation: "prerender",
+        });
+
+        const decoded = queuedEntries();
+        expect(decoded).toContainEqual([
+            "event",
+            "INP",
+            {
+                value: 312,
+                metric_value: 312,
+                metric_rating: "needs-improvement",
+                page_type: "product",
+                navigation_type: "navigate",
+                debug_target: "button#buy.btn",
+                event_type: "click",
+                input_delay: 10,
+                processing_time: 200,
+                presentation_delay: 102,
+            },
+        ]);
+        expect(decoded).toContainEqual([
+            "event",
+            "CLS",
+            {
+                value: 51,
+                metric_value: 0.0512,
+                metric_rating: "good",
+                page_type: "home",
+                navigation_type: "prerender",
+            },
+        ]);
+    });
+
     it("enforces independent analytics and ads consent categories and replays once granted", async () => {
         const granted = new Set<ConsentCategory>();
         registerConsentProvider({

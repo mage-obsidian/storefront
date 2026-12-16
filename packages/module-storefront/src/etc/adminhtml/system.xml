@@ -215,6 +215,27 @@
                     <config_path>mage_obsidian/navigation/retain</config_path>
                 </field>
             </group>
+            <group id="vitals" translate="label comment" type="text" sortOrder="50"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Real Visitor Metrics</label>
+                <comment>Measures LCP, INP and CLS on real visits and publishes them on the analytics event bus. Nothing is stored on the device. Analytics consent is required.</comment>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enable Real Visitor Metrics</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <config_path>mage_obsidian/vitals/enabled</config_path>
+                </field>
+                <field id="sample_rate" translate="label comment" type="text" sortOrder="20"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Sample Rate (%)</label>
+                    <comment>Share of visits that are measured, from 0 to 100. The draw happens in the browser on every visit.</comment>
+                    <validate>validate-digits validate-digits-range digits-range-0-100</validate>
+                    <config_path>mage_obsidian/vitals/sample_rate</config_path>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+            </group>
         </section>
     </system>
 </config>
