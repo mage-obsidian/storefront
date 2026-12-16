@@ -41,6 +41,14 @@ describe("CancelOrder", () => {
         Object.defineProperty(window, "location", { value: { reload }, writable: true });
     });
 
+    it("declares a notice region inside the dialog, ahead of the inline error", () => {
+        const wrapper = mountCancel();
+
+        const region = wrapper.get("dialog [data-dialog-notices]");
+        expect(region.attributes("role")).toBe("alert");
+        wrapper.unmount();
+    });
+
     it("normalizes the keyed reasons map into a selectable list", () => {
         const wrapper = mountCancel();
         const options = wrapper.findAll("option");

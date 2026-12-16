@@ -99,6 +99,18 @@ describe("confirmAction", () => {
         await answer;
     });
 
+    it("declares a notice region before the actions so errors can surface inside it", async () => {
+        const answer = confirmAction({ title: "Sure?", confirmLabel: "Yes", cancelLabel: "No" });
+
+        const dialog = dialogOf();
+        const region = dialog.querySelector("[data-dialog-notices]");
+        expect(region?.getAttribute("role")).toBe("alert");
+        expect(region?.nextElementSibling?.className).toBe("confirm-dialog__actions");
+
+        buttonsOf(dialog)[0].click();
+        await answer;
+    });
+
     it("omits the body paragraph when there is no body", async () => {
         const answer = confirmAction({ title: "T", confirmLabel: "Yes", cancelLabel: "No" });
 

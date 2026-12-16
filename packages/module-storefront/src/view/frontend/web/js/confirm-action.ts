@@ -38,6 +38,11 @@ export function confirmAction(options: ConfirmOptions, doc: Document = document)
         dialog.append(body);
     }
 
+    const notices = doc.createElement("div");
+    notices.setAttribute("data-dialog-notices", "");
+    notices.setAttribute("role", "alert");
+    dialog.append(notices);
+
     const actions = doc.createElement("div");
     actions.className = "confirm-dialog__actions";
 
