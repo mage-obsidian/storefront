@@ -66,17 +66,17 @@ class NavOverflowTest extends TestCase
             "Expected both bounds in: {$matches[1]}"
         );
 
-        preg_match_all('/calc\([^)]*\)[^)]*\)/', $matches[1], $lengths);
+        preg_match_all('/calc\([^)]*\)/', $matches[1], $lengths);
 
         return min(array_map(fn(string $length): float => $this->evaluate($length), $lengths[0]));
     }
 
     private function evaluate(string $length): float
     {
-        $matched = preg_match('/^calc\((\d+)\*\(1ch \+ ([\d.]+)em\)(?: \+ ([\d.]+)px)?\)$/', $length, $parts);
+        $matched = preg_match('/^calc\((\d+)\*([\d.]+)em(?: \+ ([\d.]+)px)?\)$/', $length, $parts);
         self::assertSame(1, $matched, "Unparsable length: {$length}");
 
-        return (int)$parts[1] * (self::CH + (float)$parts[2] * self::EM) + (float)($parts[3] ?? 0);
+        return (int)$parts[1] * (float)$parts[2] * self::EM + (float)($parts[3] ?? 0);
     }
 
     public function testNoItemsProduceNoStyleAtAll(): void
@@ -125,7 +125,7 @@ class NavOverflowTest extends TestCase
         ]);
 
         $pattern = sprintf(
-            '/\(width >= (calc\([^)]*\)[^)]*\))\)\{\[%s\]\{display:none\}\}/',
+            '/\(width >= (calc\([^)]*\))\)\{\[%s\]\{display:none\}\}/',
             preg_quote(NavOverflow::ATTR_MORE, '/')
         );
         self::assertSame(1, preg_match($pattern, $css, $matches));
@@ -142,7 +142,7 @@ class NavOverflowTest extends TestCase
         foreach ([$wholeRow, $wholeRow + 40, $wholeRow + 80] as $available) {
             foreach (array_keys($items) as $index) {
                 self::assertLessThanOrEqual(
-                    $available,
+                    $available + 0.0001,
                     $this->itemThreshold($css, $index),
                     sprintf('Item %d vanished at %.2fpx with no trigger to fall into', $index, $available)
                 );
@@ -211,7 +211,12 @@ class NavOverflowTest extends TestCase
     {
         $css = $this->style([['label' => 'Sale']], [NavOverflow::OPTION_TRACKING => 0.0]);
 
-        self::assertStringContainsString('calc(8*1ch', $css);
-        self::assertStringNotContainsString('em)', $css);
+        self::assertStringContainsString('calc(8*0.6em', $css);
+    }
+
+    public function testTheUnitNeverDependsOnTheFontMetric(): void
+    {
+        self::assertStringNotContainsString('1ch', $this->style([['label' => 'Sale']]));
+        self::assertStringContainsString('calc(8*0.78em', $this->style([['label' => 'Sale']]));
     }
 }
