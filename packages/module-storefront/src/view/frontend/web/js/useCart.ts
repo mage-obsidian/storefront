@@ -17,6 +17,7 @@ import { customerSections } from 'MageObsidian_ModernFrontend::js/customer-secti
 import { derive } from 'MageObsidian_ModernFrontend::js/derived';
 import events from 'MageObsidian_ModernFrontend::js/events';
 import { list, num, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
+import { CART_DOMAIN, CartOperation } from 'MageObsidian_Storefront::js/cart-contract';
 import { emitAnalytics, type AnalyticsItem } from 'MageObsidian_Storefront::js/analytics-events';
 import {
     MutationPhase,
@@ -40,15 +41,7 @@ export interface CartResult {
     announced?: boolean;
 }
 
-export const CART_DOMAIN = 'cart';
-
-export const CartOperation = {
-    Add: 'add',
-    UpdateQty: 'update_qty',
-    RemoveItem: 'remove_item',
-} as const;
-
-export type CartOperation = (typeof CartOperation)[keyof typeof CartOperation];
+export { CART_DOMAIN, CartOperation };
 
 export type CartEvent = MutationEvent<CartOperation, CartResult>;
 

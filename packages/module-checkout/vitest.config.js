@@ -77,6 +77,9 @@ export default defineConfig({
             "MageObsidian_ModernFrontend::js/section-reactivity": frameworkPath(
                 "packages/module-modern-frontend/src/view/frontend/web/js/section-reactivity.ts",
             ),
+            "MageObsidian_Storefront::js/cart-contract": fileURLToPath(
+                new URL("../module-storefront/src/view/frontend/web/js/cart-contract.ts", import.meta.url),
+            ),
             "MageObsidian_Storefront::js/useCart": fileURLToPath(
                 new URL("./src/Test/Js/stubs/useCart.ts", import.meta.url),
             ),

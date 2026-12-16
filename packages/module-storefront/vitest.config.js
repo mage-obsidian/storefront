@@ -46,6 +46,9 @@ export default defineConfig({
             "MageObsidian_ModernFrontend::js/events": fileURLToPath(
                 new URL("./src/Test/Js/stubs/events.ts", import.meta.url),
             ),
+            "MageObsidian_Storefront::js/cart-contract": fileURLToPath(
+                new URL("./src/view/frontend/web/js/cart-contract.ts", import.meta.url),
+            ),
             "MageObsidian_Storefront::js/map": fileURLToPath(
                 new URL("./src/view/frontend/web/js/map.ts", import.meta.url),
             ),

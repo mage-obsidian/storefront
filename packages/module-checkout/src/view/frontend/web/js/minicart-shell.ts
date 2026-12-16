@@ -5,7 +5,8 @@
 import events from "MageObsidian_ModernFrontend::js/events";
 import { customerSections } from "MageObsidian_ModernFrontend::js/customer-sections";
 import { MutationPhase, mutationEvent } from "mage-obsidian/runtime/mutationEvent.ts";
-import { CART_DOMAIN, CartOperation, type CartEvent } from "MageObsidian_Storefront::js/useCart";
+import { CART_DOMAIN, CartOperation } from "MageObsidian_Storefront::js/cart-contract";
+import type { CartEvent } from "MageObsidian_Storefront::js/useCart";
 import { NotificationTone, notify } from "MageObsidian_Storefront::js/notifications";
 import { checkoutDestination } from "MageObsidian_Checkout::js/guest-checkout-gate";
 import {
