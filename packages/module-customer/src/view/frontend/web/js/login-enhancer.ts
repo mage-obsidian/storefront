@@ -5,7 +5,7 @@
 import { enhanceValidation, required, email } from "MageObsidian_Storefront::js/form-validation";
 import { setButtonBusy } from "MageObsidian_Storefront::js/button-state";
 import { useAuth, CAPTCHA_FORM_ID } from "MageObsidian_Customer::js/useAuth";
-import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { customerSections } from "MageObsidian_ModernFrontend::js/customer-sections";
 import { bool, map, shape } from "MageObsidian_ModernFrontend::js/payload";
 import { tokenFor, resetToken } from "MageObsidian_Storefront::js/recaptcha";
 import "MageObsidian_Storefront::js/captcha-refresh";
@@ -36,7 +36,7 @@ function captchaAnswer(form: HTMLFormElement): string {
 }
 
 async function challengeRequired(): Promise<boolean> {
-    const customerData = useCustomerData();
+    const customerData = customerSections();
     await customerData.reload([CAPTCHA_SECTION]);
     const section = captchaSection(customerData.section(CAPTCHA_SECTION));
     return section[CAPTCHA_FORM_ID]?.isRequired ?? false;

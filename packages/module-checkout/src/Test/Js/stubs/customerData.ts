@@ -3,7 +3,9 @@
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 // Test stub for the engine's customer-data bridge
-// (`MageObsidian_ModernFrontend::js/customer-data`), aliased in vitest.config.js.
+// (`MageObsidian_ModernFrontend::js/customer-data`) and its framework-neutral
+// counterpart (`MageObsidian_ModernFrontend::js/customer-sections`), aliased in
+// vitest.config.js.
 // Holds a reactive section map so the mini-cart reacts to `__setSection`, and
 // records `reload()` calls so the qty/remove flow can be asserted.
 import { ref } from "vue";
@@ -72,6 +74,10 @@ export function useCustomerData() {
             sections.value = { ...sections.value, ...previous };
         },
     };
+}
+
+export function customerSections() {
+    return useCustomerData();
 }
 
 export default useCustomerData;

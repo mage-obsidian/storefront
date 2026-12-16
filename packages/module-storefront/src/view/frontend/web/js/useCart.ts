@@ -13,8 +13,8 @@
  */
 import { requireCookies } from 'mage-obsidian/runtime/cookies.ts';
 import { store } from 'mage-obsidian/runtime/store.ts';
-import { computed } from 'vue';
-import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
+import { customerSections } from 'MageObsidian_ModernFrontend::js/customer-sections';
+import { derive } from 'MageObsidian_ModernFrontend::js/derived';
 import events from 'MageObsidian_ModernFrontend::js/events';
 import { list, num, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
 import { emitAnalytics, type AnalyticsItem } from 'MageObsidian_Storefront::js/analytics-events';
@@ -320,10 +320,10 @@ async function readBackUrl(response: Response): Promise<string> {
 }
 
 export function useCart() {
-    const customerData = useCustomerData();
+    const customerData = customerSections();
     const ux = readUxRuntimeConfig();
 
-    const count = computed(() => Number(customerData.section(CART_SECTION)?.[SUMMARY_COUNT] ?? 0));
+    const count = derive(() => Number(customerData.section(CART_SECTION)?.[SUMMARY_COUNT] ?? 0));
 
     /**
      * Move the badge before the server answers. No rollback: `post` always

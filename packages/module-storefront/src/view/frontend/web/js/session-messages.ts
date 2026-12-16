@@ -134,8 +134,8 @@ export function readCookieMessages(): SessionMessage[] {
 }
 
 export async function drainSectionMessages(): Promise<SessionMessage[]> {
-    const { useCustomerData } = await import('MageObsidian_ModernFrontend::js/customer-data');
-    const customerData = useCustomerData();
+    const { customerSections } = await import('MageObsidian_ModernFrontend::js/customer-sections');
+    const customerData = customerSections();
     const items = messagesSection(customerData.section(MESSAGES_SECTION))?.messages ?? [];
     if (items.length === 0) {
         return [];
