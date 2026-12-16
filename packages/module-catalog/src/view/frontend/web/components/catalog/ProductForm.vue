@@ -462,17 +462,6 @@ async function add() {
             </div>
         </fieldset>
 
-        <ul v-if="tierLines.length" class="prices-tier items">
-            <li v-for="line in tierLines" :key="line.key" class="item">{{ line.text }}</li>
-        </ul>
-
-        <ul v-if="fptLines.length" class="pdp__fpt mb-4" data-fpt-lines>
-            <li v-for="line in fptLines" :key="line.key" class="pdp__fpt-line font-mono text-xs text-ink-soft">{{ line.text }}</li>
-        </ul>
-        <p v-if="fptFinal" class="pdp__fpt-final mb-4 font-mono text-sm text-ink" data-fpt-final>
-            {{ props.labels.fptFinal ?? "Final Price" }}: {{ fptFinal }}
-        </p>
-
         <div class="pdp__buy-row flex flex-wrap items-end gap-4">
             <div class="pdp__qty">
                 <label for="pdp-cfg-qty" class="field__label block">
@@ -502,5 +491,16 @@ async function add() {
                 <span v-if="adding" class="btn__spinner"></span>
             </button>
         </div>
+
+        <ul v-if="tierLines.length" class="prices-tier items mt-4">
+            <li v-for="line in tierLines" :key="line.key" class="item">{{ line.text }}</li>
+        </ul>
+
+        <ul v-if="fptLines.length" class="pdp__fpt mt-4" data-fpt-lines>
+            <li v-for="line in fptLines" :key="line.key" class="pdp__fpt-line font-mono text-xs text-ink-soft">{{ line.text }}</li>
+        </ul>
+        <p v-if="fptFinal" class="pdp__fpt-final mt-2 font-mono text-sm text-ink" data-fpt-final>
+            {{ props.labels.fptFinal ?? "Final Price" }}: {{ fptFinal }}
+        </p>
     </form>
 </template>
