@@ -201,6 +201,14 @@
   animation: obsidian-spin 0.7s linear infinite;
 }
 
+.cart-count:not(.is-syncing) .cart-count__ring {
+  display: none;
+}
+
+.mo-badge[hidden] {
+  display: none;
+}
+
 .cart-count.is-syncing .cart-count__badge {
   opacity: 0.45;
   transition: opacity 0.2s var(--ease-obsidian);

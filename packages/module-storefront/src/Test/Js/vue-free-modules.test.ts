@@ -14,6 +14,8 @@ const MODULES = [
     "MageObsidian_Storefront::js/persistent-greeting",
     "MageObsidian_Storefront::js/assisted-session",
     "MageObsidian_Storefront::js/session-messages",
+    "MageObsidian_Storefront::js/section-bindings",
+    "MageObsidian_Storefront::js/header-layers",
     "MageObsidian_Storefront::js/useCart",
     "MageObsidian_Storefront::js/useWishlist",
     "MageObsidian_Storefront::js/useCompare",
