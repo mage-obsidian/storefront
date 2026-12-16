@@ -2,8 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { watchEffect } from 'vue';
-import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
+import { customerSections } from 'MageObsidian_ModernFrontend::js/customer-sections';
 
 const GREETING = '[data-persistent-greeting]';
 const NAME = '[data-persistent-name]';
@@ -14,7 +13,7 @@ function init(): void {
     if (!greeting) {
         return;
     }
-    const customerData = useCustomerData();
+    const customerData = customerSections();
     const template = greeting.dataset.welcome ?? PLACEHOLDER;
 
     const link = greeting.querySelector<HTMLAnchorElement>('[data-persistent-not-you]');
@@ -29,9 +28,9 @@ function init(): void {
         window.location.assign(greeting.dataset.loginUrl || link.href);
     });
 
-    watchEffect(() => {
-        const fullname = customerData.section('persistent')?.fullname;
-        const signedIn = Boolean(customerData.section('customer')?.firstname);
+    customerData.watchSections(['persistent', 'customer'], ({ persistent, customer }) => {
+        const fullname = persistent?.fullname;
+        const signedIn = Boolean(customer?.firstname);
         const recognised = typeof fullname === 'string' && fullname !== '' && !signedIn;
 
         if (recognised) {

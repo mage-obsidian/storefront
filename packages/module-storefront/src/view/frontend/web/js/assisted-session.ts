@@ -89,8 +89,8 @@ export async function watchAssistedSession(root: ParentNode = document): Promise
         return;
     }
 
-    const { useCustomerData } = await import("MageObsidian_ModernFrontend::js/customer-data");
-    const customerData = useCustomerData();
+    const { customerSections } = await import("MageObsidian_ModernFrontend::js/customer-sections");
+    const customerData = customerSections();
 
     const paint = (): void => {
         renderNotice(banner, customerData.section(SECTION), customerData.section(CUSTOMER_SECTION));

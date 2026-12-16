@@ -9,11 +9,11 @@
  * aria-pressed) reactively from the customer-data wishlist section, and toggles
  * add/remove via AJAX. Guests fall through to the native POST (redirect to login).
  */
-import { watchEffect } from 'vue';
 import events from 'MageObsidian_ModernFrontend::js/events';
 import { MutationPhase } from 'mage-obsidian/runtime/mutationEvent.ts';
 import { listingEvent } from 'MageObsidian_Storefront::js/listing-events';
 import { requireCookies } from 'mage-obsidian/runtime/cookies.ts';
+import { customerSections } from 'MageObsidian_ModernFrontend::js/customer-sections';
 import { useWishlist } from 'MageObsidian_Storefront::js/useWishlist';
 import { ensureFormKey } from 'MageObsidian_Storefront::js/form-key-provider';
 import { i18n } from 'mage-obsidian/runtime/i18nCore.ts';
@@ -32,7 +32,7 @@ function init(): void {
         });
     };
 
-    watchEffect(reflect);
+    customerSections().watchSections(['wishlist'], reflect);
     events.observe(listingEvent(MutationPhase.After), reflect);
 
     document.addEventListener('submit', async (event) => {

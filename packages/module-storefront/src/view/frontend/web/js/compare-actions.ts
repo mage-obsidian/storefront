@@ -8,10 +8,10 @@
  * works with no JS. One listener per page reflects membership (aria-pressed +
  * is-compared) reactively from the customer-data section and toggles via AJAX.
  */
-import { watchEffect } from 'vue';
 import events from 'MageObsidian_ModernFrontend::js/events';
 import { MutationPhase } from 'mage-obsidian/runtime/mutationEvent.ts';
 import { listingEvent } from 'MageObsidian_Storefront::js/listing-events';
+import { customerSections } from 'MageObsidian_ModernFrontend::js/customer-sections';
 import { useCompare } from 'MageObsidian_Storefront::js/useCompare';
 import { ensureFormKey } from 'MageObsidian_Storefront::js/form-key-provider';
 import { i18n } from 'mage-obsidian/runtime/i18nCore.ts';
@@ -30,7 +30,7 @@ function init(): void {
         });
     };
 
-    watchEffect(reflect);
+    customerSections().watchSections(['compare-products'], reflect);
     events.observe(listingEvent(MutationPhase.After), reflect);
 
     document.addEventListener('submit', async (event) => {

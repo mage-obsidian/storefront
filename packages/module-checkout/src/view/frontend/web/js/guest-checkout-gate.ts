@@ -2,7 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { customerSections } from "MageObsidian_ModernFrontend::js/customer-sections";
 import { bool, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
 
 const gateCart = shape({ isGuestCheckoutAllowed: bool(true) });
@@ -31,7 +31,7 @@ export function checkoutDestination(checkoutUrl: string, loginUrl: string | unde
     if (!loginUrl) {
         return checkoutUrl;
     }
-    const customerData = useCustomerData();
+    const customerData = customerSections();
     return requiresSignIn(customerData.section("cart"), customerData.section("customer"))
         ? signInUrl(loginUrl, checkoutUrl)
         : checkoutUrl;

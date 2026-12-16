@@ -9,8 +9,8 @@
  * wishlist) and compare works for guests too.
  */
 import { requireCookies } from 'mage-obsidian/runtime/cookies.ts';
-import { computed } from 'vue';
-import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
+import { customerSections } from 'MageObsidian_ModernFrontend::js/customer-sections';
+import { derive } from 'MageObsidian_ModernFrontend::js/derived';
 import events from 'MageObsidian_ModernFrontend::js/events';
 import { list, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
 import { getFormKey } from 'MageObsidian_Storefront::js/useCart';
@@ -53,12 +53,12 @@ declare module 'mage-obsidian/runtime/eventManager.ts' {
 const COMPARE_SECTION = 'compare-products';
 
 export function useCompare() {
-    const customerData = useCustomerData();
+    const customerData = customerSections();
 
-    const section = computed(() => compareSection(customerData.section(COMPARE_SECTION)));
-    const items = computed<CompareItem[]>(() => section.value?.items ?? []);
-    const count = computed(() => items.value.length);
-    const listUrl = computed(() => section.value?.listUrl ?? '');
+    const section = derive(() => compareSection(customerData.section(COMPARE_SECTION)));
+    const items = derive<CompareItem[]>(() => section.value?.items ?? []);
+    const count = derive(() => items.value.length);
+    const listUrl = derive(() => section.value?.listUrl ?? '');
 
     function has(productId: number | string): boolean {
         return items.value.some((item) => String(item.id) === String(productId));

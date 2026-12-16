@@ -34,6 +34,15 @@ export default defineConfig({
             "MageObsidian_ModernFrontend::js/customer-data": fileURLToPath(
                 new URL("./src/Test/Js/stubs/customerData.ts", import.meta.url),
             ),
+            "MageObsidian_ModernFrontend::js/customer-sections": fileURLToPath(
+                new URL("./src/Test/Js/stubs/customerData.ts", import.meta.url),
+            ),
+            "MageObsidian_ModernFrontend::js/derived": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/derived.ts",
+            ),
+            "MageObsidian_ModernFrontend::js/section-reactivity": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/section-reactivity.ts",
+            ),
             "MageObsidian_ModernFrontend::js/events": fileURLToPath(
                 new URL("./src/Test/Js/stubs/events.ts", import.meta.url),
             ),
@@ -146,7 +155,7 @@ export default defineConfig({
             },
         },
         globals: true,
-        setupFiles: ["src/Test/Js/setup-safe-html.ts"],
+        setupFiles: ["src/Test/Js/setup-safe-html.ts", "src/Test/Js/setup-reactivity.ts"],
         include: [
             "src/view/frontend/web/**/*.test.{js,ts}",
             "src/view/frontend/runtime/**/*.test.{js,ts}",

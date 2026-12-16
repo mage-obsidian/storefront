@@ -9,8 +9,8 @@
  * list at 3 — the heart needs every membership to flag cards and toggle one off.
  */
 import { requireCookies } from 'mage-obsidian/runtime/cookies.ts';
-import { computed } from 'vue';
-import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
+import { customerSections } from 'MageObsidian_ModernFrontend::js/customer-sections';
+import { derive } from 'MageObsidian_ModernFrontend::js/derived';
 import events from 'MageObsidian_ModernFrontend::js/events';
 import { map, shape, text } from 'MageObsidian_ModernFrontend::js/payload';
 import { getFormKey } from 'MageObsidian_Storefront::js/useCart';
@@ -45,13 +45,13 @@ const CUSTOMER_SECTION = 'customer';
 const wishlistSection = shape({ saved: map(text('')) });
 
 export function useWishlist() {
-    const customerData = useCustomerData();
+    const customerData = customerSections();
 
-    const saved = computed(
+    const saved = derive(
         () => wishlistSection(customerData.section(WISHLIST_SECTION))?.saved ?? {},
     );
-    const count = computed(() => Object.keys(saved.value).length);
-    const isLoggedIn = computed(() => Boolean(customerData.section(CUSTOMER_SECTION)?.firstname));
+    const count = derive(() => Object.keys(saved.value).length);
+    const isLoggedIn = derive(() => Boolean(customerData.section(CUSTOMER_SECTION)?.firstname));
 
     function has(productId: number | string): boolean {
         return String(productId) in saved.value;
