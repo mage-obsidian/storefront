@@ -11,7 +11,7 @@ namespace MageObsidian\Storefront\Model\Setup;
 
 class LegacyStoreDetector
 {
-    public const string FIRST_4_6_INSTANT = '2027-01-12 00:00:00';
+    public const string FIRST_4_6_INSTANT = '2026-12-16 00:00:00';
 
     public const string THEME_ASSIGNMENT_PATH = 'design/theme/theme_id';
 

@@ -110,7 +110,7 @@ final class FrameworkRefResolverTest extends TestCase
         );
     }
 
-    public function testEveryPackageRequiresTheFrameworkFrom45(): void
+    public function testEveryPackageRequiresTheFrameworkFrom46(): void
     {
         $root = dirname(__DIR__, 2);
         $frameworkPackages = [
@@ -125,7 +125,7 @@ final class FrameworkRefResolverTest extends TestCase
             foreach (['require', 'require-dev'] as $section) {
                 foreach ($frameworkPackages as $package) {
                     if (isset($data[$section][$package])) {
-                        self::assertSame('^4.5', $data[$section][$package], $manifest . ' ' . $package);
+                        self::assertSame('^4.6', $data[$section][$package], $manifest . ' ' . $package);
                     }
                 }
             }

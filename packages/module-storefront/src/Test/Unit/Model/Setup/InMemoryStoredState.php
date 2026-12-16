@@ -13,7 +13,7 @@ use MageObsidian\Storefront\Model\Setup\StoredState;
 
 final class InMemoryStoredState implements StoredState
 {
-    public const string BEFORE_4_6 = '2026-12-20 10:00:00';
+    public const string BEFORE_4_6 = '2026-12-10 10:00:00';
 
     public const string AFTER_4_6 = '2027-01-20 09:00:00';
 
