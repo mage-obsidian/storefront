@@ -136,6 +136,15 @@ export default defineConfig({
             "MageObsidian_Storefront::js/digitNudge": fileURLToPath(
                 new URL("./src/view/frontend/web/js/digitNudge.ts", import.meta.url),
             ),
+            "MageObsidian_Storefront::js/search-suggest": fileURLToPath(
+                new URL("./src/view/frontend/web/js/search-suggest.ts", import.meta.url),
+            ),
+            "MageObsidian_Storefront::js/toast-loader": fileURLToPath(
+                new URL("./src/view/frontend/web/js/toast-loader.ts", import.meta.url),
+            ),
+            "MageObsidian_ModernFrontend::js/island-runtime": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/island-runtime.ts",
+            ),
             "MageObsidian_Storefront::js/viewTransitions": fileURLToPath(
                 new URL("./src/view/frontend/web/js/viewTransitions.ts", import.meta.url),
             ),

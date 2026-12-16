@@ -16,6 +16,7 @@ const MODULES = [
     "MageObsidian_Storefront::js/session-messages",
     "MageObsidian_Storefront::js/section-bindings",
     "MageObsidian_Storefront::js/header-layers",
+    "MageObsidian_Storefront::js/toast-loader",
     "MageObsidian_Storefront::js/useCart",
     "MageObsidian_Storefront::js/useWishlist",
     "MageObsidian_Storefront::js/useCompare",
