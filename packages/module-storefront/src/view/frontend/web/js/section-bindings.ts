@@ -97,7 +97,7 @@ function countBinding(element: HTMLElement, target: SectionPath): Binding {
             if (count === null) {
                 return;
             }
-            element.textContent = String(count);
+            element.textContent = count > 0 ? String(count) : "";
             element.hidden = count === 0;
             element.style.setProperty("translate", digitNudge(count));
         },

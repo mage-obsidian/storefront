@@ -130,6 +130,33 @@ describe("counts", () => {
         expect(badge().hidden).toBe(true);
     });
 
+    it("fills a badge that never carried the hidden attribute", () => {
+        stub.__setSection("cart", { summary_count: 4 });
+
+        mount(html.replace(" hidden", ""));
+
+        expect(badge().textContent).toBe("4");
+        expect(badge().hidden).toBe(false);
+    });
+
+    it("leaves a badge without the hidden attribute empty at zero", () => {
+        stub.__setSection("cart", { summary_count: 0 });
+
+        mount(html.replace(" hidden", ""));
+
+        expect(badge().textContent).toBe("");
+    });
+
+    it("empties a badge whose count drops back to zero", () => {
+        stub.__setSection("cart", { summary_count: 2 });
+        mount(html.replace(" hidden", ""));
+
+        stub.__setSection("cart", { summary_count: 0 });
+
+        expect(badge().textContent).toBe("");
+        expect(badge().hidden).toBe(true);
+    });
+
     it("counts the keys of a map and the items of a list", () => {
         stub.__setSection("wishlist", { saved: { 1: "a", 2: "b" } });
         stub.__setSection("compare-products", { items: [{}, {}, {}] });

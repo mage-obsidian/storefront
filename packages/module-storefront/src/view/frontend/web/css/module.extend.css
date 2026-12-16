@@ -205,8 +205,36 @@
   display: none;
 }
 
+.mo-badge:empty,
 .mo-badge[hidden] {
   display: none;
+}
+
+:root[data-mo-count-cart="1"] .cart-count__badge:empty {
+  display: inline-flex;
+  counter-reset: mo-cart var(--mo-count-cart);
+}
+
+:root[data-mo-count-cart="1"] .cart-count__badge:empty::after {
+  content: counter(mo-cart);
+}
+
+:root[data-mo-count-wishlist="1"] .wishlist-count__badge:empty {
+  display: inline-flex;
+  counter-reset: mo-wishlist var(--mo-count-wishlist);
+}
+
+:root[data-mo-count-wishlist="1"] .wishlist-count__badge:empty::after {
+  content: counter(mo-wishlist);
+}
+
+:root[data-mo-count-compare="1"] .compare-count__badge:empty {
+  display: inline-flex;
+  counter-reset: mo-compare var(--mo-count-compare);
+}
+
+:root[data-mo-count-compare="1"] .compare-count__badge:empty::after {
+  content: counter(mo-compare);
 }
 
 .cart-count.is-syncing .cart-count__badge {
