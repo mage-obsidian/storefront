@@ -31,6 +31,15 @@ export default defineConfig({
             "MageObsidian_Storefront::js/form-validation": fileURLToPath(
                 new URL("../module-storefront/src/view/frontend/web/js/form-validation.ts", import.meta.url),
             ),
+            "MageObsidian_Checkout::js/minicart-contract": fileURLToPath(
+                new URL("./src/view/frontend/web/js/minicart-contract.ts", import.meta.url),
+            ),
+            "MageObsidian_Checkout::js/minicart-shell": fileURLToPath(
+                new URL("./src/view/frontend/web/js/minicart-shell.ts", import.meta.url),
+            ),
+            "MageObsidian_ModernFrontend::js/island-runtime": fileURLToPath(
+                new URL("./src/Test/Js/stubs/island-runtime.ts", import.meta.url),
+            ),
             "MageObsidian_Checkout::js/cart-queue": fileURLToPath(
                 new URL("./src/view/frontend/web/js/cart-queue.ts", import.meta.url),
             ),
