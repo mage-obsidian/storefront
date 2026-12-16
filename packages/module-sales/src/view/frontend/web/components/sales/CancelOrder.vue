@@ -128,6 +128,8 @@ const reasonOptions = reasonList.map((r) => ({ value: r, label: r }));
             :options="reasonOptions"
         />
 
+        <div data-dialog-notices role="alert"></div>
+
         <p v-if="error" role="alert" class="form-banner mt-3">{{ error }}</p>
 
         <div class="mt-6 flex justify-end gap-4">

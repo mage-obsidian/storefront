@@ -124,6 +124,9 @@ export default defineConfig({
             "MageObsidian_Storefront::js/search-events": fileURLToPath(
                 new URL("./src/view/frontend/web/js/search-events.ts", import.meta.url),
             ),
+            "MageObsidian_Storefront::js/notification-routing": fileURLToPath(
+                new URL("./src/view/frontend/web/js/notification-routing.ts", import.meta.url),
+            ),
             "MageObsidian_Storefront::js/notifications": fileURLToPath(
                 new URL("./src/view/frontend/web/js/notifications.ts", import.meta.url),
             ),
