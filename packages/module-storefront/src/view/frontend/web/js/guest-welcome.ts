@@ -2,15 +2,12 @@
 //
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { watchEffect } from 'vue';
-import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
+import { customerSections } from 'MageObsidian_ModernFrontend::js/customer-sections';
 
 const welcome = document.querySelector<HTMLElement>('[data-guest-welcome]');
 
 if (welcome) {
-    const customerData = useCustomerData();
-
-    watchEffect(() => {
-        welcome.hidden = Boolean(customerData.section('customer')?.firstname);
+    customerSections().watchSections(['customer'], ({ customer }) => {
+        welcome.hidden = Boolean(customer?.firstname);
     });
 }

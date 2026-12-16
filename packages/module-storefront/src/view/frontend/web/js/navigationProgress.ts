@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
+import { PROGRESS_FINISH, PROGRESS_START } from "./progress-events.ts";
 
 const ATTRIBUTE = "data-navigation-progress";
 const ACTIVE = "data-active";
@@ -40,45 +41,64 @@ function createIndicator(doc: Document): HTMLElement {
 
 export function bindNavigationProgress(win: Window & typeof globalThis): () => void {
     const navigation = (win as unknown as { navigation?: EventTarget }).navigation;
-    if (!navigation) {
-        return () => {};
-    }
-
     const doc = win.document;
     const indicator = createIndicator(doc);
+    let pending = 0;
+    let navigating = false;
 
-    const show = (): void => {
+    const render = (): void => {
+        if (!navigating && pending === 0) {
+            indicator.removeAttribute(ACTIVE);
+            indicator.textContent = "";
+            return;
+        }
+        if (indicator.hasAttribute(ACTIVE)) {
+            return;
+        }
         indicator.toggleAttribute(STILL, win.matchMedia?.(REDUCED_MOTION).matches === true);
         indicator.setAttribute(ACTIVE, "");
         indicator.textContent = i18n.$t("Loading the page");
     };
 
-    const hide = (): void => {
-        indicator.removeAttribute(ACTIVE);
-        indicator.textContent = "";
+    const onNavigate = (event: Event): void => {
+        navigating = leavesThePage(event as NavigateEventLike, win.location.origin);
+        render();
     };
 
-    const onNavigate = (event: Event): void => {
-        if (leavesThePage(event as NavigateEventLike, win.location.origin)) {
-            show();
-            return;
-        }
-        hide();
+    const onNavigateError = (): void => {
+        navigating = false;
+        render();
+    };
+
+    const onStart = (): void => {
+        pending += 1;
+        render();
+    };
+
+    const onFinish = (): void => {
+        pending = Math.max(0, pending - 1);
+        render();
     };
 
     const onPageShow = (event: Event): void => {
         if ((event as PageTransitionEvent).persisted) {
-            hide();
+            navigating = false;
+            pending = 0;
+            render();
         }
     };
 
-    navigation.addEventListener("navigate", onNavigate);
-    navigation.addEventListener("navigateerror", hide);
+    navigation?.addEventListener("navigate", onNavigate);
+    navigation?.addEventListener("navigateerror", onNavigateError);
+    win.addEventListener(PROGRESS_START, onStart);
+    win.addEventListener(PROGRESS_FINISH, onFinish);
     win.addEventListener("pageshow", onPageShow);
 
     return () => {
-        navigation.removeEventListener("navigate", onNavigate);
-        navigation.removeEventListener("navigateerror", hide);
+        navigation?.removeEventListener("navigate", onNavigate);
+        navigation?.removeEventListener("navigateerror", onNavigateError);
+        win.removeEventListener(PROGRESS_START, onStart);
+        win.removeEventListener(PROGRESS_FINISH, onFinish);
         win.removeEventListener("pageshow", onPageShow);
         indicator.remove();
     };

@@ -2,9 +2,10 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import events from "MageObsidian_ModernFrontend::js/events";
 import { listingEvent } from "MageObsidian_Storefront::js/listing-events";
+import { PROGRESS_FINISH, PROGRESS_START } from "MageObsidian_Storefront::js/progress-events";
 import { MutationPhase } from "mage-obsidian/runtime/mutationEvent.ts";
 import {
     bindListingNavigator,
@@ -382,5 +383,139 @@ describe("bindListingNavigator", () => {
 
         expect(order).toEqual(["open", "close", "push"]);
         teardown();
+    });
+
+    describe("top progress bar", () => {
+        afterEach(() => teardown());
+
+        const track = (): { log: string[]; stop: () => void } => {
+            const log: string[] = [];
+            const onStart = (): number => log.push("start");
+            const onFinish = (): number => log.push("finish");
+            window.addEventListener(PROGRESS_START, onStart);
+            window.addEventListener(PROGRESS_FINISH, onFinish);
+
+            return {
+                log,
+                stop: () => {
+                    window.removeEventListener(PROGRESS_START, onStart);
+                    window.removeEventListener(PROGRESS_FINISH, onFinish);
+                },
+            };
+        };
+
+        it.each([
+            ["a sidebar filter", () => click("filter")],
+            ["pagination", () => click("page-two")],
+            [
+                "the sort select",
+                () => {
+                    const select = document.getElementById("sorter") as HTMLSelectElement;
+                    select.dispatchEvent(new Event("change", { bubbles: true }));
+                },
+            ],
+        ])("starts on %s and finishes once the swap is done", async (_label, act) => {
+            const progress = track();
+            harness = mount();
+
+            act();
+            expect(progress.log).toEqual(["start"]);
+            await settle();
+
+            expect(progress.log).toEqual(["start", "finish"]);
+            progress.stop();
+        });
+
+        it("starts on popstate and finishes after it", async () => {
+            const progress = track();
+            harness = mount();
+
+            window.dispatchEvent(new PopStateEvent("popstate"));
+            expect(progress.log).toEqual(["start"]);
+            await settle();
+
+            expect(progress.log).toEqual(["start", "finish"]);
+            progress.stop();
+        });
+
+        it("finishes when the endpoint fails", async () => {
+            const progress = track();
+            harness = mount(jsonResponse({}, false, 500));
+
+            click("filter");
+            await settle();
+
+            expect(progress.log).toEqual(["start", "finish"]);
+            progress.stop();
+        });
+
+        it("finishes when the request is rejected", async () => {
+            const progress = track();
+            harness = mount();
+            harness.fetch.mockRejectedValueOnce(new DOMException("aborted", "AbortError"));
+
+            click("filter");
+            await settle();
+
+            expect(progress.log).toEqual(["start", "finish"]);
+            progress.stop();
+        });
+
+        it("keeps the bar pending until the newest of two quick clicks is done", async () => {
+            let pending = 0;
+            const onStart = (): number => ++pending;
+            const onFinish = (): number => --pending;
+            window.addEventListener(PROGRESS_START, onStart);
+            window.addEventListener(PROGRESS_FINISH, onFinish);
+
+            let releaseFirst: (value: Response) => void = () => {};
+            const first = new Promise<Response>((resolve) => {
+                releaseFirst = resolve;
+            });
+            const second = new Promise<Response>(() => {});
+            const fetchMock = vi.fn().mockReturnValueOnce(first).mockReturnValueOnce(second);
+            harness = {
+                fetch: fetchMock,
+                pushState: vi.fn(),
+                assign: vi.fn(),
+                teardown: bindListingNavigator(CONFIG, {
+                    fetch: fetchMock as unknown as typeof fetch,
+                    history: { pushState: vi.fn() },
+                    location: { href: PAGE, assign: vi.fn() },
+                }),
+            };
+
+            click("filter");
+            click("page-two");
+            expect(pending).toBe(2);
+
+            releaseFirst(jsonResponse({ sections }));
+            await settle();
+
+            expect(pending).toBe(1);
+            window.removeEventListener(PROGRESS_START, onStart);
+            window.removeEventListener(PROGRESS_FINISH, onFinish);
+        });
+
+        it("leaves the busy state of the grid untouched", async () => {
+            harness = mount();
+
+            click("filter");
+            expect(document.querySelector('[data-obsidian-section="listing"]')?.getAttribute("aria-busy")).toBe("true");
+            await settle();
+
+            expect(document.querySelector('[data-obsidian-section="listing"]')?.hasAttribute("aria-busy")).toBe(false);
+        });
+
+        it("stays silent for a product link", async () => {
+            const progress = track();
+            harness = mount();
+
+            click("product");
+            await settle();
+
+            expect(progress.log).toEqual([]);
+            progress.stop();
+        });
     });
 });

@@ -31,6 +31,15 @@ export default defineConfig({
             "MageObsidian_Storefront::js/form-validation": fileURLToPath(
                 new URL("../module-storefront/src/view/frontend/web/js/form-validation.ts", import.meta.url),
             ),
+            "MageObsidian_Checkout::js/minicart-contract": fileURLToPath(
+                new URL("./src/view/frontend/web/js/minicart-contract.ts", import.meta.url),
+            ),
+            "MageObsidian_Checkout::js/minicart-shell": fileURLToPath(
+                new URL("./src/view/frontend/web/js/minicart-shell.ts", import.meta.url),
+            ),
+            "MageObsidian_ModernFrontend::js/island-runtime": fileURLToPath(
+                new URL("./src/Test/Js/stubs/island-runtime.ts", import.meta.url),
+            ),
             "MageObsidian_Checkout::js/cart-queue": fileURLToPath(
                 new URL("./src/view/frontend/web/js/cart-queue.ts", import.meta.url),
             ),
@@ -58,6 +67,18 @@ export default defineConfig({
             "MageObsidian_ModernFrontend::js/activity": frameworkPath("packages/module-modern-frontend/src/view/frontend/web/js/activity.ts"),
             "MageObsidian_ModernFrontend::js/customer-data": fileURLToPath(
                 new URL("./src/Test/Js/stubs/customerData.ts", import.meta.url),
+            ),
+            "MageObsidian_ModernFrontend::js/customer-sections": fileURLToPath(
+                new URL("./src/Test/Js/stubs/customerData.ts", import.meta.url),
+            ),
+            "MageObsidian_ModernFrontend::js/derived": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/derived.ts",
+            ),
+            "MageObsidian_ModernFrontend::js/section-reactivity": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/section-reactivity.ts",
+            ),
+            "MageObsidian_Storefront::js/cart-contract": fileURLToPath(
+                new URL("../module-storefront/src/view/frontend/web/js/cart-contract.ts", import.meta.url),
             ),
             "MageObsidian_Storefront::js/useCart": fileURLToPath(
                 new URL("./src/Test/Js/stubs/useCart.ts", import.meta.url),

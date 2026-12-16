@@ -23,6 +23,7 @@
                    template="Magento_Checkout::cart/mini-cart.twig">
                 <arguments>
                     <argument name="settings" xsi:type="object">MageObsidian\Checkout\ViewModel\MiniCartSettings</argument>
+                    <argument name="header_mode" xsi:type="object">MageObsidian\Storefront\ViewModel\HeaderMode</argument>
                 </arguments>
             </block>
         </referenceContainer>

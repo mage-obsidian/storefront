@@ -34,8 +34,20 @@ export default defineConfig({
             "MageObsidian_ModernFrontend::js/customer-data": fileURLToPath(
                 new URL("./src/Test/Js/stubs/customerData.ts", import.meta.url),
             ),
+            "MageObsidian_ModernFrontend::js/customer-sections": fileURLToPath(
+                new URL("./src/Test/Js/stubs/customerData.ts", import.meta.url),
+            ),
+            "MageObsidian_ModernFrontend::js/derived": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/derived.ts",
+            ),
+            "MageObsidian_ModernFrontend::js/section-reactivity": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/section-reactivity.ts",
+            ),
             "MageObsidian_ModernFrontend::js/events": fileURLToPath(
                 new URL("./src/Test/Js/stubs/events.ts", import.meta.url),
+            ),
+            "MageObsidian_Storefront::js/cart-contract": fileURLToPath(
+                new URL("./src/view/frontend/web/js/cart-contract.ts", import.meta.url),
             ),
             "MageObsidian_Storefront::js/map": fileURLToPath(
                 new URL("./src/view/frontend/web/js/map.ts", import.meta.url),
@@ -54,6 +66,9 @@ export default defineConfig({
             ),
             "MageObsidian_Storefront::js/analytics-dom": fileURLToPath(
                 new URL("./src/view/frontend/web/js/analytics-dom.ts", import.meta.url),
+            ),
+            "MageObsidian_Storefront::js/prerender": fileURLToPath(
+                new URL("./src/view/frontend/web/js/prerender.ts", import.meta.url),
             ),
             "MageObsidian_Storefront::js/deferred-scripts": fileURLToPath(
                 new URL("./src/view/frontend/web/js/deferred-scripts.ts", import.meta.url),
@@ -112,6 +127,9 @@ export default defineConfig({
             "MageObsidian_Storefront::js/search-events": fileURLToPath(
                 new URL("./src/view/frontend/web/js/search-events.ts", import.meta.url),
             ),
+            "MageObsidian_Storefront::js/notification-routing": fileURLToPath(
+                new URL("./src/view/frontend/web/js/notification-routing.ts", import.meta.url),
+            ),
             "MageObsidian_Storefront::js/notifications": fileURLToPath(
                 new URL("./src/view/frontend/web/js/notifications.ts", import.meta.url),
             ),
@@ -120,6 +138,15 @@ export default defineConfig({
             ),
             "MageObsidian_Storefront::js/digitNudge": fileURLToPath(
                 new URL("./src/view/frontend/web/js/digitNudge.ts", import.meta.url),
+            ),
+            "MageObsidian_Storefront::js/search-suggest": fileURLToPath(
+                new URL("./src/view/frontend/web/js/search-suggest.ts", import.meta.url),
+            ),
+            "MageObsidian_Storefront::js/toast-loader": fileURLToPath(
+                new URL("./src/view/frontend/web/js/toast-loader.ts", import.meta.url),
+            ),
+            "MageObsidian_ModernFrontend::js/island-runtime": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/island-runtime.ts",
             ),
             "MageObsidian_Storefront::js/viewTransitions": fileURLToPath(
                 new URL("./src/view/frontend/web/js/viewTransitions.ts", import.meta.url),
@@ -143,7 +170,7 @@ export default defineConfig({
             },
         },
         globals: true,
-        setupFiles: ["src/Test/Js/setup-safe-html.ts"],
+        setupFiles: ["src/Test/Js/setup-safe-html.ts", "src/Test/Js/setup-reactivity.ts"],
         include: [
             "src/view/frontend/web/**/*.test.{js,ts}",
             "src/view/frontend/runtime/**/*.test.{js,ts}",

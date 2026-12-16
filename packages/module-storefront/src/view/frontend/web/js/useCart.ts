@@ -13,10 +13,11 @@
  */
 import { requireCookies } from 'mage-obsidian/runtime/cookies.ts';
 import { store } from 'mage-obsidian/runtime/store.ts';
-import { computed } from 'vue';
-import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
+import { customerSections } from 'MageObsidian_ModernFrontend::js/customer-sections';
+import { derive } from 'MageObsidian_ModernFrontend::js/derived';
 import events from 'MageObsidian_ModernFrontend::js/events';
 import { list, num, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
+import { CART_DOMAIN, CartOperation } from 'MageObsidian_Storefront::js/cart-contract';
 import { emitAnalytics, type AnalyticsItem } from 'MageObsidian_Storefront::js/analytics-events';
 import {
     MutationPhase,
@@ -40,15 +41,7 @@ export interface CartResult {
     announced?: boolean;
 }
 
-export const CART_DOMAIN = 'cart';
-
-export const CartOperation = {
-    Add: 'add',
-    UpdateQty: 'update_qty',
-    RemoveItem: 'remove_item',
-} as const;
-
-export type CartOperation = (typeof CartOperation)[keyof typeof CartOperation];
+export { CART_DOMAIN, CartOperation };
 
 export type CartEvent = MutationEvent<CartOperation, CartResult>;
 
@@ -320,10 +313,10 @@ async function readBackUrl(response: Response): Promise<string> {
 }
 
 export function useCart() {
-    const customerData = useCustomerData();
+    const customerData = customerSections();
     const ux = readUxRuntimeConfig();
 
-    const count = computed(() => Number(customerData.section(CART_SECTION)?.[SUMMARY_COUNT] ?? 0));
+    const count = derive(() => Number(customerData.section(CART_SECTION)?.[SUMMARY_COUNT] ?? 0));
 
     /**
      * Move the badge before the server answers. No rollback: `post` always

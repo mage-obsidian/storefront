@@ -34,6 +34,7 @@ class NavOverflow implements ArgumentInterface
     private const string DEFAULT_MORE_LABEL = 'More';
     private const float DEFAULT_MORE_EXTRA = 18.0;
     private const float DEFAULT_GAP = 24.0;
+    private const float GLYPH_ADVANCE = 0.6;
 
     /**
      * @param array<int, array<string, mixed>> $items
@@ -154,7 +155,7 @@ class NavOverflow implements ArgumentInterface
 
     private function unit(float $tracking): string
     {
-        return $tracking > 0.0 ? sprintf('(1ch + %sem)', $this->number($tracking)) : '1ch';
+        return sprintf('%sem', $this->number(self::GLYPH_ADVANCE + max($tracking, 0.0)));
     }
 
     private function length(int $cells, float $pixels, string $unit): string

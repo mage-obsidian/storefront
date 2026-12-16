@@ -2,7 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { sendAll, whenIdle } from "./report-beacons";
 
 const VIEW_URL = "https://shop.test/reports/report_product/view";
@@ -113,5 +113,58 @@ describe("idle scheduling", () => {
         expect(idle).toHaveBeenCalledTimes(1);
         (idle.mock.calls[0] as unknown as [() => void])[0]();
         expect(task).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("a prepared page", () => {
+    const sentRequests = (): ReturnType<typeof vi.fn> => {
+        const request = vi.fn(() => Promise.resolve(new Response("{}")));
+        vi.stubGlobal("fetch", request);
+        Object.defineProperty(navigator, "sendBeacon", { value: () => false, configurable: true });
+        vi.stubGlobal("requestIdleCallback", (task: () => void) => task());
+        return request;
+    };
+
+    beforeEach(() => {
+        vi.resetModules();
+        document.body.innerHTML = "";
+        window.localStorage.clear();
+        document.cookie = "form_key=KEY123; path=/";
+    });
+
+    afterEach(() => {
+        Reflect.deleteProperty(document, "prerendering");
+        vi.unstubAllGlobals();
+    });
+
+    it("reports no view until the visitor opens it", async () => {
+        const request = sentRequests();
+        Object.defineProperty(document, "prerendering", { value: true, configurable: true });
+        marker({ "data-report-beacon": "product-view", "data-url": VIEW_URL, "data-product-id": "42" });
+
+        await import("./report-beacons");
+
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    it("reports the view once the visitor opens it", async () => {
+        const request = sentRequests();
+        Object.defineProperty(document, "prerendering", { value: true, configurable: true });
+        marker({ "data-report-beacon": "product-view", "data-url": VIEW_URL, "data-product-id": "42" });
+
+        await import("./report-beacons");
+        Object.defineProperty(document, "prerendering", { value: false, configurable: true });
+        document.dispatchEvent(new Event("prerenderingchange"));
+
+        expect(request).toHaveBeenCalledTimes(1);
+    });
+
+    it("reports a view immediately on a page that was not prepared", async () => {
+        const request = sentRequests();
+        marker({ "data-report-beacon": "product-view", "data-url": VIEW_URL, "data-product-id": "42" });
+
+        await import("./report-beacons");
+
+        expect(request).toHaveBeenCalledTimes(1);
     });
 });

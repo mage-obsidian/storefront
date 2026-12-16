@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { resetStore } from "mage-obsidian/runtime/store.ts";
 import events, { __reset as __resetEvents } from "MageObsidian_ModernFrontend::js/events";
 import { onAnalytics, resetAnalyticsBus, type AnalyticsEnvelope } from "./analytics-events.ts";
-import { bindAnalyticsDom, resetAnalyticsDom, scanAnalyticsDom } from "./analytics-dom.ts";
+import { bindAnalyticsDom, resetAnalyticsDom, scanAnalyticsDom, startAnalyticsDom } from "./analytics-dom.ts";
 
 function setSiteCurrency(code = "USD"): void {
     resetStore();
@@ -375,6 +375,65 @@ describe("analytics-dom", () => {
 
         expect(received).toHaveLength(2);
         expect(received[1].event === "analytics:view_item_list" && received[1].payload.listName).toBe("Page 2");
+        off();
+    });
+});
+
+describe("analytics-dom on a prepared page", () => {
+    const purchaseBlock = `
+        <script type="application/json" data-analytics-purchase>
+            {"transactionId":"000000123","currency":"EUR","value":50,"items":[{"id":"12","sku":"24-MB01","name":"Joust Duffle Bag","price":50,"quantity":1}]}
+        </script>
+    `;
+
+    afterEach(() => {
+        Reflect.deleteProperty(document, "prerendering");
+    });
+
+    it("records nothing while the browser is still preparing the page", async () => {
+        Object.defineProperty(document, "prerendering", { value: true, configurable: true });
+        document.body.innerHTML = purchaseBlock;
+        const received: AnalyticsEnvelope[] = [];
+        const off = onAnalytics((entry) => {
+            received.push(entry);
+        });
+
+        startAnalyticsDom(document);
+        await Promise.resolve();
+
+        expect(received).toHaveLength(0);
+        off();
+    });
+
+    it("records once, when the visitor opens the page", async () => {
+        Object.defineProperty(document, "prerendering", { value: true, configurable: true });
+        document.body.innerHTML = purchaseBlock;
+        const received: AnalyticsEnvelope[] = [];
+        const off = onAnalytics((entry) => {
+            received.push(entry);
+        });
+
+        startAnalyticsDom(document);
+        Object.defineProperty(document, "prerendering", { value: false, configurable: true });
+        document.dispatchEvent(new Event("prerenderingchange"));
+        document.dispatchEvent(new Event("prerenderingchange"));
+        await Promise.resolve();
+
+        expect(received.map((entry) => entry.event)).toEqual(["analytics:purchase"]);
+        off();
+    });
+
+    it("records at once on a page that was not prepared", async () => {
+        document.body.innerHTML = purchaseBlock;
+        const received: AnalyticsEnvelope[] = [];
+        const off = onAnalytics((entry) => {
+            received.push(entry);
+        });
+
+        startAnalyticsDom(document);
+        await Promise.resolve();
+
+        expect(received.map((entry) => entry.event)).toEqual(["analytics:purchase"]);
         off();
     });
 });

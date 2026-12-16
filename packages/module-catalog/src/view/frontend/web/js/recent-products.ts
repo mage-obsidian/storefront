@@ -2,8 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { watch } from "vue";
-import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { customerSections } from "MageObsidian_ModernFrontend::js/customer-sections";
 import { readConfig, recentIds, serverEntries, type Entry, type RecentKind } from "MageObsidian_Catalog::js/recently";
 
 const WIDGET = "[data-recent-products]";
@@ -87,14 +86,10 @@ function start(): void {
     if (!document.querySelector(WIDGET)) {
         return;
     }
-    const customerData = useCustomerData();
+    const customerData = customerSections();
     const remote = (kind: RecentKind): Entry[] =>
         serverEntries(customerData.section(SECTIONS[kind])?.items);
-    void fillWidgets({ remote });
-    watch(
-        () => [customerData.section(SECTIONS.viewed), customerData.section(SECTIONS.compared)],
-        () => void fillWidgets({ remote }),
-    );
+    customerData.watchSections([SECTIONS.viewed, SECTIONS.compared], () => void fillWidgets({ remote }));
 }
 
 start();

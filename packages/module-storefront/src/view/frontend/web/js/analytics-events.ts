@@ -105,6 +105,38 @@ export interface AnalyticsSelectPromotionEvent {
     items?: AnalyticsItem[];
 }
 
+export type AnalyticsVitalsMetric = 'LCP' | 'INP' | 'CLS';
+export type AnalyticsVitalsRating = 'good' | 'needs-improvement' | 'poor';
+export type AnalyticsPageType =
+    | 'home'
+    | 'category'
+    | 'product'
+    | 'cart'
+    | 'checkout'
+    | 'search'
+    | 'cms'
+    | 'account'
+    | 'other';
+export type AnalyticsVitalsNavigation = 'navigate' | 'reload' | 'back-forward-cache' | 'prerender';
+
+export interface AnalyticsVitalsDetail {
+    eventType: string;
+    inputDelay: number;
+    processingTime: number;
+    presentationDelay: number;
+}
+
+export interface AnalyticsWebVitalsEvent {
+    schema: 1;
+    metric: AnalyticsVitalsMetric;
+    value: number;
+    rating: AnalyticsVitalsRating;
+    pageType: AnalyticsPageType;
+    navigation: AnalyticsVitalsNavigation;
+    target?: string;
+    detail?: AnalyticsVitalsDetail;
+}
+
 export interface AnalyticsEventMap {
     'analytics:view_item_list': AnalyticsViewItemListEvent;
     'analytics:select_item': AnalyticsSelectItemEvent;
@@ -116,6 +148,7 @@ export interface AnalyticsEventMap {
     'analytics:purchase': AnalyticsPurchaseEvent;
     'analytics:view_promotion': AnalyticsViewPromotionEvent;
     'analytics:select_promotion': AnalyticsSelectPromotionEvent;
+    'analytics:web_vitals': AnalyticsWebVitalsEvent;
 }
 
 declare module 'mage-obsidian/runtime/eventManager.ts' {
@@ -135,6 +168,7 @@ export const ANALYTICS_EVENTS: readonly AnalyticsEventName[] = [
     'analytics:purchase',
     'analytics:view_promotion',
     'analytics:select_promotion',
+    'analytics:web_vitals',
 ] as const;
 
 export type AnalyticsInput<K extends AnalyticsEventName> = Omit<AnalyticsEventMap[K], 'schema'> & {
@@ -163,6 +197,57 @@ function sanitizeFinite(value: number, fallback = 0): number {
 
 function sanitizeOptionalString(value: string | undefined): string | undefined {
     return typeof value === 'string' && value !== '' ? value : undefined;
+}
+
+const VITALS_METRICS: readonly AnalyticsVitalsMetric[] = ['LCP', 'INP', 'CLS'];
+const VITALS_RATINGS: readonly AnalyticsVitalsRating[] = ['good', 'needs-improvement', 'poor'];
+const VITALS_PAGE_TYPES: readonly AnalyticsPageType[] = [
+    'home',
+    'category',
+    'product',
+    'cart',
+    'checkout',
+    'search',
+    'cms',
+    'account',
+    'other',
+];
+const VITALS_NAVIGATIONS: readonly AnalyticsVitalsNavigation[] = [
+    'navigate',
+    'reload',
+    'back-forward-cache',
+    'prerender',
+];
+const VITALS_TARGET = /^[a-z][a-z0-9-]*(#[A-Za-z0-9_-]+)?(\.[A-Za-z0-9_-]+)*$/;
+const VITALS_TARGET_MAX_LENGTH = 100;
+const VITALS_EVENT_TYPE = /^[a-z]{1,30}$/;
+
+function pick<T extends string>(allowed: readonly T[], value: unknown, fallback: T): T {
+    return allowed.includes(value as T) ? (value as T) : fallback;
+}
+
+function sanitizeVitalsValue(metric: AnalyticsVitalsMetric, value: number): number {
+    const finite = Math.max(sanitizeFinite(value), 0);
+    return metric === 'CLS' ? Math.round(finite * 10000) / 10000 : Math.round(finite);
+}
+
+function sanitizeVitalsTarget(target: string | undefined): string | undefined {
+    return typeof target === 'string' && target.length <= VITALS_TARGET_MAX_LENGTH && VITALS_TARGET.test(target)
+        ? target
+        : undefined;
+}
+
+function sanitizeVitalsDetail(detail: AnalyticsVitalsDetail | undefined): AnalyticsVitalsDetail | undefined {
+    if (!detail || typeof detail.eventType !== 'string' || !VITALS_EVENT_TYPE.test(detail.eventType)) {
+        return undefined;
+    }
+    const milliseconds = (value: number): number => Math.round(Math.max(sanitizeFinite(value), 0));
+    return {
+        eventType: detail.eventType,
+        inputDelay: milliseconds(detail.inputDelay),
+        processingTime: milliseconds(detail.processingTime),
+        presentationDelay: milliseconds(detail.presentationDelay),
+    };
 }
 
 function sanitizeItem(item: AnalyticsItem): AnalyticsItem {
@@ -299,6 +384,23 @@ function sanitizePayload(
                 shipping: sanitizeFinite(raw.shipping),
                 ...(coupon !== undefined ? { coupon } : {}),
                 items: sanitizeItems(raw.items ?? []),
+            };
+            return Object.freeze(out);
+        }
+        case 'analytics:web_vitals': {
+            const raw = input as AnalyticsInput<'analytics:web_vitals'>;
+            const metric = pick(VITALS_METRICS, raw.metric, 'LCP');
+            const target = sanitizeVitalsTarget(raw.target);
+            const detail = sanitizeVitalsDetail(raw.detail);
+            const out: AnalyticsWebVitalsEvent = {
+                schema: ANALYTICS_SCHEMA_VERSION,
+                metric,
+                value: sanitizeVitalsValue(metric, raw.value),
+                rating: pick(VITALS_RATINGS, raw.rating, 'poor'),
+                pageType: pick(VITALS_PAGE_TYPES, raw.pageType, 'other'),
+                navigation: pick(VITALS_NAVIGATIONS, raw.navigation, 'navigate'),
+                ...(target !== undefined ? { target } : {}),
+                ...(detail !== undefined ? { detail: Object.freeze(detail) } : {}),
             };
             return Object.freeze(out);
         }

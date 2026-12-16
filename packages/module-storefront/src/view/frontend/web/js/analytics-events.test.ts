@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 
 describe("analytics-events", () => {
-    it("emits all ten schema: 1 ecommerce events onto eventManager in display currency", async () => {
+    it("emits all schema: 1 events onto eventManager in display currency", async () => {
         const observed: string[] = [];
         for (const name of ANALYTICS_EVENTS) {
             events.observe(name, (payload) => {
@@ -94,6 +94,13 @@ describe("analytics-events", () => {
             promotionName: "Spring Gear",
             creativeName: "Banner",
             creativeSlot: "home-top",
+        });
+        await emitAnalytics("analytics:web_vitals", {
+            metric: "LCP",
+            value: 1800,
+            rating: "good",
+            pageType: "home",
+            navigation: "navigate",
         });
 
         expect(observed).toEqual([...ANALYTICS_EVENTS]);
@@ -253,5 +260,98 @@ describe("analytics-events", () => {
         releaseClaim();
         expect(isGoogleAnalyticsConsumerClaimed()).toBe(false);
         off();
+    });
+
+    describe("analytics:web_vitals", () => {
+        const base = {
+            metric: "INP" as const,
+            value: 312.6,
+            rating: "needs-improvement" as const,
+            pageType: "product" as const,
+            navigation: "navigate" as const,
+        };
+
+        it("keeps the measurement and rounds it", async () => {
+            const payload = await emitAnalytics("analytics:web_vitals", {
+                ...base,
+                target: "button#buy.btn.btn-primary",
+                detail: { eventType: "click", inputDelay: 10.4, processingTime: 50.6, presentationDelay: 90 },
+            });
+
+            expect(payload).toEqual({
+                schema: 1,
+                metric: "INP",
+                value: 313,
+                rating: "needs-improvement",
+                pageType: "product",
+                navigation: "navigate",
+                target: "button#buy.btn.btn-primary",
+                detail: { eventType: "click", inputDelay: 10, processingTime: 51, presentationDelay: 90 },
+            });
+        });
+
+        it("keeps four decimals for CLS", async () => {
+            const payload = await emitAnalytics("analytics:web_vitals", {
+                ...base,
+                metric: "CLS",
+                value: 0.123456,
+                rating: "needs-improvement",
+            });
+
+            expect(payload.value).toBe(0.1235);
+        });
+
+        it("falls back instead of carrying values outside the schema", async () => {
+            const payload = await emitAnalytics("analytics:web_vitals", {
+                metric: "TTFB",
+                value: Number.NaN,
+                rating: "great",
+                pageType: "/customer/account/",
+                navigation: "teleport",
+            } as never);
+
+            expect(payload).toEqual({
+                schema: 1,
+                metric: "LCP",
+                value: 0,
+                rating: "poor",
+                pageType: "other",
+                navigation: "navigate",
+            });
+        });
+
+        it.each([
+            "a text with spaces",
+            "img[src='https://shop.test/?token=1']",
+            "div#user@example.com",
+            `div.${"x".repeat(120)}`,
+            "<script>",
+        ])("drops a target that could carry page content: %s", async (target) => {
+            const payload = await emitAnalytics("analytics:web_vitals", { ...base, target });
+
+            expect(payload.target).toBeUndefined();
+        });
+
+        it("drops a detail whose event type is not a plain event name", async () => {
+            const payload = await emitAnalytics("analytics:web_vitals", {
+                ...base,
+                detail: { eventType: "click https://shop.test/?q=1", inputDelay: 1, processingTime: 1, presentationDelay: 1 },
+            });
+
+            expect(payload.detail).toBeUndefined();
+        });
+
+        it("never lets an address, a parameter, a text or an identifier through", async () => {
+            const payload = await emitAnalytics("analytics:web_vitals", {
+                ...base,
+                url: "https://shop.test/customer/account/?email=jane@example.com",
+                text: "Jane Doe",
+                customerId: 42,
+                email: "jane@example.com",
+            } as never);
+
+            expect(JSON.stringify(payload)).not.toMatch(/shop\.test|jane|Jane|42|@/);
+            expect(Object.keys(payload).sort()).toEqual(["metric", "navigation", "pageType", "rating", "schema", "value"]);
+        });
     });
 });

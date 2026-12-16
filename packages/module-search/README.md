@@ -86,10 +86,17 @@ reproduces the markup of a page that was never rendered that way.
 A swap is applied directly, never inside `document.startViewTransition`: that API
 puts a `::view-transition` layer over the whole page for the length of the
 animation and drops the clicks that land on it, which loses filter clicks made in
-quick succession. The only motion is a short opacity fade (Web Animations API) on
-the product cards that were not on the page before the swap. It never blocks the
-DOM or the pointer, and it is skipped under `prefers-reduced-motion` and in
-browsers without `Element.animate`.
+quick succession. Cards move with FLIP on the Web Animations API instead. Before
+the swap each `.product-item` is measured and keyed by its `product-item--<id>`
+class (falling back to `data-product-id`, then the link `href`). The swap is
+applied synchronously, so the DOM is clickable at once. Then every surviving card
+that changed position slides from where it was to where it is (280 ms,
+`cubic-bezier(0.2, 0, 0, 1)`), and every card that was not there before fades and
+scales in (220 ms). A card that did not move is left alone. A swap that arrives
+mid-animation measures the card where it is on screen and cancels the running
+animation, so quick consecutive clicks re-target smoothly. Nothing blocks the DOM
+or the pointer; the motion is skipped under `prefers-reduced-motion`, while a
+modal dialog is open and in browsers without `Element.animate`.
 
 Navigating to a product from a listing is a separate matter: that is a full page
 navigation and keeps its cross-document view transition.

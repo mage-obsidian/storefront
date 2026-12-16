@@ -177,6 +177,8 @@
                    name="obsidian.navigation_progress"/>
             <block class="MageObsidian\Storefront\Block\AnalyticsDom"
                    name="obsidian.analytics_dom"/>
+            <block class="MageObsidian\Storefront\Block\Vitals"
+                   name="obsidian.vitals"/>
         </referenceContainer>
 
         <!-- Header quick-search island. Foundation chrome (present on every page),
@@ -189,6 +191,7 @@
                    as="search" template="Magento_Search::search-form.twig">
                 <arguments>
                     <argument name="search_form" xsi:type="object">MageObsidian\Storefront\ViewModel\SearchForm</argument>
+                    <argument name="header_mode" xsi:type="object">MageObsidian\Storefront\ViewModel\HeaderMode</argument>
                 </arguments>
             </block>
         </referenceBlock>

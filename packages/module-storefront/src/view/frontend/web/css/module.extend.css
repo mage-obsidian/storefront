@@ -90,6 +90,65 @@
   );
 }
 
+.toast-host[popover] {
+  inset: auto 0 0 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+}
+
+.dialog-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 2px solid var(--color-danger);
+  border-radius: var(--radius-edge, 0.25rem);
+  background: color-mix(in oklab, var(--color-danger) 8%, transparent);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  line-height: 1.375;
+}
+
+.dialog-notice[data-tone="warning"] {
+  border-inline-start-color: var(--color-sale);
+  background: color-mix(in oklab, var(--color-sale) 8%, transparent);
+}
+
+.dialog-notice__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dialog-notice__count {
+  color: var(--color-ash-500);
+}
+
+.dialog-notice[data-count="1"] .dialog-notice__count {
+  display: none;
+}
+
+.dialog-notice__dismiss {
+  flex: none;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 9999px;
+  color: var(--color-ash-500);
+  line-height: 1;
+}
+
+.dialog-notice__dismiss:hover,
+.dialog-notice__dismiss:focus-visible {
+  color: var(--color-ink);
+}
+
 .obsidian-toast-enter-from,
 .obsidian-toast-leave-to {
   opacity: 0;
@@ -140,6 +199,42 @@
   border: 1.5px solid transparent;
   border-top-color: var(--color-accent);
   animation: obsidian-spin 0.7s linear infinite;
+}
+
+.cart-count:not(.is-syncing) .cart-count__ring {
+  display: none;
+}
+
+.mo-badge:empty,
+.mo-badge[hidden] {
+  display: none;
+}
+
+:root[data-mo-count-cart="1"] .cart-count__badge:empty {
+  display: inline-flex;
+  counter-reset: mo-cart var(--mo-count-cart);
+}
+
+:root[data-mo-count-cart="1"] .cart-count__badge:empty::after {
+  content: counter(mo-cart);
+}
+
+:root[data-mo-count-wishlist="1"] .wishlist-count__badge:empty {
+  display: inline-flex;
+  counter-reset: mo-wishlist var(--mo-count-wishlist);
+}
+
+:root[data-mo-count-wishlist="1"] .wishlist-count__badge:empty::after {
+  content: counter(mo-wishlist);
+}
+
+:root[data-mo-count-compare="1"] .compare-count__badge:empty {
+  display: inline-flex;
+  counter-reset: mo-compare var(--mo-count-compare);
+}
+
+:root[data-mo-count-compare="1"] .compare-count__badge:empty::after {
+  content: counter(mo-compare);
 }
 
 .cart-count.is-syncing .cart-count__badge {

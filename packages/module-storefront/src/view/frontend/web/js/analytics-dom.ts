@@ -6,6 +6,7 @@ import { store } from "mage-obsidian/runtime/store.ts";
 import events from "MageObsidian_ModernFrontend::js/events";
 import { int, list, num, shape, text, type Decoded, type Decoder } from "MageObsidian_ModernFrontend::js/payload";
 import { emitAnalytics, type AnalyticsItem } from "MageObsidian_Storefront::js/analytics-events";
+import { whenActivated } from "MageObsidian_Storefront::js/prerender";
 
 const listDecoder = shape({
     listId: text(""),
@@ -368,12 +369,18 @@ export function resetAnalyticsDom(doc: Document | undefined = typeof document !=
     emittedTransactions.clear();
 }
 
+export function startAnalyticsDom(doc: Document = document): void {
+    whenActivated(() => {
+        if (doc.readyState === "loading") {
+            doc.addEventListener("DOMContentLoaded", () => {
+                bindAnalyticsDom(doc);
+            });
+        } else {
+            bindAnalyticsDom(doc);
+        }
+    }, doc);
+}
+
 if (typeof document !== "undefined") {
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", () => {
-            bindAnalyticsDom(document);
-        });
-    } else {
-        bindAnalyticsDom(document);
-    }
+    startAnalyticsDom(document);
 }

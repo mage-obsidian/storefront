@@ -2,7 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { customerSections } from "MageObsidian_ModernFrontend::js/customer-sections";
 import { bool, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
 import { requireCookies } from "mage-obsidian/runtime/cookies.ts";
 import ensureFormKey from "MageObsidian_Storefront::js/form-key-provider";
@@ -62,7 +62,7 @@ function withContext(url: string, context: string | undefined): string {
 }
 
 export function useAuth() {
-    const customerData = useCustomerData();
+    const customerData = customerSections();
 
     async function login(req: LoginRequest): Promise<LoginResult> {
         if (!requireCookies()) {

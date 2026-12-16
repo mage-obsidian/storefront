@@ -24,6 +24,9 @@ export default defineConfig({
             "MageObsidian_Storefront::js/currency": fileURLToPath(
                 new URL("../module-storefront/src/view/frontend/web/js/currency.ts", import.meta.url),
             ),
+            "MageObsidian_Storefront::js/prerender": fileURLToPath(
+                new URL("../module-storefront/src/view/frontend/web/js/prerender.ts", import.meta.url),
+            ),
             "MageObsidian_Storefront::js/form-key-provider": fileURLToPath(
                 new URL("../module-storefront/src/view/frontend/web/js/form-key-provider.ts", import.meta.url),
             ),
@@ -58,6 +61,15 @@ export default defineConfig({
             ),
             "MageObsidian_ModernFrontend::js/customer-data": fileURLToPath(
                 new URL("../module-storefront/src/Test/Js/stubs/customerData.ts", import.meta.url),
+            ),
+            "MageObsidian_ModernFrontend::js/customer-sections": fileURLToPath(
+                new URL("../module-storefront/src/Test/Js/stubs/customerData.ts", import.meta.url),
+            ),
+            "MageObsidian_ModernFrontend::js/derived": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/derived.ts",
+            ),
+            "MageObsidian_ModernFrontend::js/section-reactivity": frameworkPath(
+                "packages/module-modern-frontend/src/view/frontend/web/js/section-reactivity.ts",
             ),
             "MageObsidian_Catalog::js/product-options": fileURLToPath(
                 new URL("./src/view/frontend/web/js/product-options.ts", import.meta.url),

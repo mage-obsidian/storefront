@@ -23,7 +23,7 @@ import {
 } from "mage-obsidian/runtime/mutationEvent.ts";
 import { mountReCaptchaFields, resetToken } from "MageObsidian_Storefront::js/recaptcha";
 import { announce, readCookieMessages } from "MageObsidian_Storefront::js/session-messages";
-import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { customerSections } from "MageObsidian_ModernFrontend::js/customer-sections";
 import { ensureFormKey } from "MageObsidian_Storefront::js/form-key-provider";
 import { createCartQueue } from "MageObsidian_Checkout::js/cart-queue";
 import { checkoutDestination } from "MageObsidian_Checkout::js/guest-checkout-gate";
@@ -53,7 +53,7 @@ const COUPON_CAPTCHA_FORM = "coupon_code";
 const WISHLIST_SECTION = "wishlist";
 
 const cart = useCart();
-const customerData = useCustomerData();
+const customerData = customerSections();
 
 const root = (): HTMLElement | null => document.querySelector<HTMLElement>(ROOT);
 const within = (el: Element | null | undefined): boolean => !!el && !!root()?.contains(el);

@@ -5,7 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { computed, nextTick, ref, onMounted, onBeforeUnmount } from "vue";
+import { computed, nextTick, ref, watch, onMounted, onBeforeUnmount } from "vue";
 import Icon from "MageObsidian_ModernFrontend::elements/Icon";
 import {
     LEGACY_TOAST_EVENT,
@@ -17,6 +17,14 @@ import {
     toastKey,
     type NotificationEvent,
 } from "MageObsidian_Storefront::js/notifications";
+import {
+    NotificationRoute,
+    activeModal,
+    deferUntilClose,
+    noticeRegion,
+    routeNotification,
+    showInRegion,
+} from "MageObsidian_Storefront::js/notification-routing";
 
 interface ToastItem extends NotificationEvent {
     id: number;
@@ -117,6 +125,33 @@ function arm(id: number, duration: number): void {
         remaining: duration,
         startedAt: Date.now(),
     });
+}
+
+function receive(event: Partial<NotificationEvent>): void {
+    if (!event.message) {
+        return;
+    }
+
+    const normalized: NotificationEvent = {
+        ...event,
+        message: event.message,
+        tone: event.tone ?? NotificationTone.Success,
+    };
+    const modal = activeModal();
+    const route = routeNotification(normalized, modal);
+
+    if (route === NotificationRoute.Toast || modal === null) {
+        show(normalized);
+        return;
+    }
+
+    const region = route === NotificationRoute.Dialog ? noticeRegion(modal) : null;
+    if (region) {
+        showInRegion(region, normalized, dismissLabel.value);
+        return;
+    }
+
+    deferUntilClose(modal, normalized, receive);
 }
 
 function show({
@@ -270,13 +305,57 @@ function onVisibilityChange(): void {
     }
 }
 
-const onLegacyToast = (event: Event): void => show((event as CustomEvent).detail ?? {});
+const onLegacyToast = (event: Event): void => receive((event as CustomEvent).detail ?? {});
+
+function openLayer(): void {
+    const element = host.value;
+    if (!element || typeof element.showPopover !== "function") {
+        return;
+    }
+    if (element.matches(":popover-open")) {
+        element.hidePopover();
+    }
+    element.showPopover();
+}
+
+function closeLayer(): void {
+    const element = host.value;
+    if (element && typeof element.hidePopover === "function" && element.matches(":popover-open")) {
+        element.hidePopover();
+    }
+}
+
+function onAfterLeave(): void {
+    if (toasts.value.length === 0) {
+        closeLayer();
+    }
+}
+
+function onPopoverToggle(event: Event): void {
+    const toggled = event.target;
+    if (toggled === host.value || toasts.value.length === 0) {
+        return;
+    }
+    if ((event as ToggleEvent).newState === "open" && toggled instanceof HTMLElement && toggled.hasAttribute("popover")) {
+        openLayer();
+    }
+}
+
+watch(
+    () => toasts.value.length,
+    (length, previous) => {
+        if (length > 0 && previous === 0) {
+            void nextTick(openLayer);
+        }
+    },
+);
 
 onMounted(() => {
-    unobserve = onNotification(show);
+    unobserve = onNotification(receive);
     window.addEventListener(LEGACY_TOAST_EVENT, onLegacyToast);
     document.addEventListener("keydown", onKeydown);
     document.addEventListener("visibilitychange", onVisibilityChange);
+    document.addEventListener("toggle", onPopoverToggle, true);
     if (document.hidden) {
         hold(HOLD_HIDDEN);
     }
@@ -287,12 +366,13 @@ onBeforeUnmount(() => {
     window.removeEventListener(LEGACY_TOAST_EVENT, onLegacyToast);
     document.removeEventListener("keydown", onKeydown);
     document.removeEventListener("visibilitychange", onVisibilityChange);
+    document.removeEventListener("toggle", onPopoverToggle, true);
     Array.from(countdowns.keys()).forEach(clearCountdown);
 });
 </script>
 
 <template>
-    <div ref="host" class="toast-host pointer-events-none fixed inset-x-0 bottom-0 flex flex-col items-center gap-2 px-4 sm:items-end print:hidden">
+    <div ref="host" popover="manual" class="toast-host pointer-events-none fixed inset-x-0 bottom-0 flex flex-col items-center gap-2 px-4 sm:items-end print:hidden">
         <div
             v-for="region in regions"
             :key="region.role"
@@ -301,7 +381,7 @@ onBeforeUnmount(() => {
             aria-atomic="true"
             class="relative flex w-full flex-col items-center gap-2 sm:items-end"
         >
-            <TransitionGroup name="obsidian-toast">
+            <TransitionGroup name="obsidian-toast" @after-leave="onAfterLeave">
                 <div
                     v-for="toast in region.items"
                     :key="toast.id"

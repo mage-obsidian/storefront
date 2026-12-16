@@ -23,6 +23,7 @@ import {
     createFragmentStyleAdopter,
     type FragmentStyleAdopter,
 } from 'MageObsidian_Storefront::js/fragment-styles';
+import { finishProgress, startProgress } from 'MageObsidian_Storefront::js/progress-events';
 import { createListingTransition, type SwapRunner } from 'MageObsidian_Search::js/listing-transition';
 
 const CONFIG_HOOK = 'data-obsidian-listing';
@@ -164,6 +165,7 @@ export function bindListingNavigator(config: NavigatorConfig, deps: NavigatorDep
 
         announce(MutationPhase.Before, url);
         busy(true);
+        startProgress();
 
         try {
             const response = await request(fragmentUrl(url), {
@@ -206,6 +208,7 @@ export function bindListingNavigator(config: NavigatorConfig, deps: NavigatorDep
             }
             here.assign(url);
         } finally {
+            finishProgress();
             if (ticket === token) {
                 busy(false);
                 inFlight = null;
