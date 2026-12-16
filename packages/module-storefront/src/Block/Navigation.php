@@ -17,6 +17,7 @@ use MageObsidian\ModernFrontend\ViewModel\Image;
 use MageObsidian\ModernFrontend\ViewModel\SchemaOrg;
 use MageObsidian\ModernFrontend\ViewModel\ViteResolver;
 use MageObsidian\Storefront\Model\Navigation\MenuTree;
+use MageObsidian\Storefront\ViewModel\HeaderMode;
 use Throwable;
 
 /**
@@ -58,6 +59,17 @@ class Navigation extends Template implements IdentityInterface
     public function getMaxDepth(): int
     {
         return max(1, (int)$this->getData('max_depth'));
+    }
+
+    public function getCacheKeyInfo(): array
+    {
+        $info = parent::getCacheKeyInfo();
+        $headerMode = $this->getData('header_mode');
+        if ($headerMode instanceof HeaderMode) {
+            $info['header_mode'] = $headerMode->getMode()->value;
+        }
+
+        return $info;
     }
 
     /**

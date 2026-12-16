@@ -32,6 +32,9 @@
                 <manifest_theme_color>#ffffff</manifest_theme_color>
                 <manifest_background_color>#ffffff</manifest_background_color>
             </seo>
+            <storefront>
+                <header_mode>native</header_mode>
+            </storefront>
             <navigation>
                 <retain>1</retain>
             </navigation>
