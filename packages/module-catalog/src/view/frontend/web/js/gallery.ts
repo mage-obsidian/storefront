@@ -20,8 +20,8 @@ import {
     type ProductGalleryChangeEvent,
 } from "MageObsidian_Catalog::js/catalog-events";
 
-const SWAP_SCOPE_CLASS = "pdp-gallery-swap";
 const DECODE_BUDGET = 400;
+const FADE_DURATION = 320;
 
 const prefersReducedMotion = (): boolean =>
     typeof window.matchMedia === "function" &&
@@ -147,21 +147,32 @@ function init(): void {
         }
     }
 
-    // The transition snapshots the new state one frame after the callback: an
-    // image that has not decoded yet is captured as nothing, and the cross-fade
-    // lands on the frame's bare background instead of the photo.
+    let latestSwap = 0;
+
     function transition(mutate: () => void, sources: (string | null | undefined)[]): void {
-        if (typeof document.startViewTransition !== "function" || prefersReducedMotion()) {
+        const ticket = ++latestSwap;
+        const host = main!.parentElement;
+        if (!host || typeof main!.animate !== "function" || prefersReducedMotion()) {
             mutate();
             return;
         }
         void within(decoded(sources), DECODE_BUDGET).then(() => {
-            // Without the scope class the whole viewport is captured as `root` and
-            // cross-faded with itself, tinting the page for the length of the swap.
-            const documentRoot = document.documentElement;
-            documentRoot.classList.add(SWAP_SCOPE_CLASS);
-            const release = () => documentRoot.classList.remove(SWAP_SCOPE_CLASS);
-            document.startViewTransition(mutate).finished.then(release, release);
+            if (ticket !== latestSwap) {
+                return;
+            }
+            const ghost = main!.cloneNode(true) as HTMLImageElement;
+            ghost.removeAttribute("data-gallery-main");
+            ghost.setAttribute("alt", "");
+            ghost.setAttribute("aria-hidden", "true");
+            ghost.classList.add("absolute", "inset-0", "pointer-events-none");
+            host.classList.add("relative");
+            main!.after(ghost);
+            mutate();
+            const dispose = () => ghost.remove();
+            ghost.animate({ opacity: [1, 0] }, { duration: FADE_DURATION, easing: "ease-out" }).finished.then(
+                dispose,
+                dispose,
+            );
         });
     }
 
@@ -171,6 +182,7 @@ function init(): void {
         srcset: string | undefined,
     ): void {
         if (!large || main!.getAttribute("src") === large) {
+            latestSwap++;
             return;
         }
         transition(() => applyMain(large, label ?? null, srcset ?? null), [large]);

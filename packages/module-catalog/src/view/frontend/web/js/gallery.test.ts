@@ -10,6 +10,16 @@ import { init } from "./gallery";
 // strip rebuild, or reset). happy-dom has no startViewTransition, so swaps apply
 // synchronously.
 
+const nativeAnimate = Element.prototype.animate;
+
+beforeEach(() => {
+    Object.defineProperty(Element.prototype, "animate", { value: undefined, configurable: true, writable: true });
+});
+
+afterEach(() => {
+    Object.defineProperty(Element.prototype, "animate", { value: nativeAnimate, configurable: true, writable: true });
+});
+
 function setup() {
     document.body.innerHTML = `
         <div data-pdp>
@@ -123,27 +133,39 @@ describe("gallery enhancer", () => {
     });
 });
 
-describe("gallery enhancer under a view transition", () => {
+describe("gallery enhancer under a local fade", () => {
     let decodes;
-    let callbacks;
+    let resolvers;
+    let animations;
+    let startViewTransition;
 
     beforeEach(() => {
         decodes = [];
-        callbacks = [];
+        resolvers = {};
+        animations = [];
         class StubImage {
             set src(value) {
                 this.pending = value;
             }
             decode() {
                 decodes.push(this.pending);
-                return Promise.resolve();
+                return resolvers[this.pending]
+                    ? new Promise((resolve) => {
+                          resolvers[this.pending] = resolve;
+                      })
+                    : Promise.resolve();
             }
         }
         vi.stubGlobal("Image", StubImage);
-        document.startViewTransition = (callback) => {
-            callbacks.push(callback);
-            callback();
-            return { finished: Promise.resolve() };
+        startViewTransition = vi.fn();
+        document.startViewTransition = startViewTransition;
+        HTMLImageElement.prototype.animate = function (keyframes, options) {
+            let finish;
+            const finished = new Promise((resolve) => {
+                finish = resolve;
+            });
+            animations.push({ target: this, keyframes, options, finish });
+            return { finished };
         };
         setup();
     });
@@ -151,27 +173,65 @@ describe("gallery enhancer under a view transition", () => {
     afterEach(() => {
         vi.unstubAllGlobals();
         delete document.startViewTransition;
+        delete HTMLImageElement.prototype.animate;
     });
 
-    it("decodes the incoming image before opening the transition", async () => {
+    const ghosts = () => document.querySelectorAll('[aria-hidden="true"][class*="inset-0"]');
+
+    it("never opens a document view transition", async () => {
         document.querySelectorAll("[data-gallery-thumb]")[1].click();
 
-        expect(decodes).toEqual(["/b.jpg"]);
-        expect(callbacks).toHaveLength(0);
-
-        await vi.waitFor(() => expect(callbacks).toHaveLength(1));
+        await vi.waitFor(() => expect(animations).toHaveLength(1));
+        expect(startViewTransition).not.toHaveBeenCalled();
         expect(document.querySelector("[data-gallery-main]").getAttribute("src")).toBe("/b.jpg");
     });
 
-    it("decodes the variant's thumbs too, and rebuilds the strip inside the transition", async () => {
+    it("fades a decorative clone of the previous image and removes it when done", async () => {
+        document.querySelectorAll("[data-gallery-thumb]")[1].click();
+
+        await vi.waitFor(() => expect(animations).toHaveLength(1));
+        const [ghost] = ghosts();
+        expect(ghost.getAttribute("src")).toBe("/a.jpg");
+        expect(ghost.getAttribute("alt")).toBe("");
+        expect(ghost.hasAttribute("data-gallery-main")).toBe(false);
+        expect(ghost.classList.contains("pointer-events-none")).toBe(true);
+        expect(ghost.parentElement.classList.contains("relative")).toBe(true);
+        expect(animations[0].keyframes).toEqual({ opacity: [1, 0] });
+        expect(animations[0].options.duration).toBe(320);
+
+        animations[0].finish();
+        await vi.waitFor(() => expect(ghosts()).toHaveLength(0));
+    });
+
+    it("decodes the variant's thumbs too and rebuilds the strip", async () => {
         fireVariant({ large: "/red-main.jpg", label: "Red", tiles: variantTiles });
 
         expect([...new Set(decodes)]).toEqual(["/red-main.jpg", "/red-t1.jpg", "/red-t2.jpg", "/red-t3.jpg"]);
         expect(document.querySelectorAll("[data-gallery-thumb]")).toHaveLength(2);
 
-        await vi.waitFor(() => expect(callbacks.length).toBeGreaterThan(0));
+        await vi.waitFor(() => expect(animations.length).toBeGreaterThan(0));
         expect(document.querySelectorAll("[data-gallery-thumb]")).toHaveLength(3);
         expect(document.querySelector("[data-gallery-main]").getAttribute("src")).toBe("/red-main.jpg");
+    });
+
+    it("keeps the last choice when an earlier image decodes later", async () => {
+        resolvers["/b.jpg"] = true;
+        const thumbs = document.querySelectorAll("[data-gallery-thumb]");
+        thumbs[1].click();
+        thumbs[0].click();
+        resolvers["/b.jpg"]();
+
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(document.querySelector("[data-gallery-main]").getAttribute("src")).toBe("/a.jpg");
+        expect(animations).toHaveLength(0);
+    });
+
+    it("swaps without a fade under reduced motion", () => {
+        vi.stubGlobal("matchMedia", () => ({ matches: true }));
+        document.querySelectorAll("[data-gallery-thumb]")[1].click();
+
+        expect(document.querySelector("[data-gallery-main]").getAttribute("src")).toBe("/b.jpg");
+        expect(animations).toHaveLength(0);
     });
 
     it("swaps anyway when the image never decodes", async () => {

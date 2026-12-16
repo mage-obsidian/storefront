@@ -504,7 +504,22 @@ describe("ProductForm swatch types", () => {
             await flushPromises();
         }
 
-        it("shows nothing until a variant resolves", () => {
+        it("renders exactly one stock line before and after a variant resolves", async () => {
+            const wrapper = build({
+                variantStock: stock,
+                initialStock: JSON.stringify({ inStock: true, left: null }),
+            });
+
+            expect(wrapper.findAll("[data-variant-stock]")).toHaveLength(1);
+            expect(wrapper.find("[data-variant-stock]").attributes("data-stock-state")).toBe("in");
+
+            await pick(wrapper, "5", "7");
+
+            expect(wrapper.findAll("[data-variant-stock]")).toHaveLength(1);
+            expect(wrapper.find("[data-variant-stock]").attributes("data-stock-state")).toBe("low");
+        });
+
+        it("renders no stock line when the product exposes no stock state", () => {
             expect(build({ variantStock: stock }).find("[data-variant-stock]").exists()).toBe(false);
         });
 
