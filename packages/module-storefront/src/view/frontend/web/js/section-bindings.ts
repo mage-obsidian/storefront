@@ -12,6 +12,7 @@ import { digitNudge } from "MageObsidian_Storefront::js/digitNudge";
 export const COUNT_ATTRIBUTE = "data-section-count";
 export const TEXT_ATTRIBUTE = "data-section-text";
 export const LABEL_ATTRIBUTE = "data-section-label";
+export const PRICE_ATTRIBUTE = "data-section-price";
 export const TEMPLATE_ATTRIBUTE = "data-section-template";
 export const BUSY_ATTRIBUTE = "data-section-busy";
 export const COUNT_TOKEN = "{count}";
@@ -66,6 +67,17 @@ export function readText(value: unknown): string | null {
     return decoded === null || decoded === "" ? null : decoded;
 }
 
+export function readPrice(value: unknown): string | null {
+    const markup = decodeText(value);
+    if (markup === null || markup === "") {
+        return null;
+    }
+    const body = new DOMParser().parseFromString(markup, "text/html").body;
+    const amount = (body.querySelector(".price")?.textContent ?? body.textContent ?? "").replace(/\s+/g, " ").trim();
+
+    return amount === "" ? null : amount;
+}
+
 export function renderLabel(template: string, count: number): string {
     return template.split(COUNT_TOKEN).join(String(count));
 }
@@ -105,6 +117,19 @@ function textBinding(element: HTMLElement, target: SectionPath): Binding {
     };
 }
 
+function priceBinding(element: HTMLElement, target: SectionPath): Binding {
+    return {
+        element,
+        target,
+        apply(value) {
+            const next = readPrice(value);
+            if (next !== null && element.textContent !== next) {
+                element.textContent = next;
+            }
+        },
+    };
+}
+
 function labelBinding(element: HTMLElement, target: SectionPath): Binding {
     let written = false;
 
@@ -135,6 +160,7 @@ function collect(root: ParentNode): Binding[] {
     const kinds: Array<[string, (element: HTMLElement, target: SectionPath) => Binding]> = [
         [COUNT_ATTRIBUTE, countBinding],
         [TEXT_ATTRIBUTE, textBinding],
+        [PRICE_ATTRIBUTE, priceBinding],
         [LABEL_ATTRIBUTE, labelBinding],
     ];
     for (const [attribute, create] of kinds) {

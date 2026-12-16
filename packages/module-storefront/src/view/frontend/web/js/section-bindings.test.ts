@@ -9,6 +9,7 @@ import {
     bindSectionElements,
     parseBinding,
     readCount,
+    readPrice,
     readText,
     renderLabel,
     resolveValue,
@@ -186,6 +187,44 @@ describe("texts", () => {
         mount(`<span data-section-text="customer:firstname">Account</span>`);
 
         expect(document.querySelector("[data-section-text]")?.textContent).toBe("Account");
+    });
+});
+
+describe("prices", () => {
+    it("shows the amount of the price markup the platform renders, never the markup", () => {
+        stub.__setSection("cart", { subtotal: '<span class="price">$45.00</span><img src="x" onerror="alert(1)">' });
+
+        mount(`<span data-section-price="cart:subtotal">&nbsp;</span>`);
+
+        const element = document.querySelector("[data-section-price]") as HTMLElement;
+        expect(element.textContent).toBe("$45.00");
+        expect(element.children).toHaveLength(0);
+    });
+
+    it("takes the first amount when the subtotal carries both tax displays", () => {
+        stub.__setSection("cart", {
+            subtotal:
+                '<span class="price-excluding-tax"><span class="price">$45.00</span></span><span class="price-including-tax"><span class="price">$49.00</span></span>',
+        });
+
+        mount(`<span data-section-price="cart:subtotal"></span>`);
+
+        expect(document.querySelector("[data-section-price]")?.textContent).toBe("$45.00");
+    });
+
+    it("falls back to the plain text of a value with no price element", () => {
+        expect(readPrice("  $12.00 ")).toBe("$12.00");
+    });
+
+    it("leaves the server text when the value is missing, empty or invalid", () => {
+        stub.__setSection("cart", { subtotal: { amount: 1 } });
+
+        mount(`<span data-section-price="cart:subtotal">$0.00</span>`);
+
+        expect(document.querySelector("[data-section-price]")?.textContent).toBe("$0.00");
+        expect(readPrice("")).toBeNull();
+        expect(readPrice(undefined)).toBeNull();
+        expect(readPrice("<span></span>")).toBeNull();
     });
 });
 

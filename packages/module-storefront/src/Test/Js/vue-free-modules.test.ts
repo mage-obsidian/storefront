@@ -22,6 +22,8 @@ const MODULES = [
     "MageObsidian_Storefront::js/useCompare",
     "MageObsidian_Catalog::js/recent-products",
     "MageObsidian_Checkout::js/cart-page",
+    "MageObsidian_Checkout::js/minicart-shell",
+    "MageObsidian_Checkout::js/minicart-contract",
     "MageObsidian_Checkout::js/guest-checkout-gate",
     "MageObsidian_Customer::js/login-enhancer",
     "MageObsidian_Customer::js/useAuth",
