@@ -264,4 +264,51 @@ describe("a product added from the page", () => {
         expect(before.isConnected).toBe(true);
         expect(fetch).not.toHaveBeenCalled();
     });
+
+    describe("refresh without a view transition", () => {
+        const startViewTransition = vi.fn();
+
+        beforeEach(() => {
+            startViewTransition.mockReset();
+            Object.defineProperty(document, "startViewTransition", {
+                configurable: true,
+                writable: true,
+                value: startViewTransition,
+            });
+        });
+
+        afterEach(() => {
+            Reflect.deleteProperty(document, "startViewTransition");
+        });
+
+        it("never calls document.startViewTransition when it swaps the cart region", async () => {
+            const plus = document.querySelector('[data-cart-step="1"]');
+            plus.dispatchEvent(new Event("click", { bubbles: true }));
+            await vi.waitFor(() => expect(plus.isConnected).toBe(false));
+
+            expect(startViewTransition).not.toHaveBeenCalled();
+        });
+
+        it("swaps the region in the same task as the fetched markup arrives", async () => {
+            const plus = document.querySelector('[data-cart-step="1"]');
+            plus.dispatchEvent(new Event("click", { bubbles: true }));
+
+            await vi.waitFor(() => expect(plus.isConnected).toBe(false));
+            expect(document.querySelectorAll("[data-cart-root]")).toHaveLength(1);
+            expect(document.querySelector("[data-cart-root]").hasAttribute("aria-busy")).toBe(false);
+        });
+
+        it("chains rapid updates into settled refreshes without a view transition", async () => {
+            const input = document.querySelector("[data-cart-qty]");
+            for (const value of ["3", "4", "5"]) {
+                input.value = value;
+                input.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+
+            await vi.waitFor(() => expect(__calls.at(-1)).toMatchObject({ type: "updateItemQty", qty: 5 }));
+            await vi.waitFor(() => expect(document.querySelector("[data-cart-root]").hasAttribute("aria-busy")).toBe(false));
+
+            expect(startViewTransition).not.toHaveBeenCalled();
+        });
+    });
 });

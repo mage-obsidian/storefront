@@ -36,6 +36,7 @@ const props = defineProps({
     variantFpt: { type: String, default: "{}" },
     variantVideos: { type: String, default: "{}" },
     variantStock: { type: String, default: "{}" },
+    initialStock: { type: String, default: "{}" },
     labels: { type: Object, default: () => ({}) },
 });
 
@@ -52,6 +53,7 @@ const config = parse(props.config, {});
 const swatches = parse(props.swatches, {});
 const variantVideos = parse(props.variantVideos, {});
 const variantStock = parse(props.variantStock, {});
+const initialStock = parse(props.initialStock, {});
 const fpt = parse(props.variantFpt, {});
 const fptDisplay = fpt.display ?? {};
 const valid = config && config.attributes && Object.keys(config.attributes).length > 0;
@@ -184,7 +186,7 @@ const price = computed(() => {
 });
 
 const stockMessage = computed(() => {
-    const stock = variantId.value ? variantStock?.[variantId.value] : null;
+    const stock = variantId.value ? variantStock?.[variantId.value] : initialStock;
     if (!stock || typeof stock.inStock !== "boolean") {
         return null;
     }
@@ -403,10 +405,6 @@ async function add() {
             <span v-if="oldPrice" class="pdp__price-regular font-mono text-base text-ink-soft line-through">{{ oldPrice }}</span>
         </div>
 
-        <ul v-if="tierLines.length" class="prices-tier items">
-            <li v-for="line in tierLines" :key="line.key" class="item">{{ line.text }}</li>
-        </ul>
-
         <p
             v-if="stockMessage"
             class="pdp__variant-stock mb-4 font-mono text-xs text-ink-soft"
@@ -415,13 +413,6 @@ async function add() {
             aria-live="polite"
         >
             {{ stockMessage.text }}
-        </p>
-
-        <ul v-if="fptLines.length" class="pdp__fpt mb-4" data-fpt-lines>
-            <li v-for="line in fptLines" :key="line.key" class="pdp__fpt-line font-mono text-xs text-ink-soft">{{ line.text }}</li>
-        </ul>
-        <p v-if="fptFinal" class="pdp__fpt-final mb-4 font-mono text-sm text-ink" data-fpt-final>
-            {{ props.labels.fptFinal ?? "Final Price" }}: {{ fptFinal }}
         </p>
 
         <fieldset
@@ -500,5 +491,16 @@ async function add() {
                 <span v-if="adding" class="btn__spinner"></span>
             </button>
         </div>
+
+        <ul v-if="tierLines.length" class="prices-tier items mt-4">
+            <li v-for="line in tierLines" :key="line.key" class="item">{{ line.text }}</li>
+        </ul>
+
+        <ul v-if="fptLines.length" class="pdp__fpt mt-4" data-fpt-lines>
+            <li v-for="line in fptLines" :key="line.key" class="pdp__fpt-line font-mono text-xs text-ink-soft">{{ line.text }}</li>
+        </ul>
+        <p v-if="fptFinal" class="pdp__fpt-final mt-2 font-mono text-sm text-ink" data-fpt-final>
+            {{ props.labels.fptFinal ?? "Final Price" }}: {{ fptFinal }}
+        </p>
     </form>
 </template>

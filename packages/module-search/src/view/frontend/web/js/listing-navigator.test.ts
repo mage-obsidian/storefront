@@ -363,7 +363,7 @@ describe("bindListingNavigator", () => {
         teardown();
     });
 
-    it("puts the swap inside the transition and pushes only once it applied", async () => {
+    it("runs the swap through the runner and pushes only once it applied", async () => {
         const order: string[] = [];
         const pushState = vi.fn(() => order.push("push"));
         const transition = vi.fn(async (update: () => unknown) => {
@@ -381,40 +381,6 @@ describe("bindListingNavigator", () => {
         await settle();
 
         expect(order).toEqual(["open", "close", "push"]);
-        teardown();
-    });
-
-    it("tags the cards by which side of the swap they were on", async () => {
-        const marked = (id: string): string =>
-            document.getElementById(id)!.style.getPropertyValue("view-transition-class");
-        const cards = (ids: string[]): string =>
-            ids
-                .map(
-                    (id) =>
-                        `<li class="product-item" id="${id}"` +
-                        ` style="view-transition-name: product-${id}; view-transition-class: obsidian-card"></li>`,
-                )
-                .join("");
-
-        document.body.innerHTML = LISTING;
-        document.querySelector('[data-obsidian-section="listing"]')!.innerHTML +=
-            `<ol>${cards(["1", "2"])}</ol>`;
-        harness = mount(
-            jsonResponse({
-                sections: {
-                    listing: `<div data-obsidian-section="listing"><ol>${cards(["1", "3"])}</ol></div>`,
-                },
-            }),
-        );
-
-        click("filter");
-        await settle();
-
-        // 2 left with the old DOM, so its tag is only observable on the snapshot
-        // the browser had already taken; 1 survived and 3 arrived.
-        expect(marked("1")).toBe("obsidian-card");
-        expect(marked("3")).toBe("obsidian-card obsidian-card-enter");
-        expect(document.getElementById("2")).toBeNull();
         teardown();
     });
 });
