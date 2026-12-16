@@ -196,7 +196,6 @@ describe("MiniCartPanel", () => {
 
         await wrapper.get(`[aria-label="${LABELS.increase}"]`).trigger("click");
 
-        // Coalesced: the request trails the click by the stepper's debounce.
         await vi.waitFor(() =>
             expect(__calls.at(-1)).toEqual({
                 type: "updateItemQty",
