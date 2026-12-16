@@ -19,6 +19,7 @@ import {
 
 export const ADD_BEFORE = mutationEvent(CART_DOMAIN, CartOperation.Add, MutationPhase.Before);
 export const ADD_AFTER = mutationEvent(CART_DOMAIN, CartOperation.Add, MutationPhase.After);
+export const ISLAND_MARKER = "[data-mage-island]";
 export const CART_PAGE_ROOT = "[data-cart-root]";
 export const LIVE_REGION = "[data-minicart-live]";
 export const CHECKOUT_LINK = "[data-minicart-checkout]";
@@ -75,7 +76,8 @@ export const browserDeps: MinicartShellDeps = {
 
 export function bindMinicartShell(root: Document, deps: MinicartShellDeps): () => void {
     const dialog = root.querySelector<HTMLDialogElement>(MINICART_DIALOG);
-    const panel = dialog?.querySelector<HTMLElement>(MINICART_PANEL) ?? null;
+    const wrapper = dialog?.querySelector<HTMLElement>(MINICART_PANEL) ?? null;
+    const panel = wrapper?.querySelector<HTMLElement>(ISLAND_MARKER) ?? wrapper;
     if (!dialog || !panel) {
         return () => undefined;
     }

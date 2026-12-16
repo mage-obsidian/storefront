@@ -10,7 +10,7 @@ const PAGE = `
 <a href="/checkout/cart" data-minicart-trigger id="trigger"></a>
 <dialog id="minicart" data-minicart-dialog data-added-label="Added to your bag" data-load-failed="The bag could not be loaded">
     <p class="sr-only" role="status" data-minicart-live></p>
-    <div data-minicart-panel data-mage-island></div>
+    <div data-minicart-panel><div data-mage-island></div></div>
     <a data-minicart-checkout data-checkout-url="/checkout" data-sign-in-url="/customer/account/login" href="/checkout">Checkout</a>
 </dialog>`;
 
@@ -83,6 +83,29 @@ beforeEach(() => {
 afterEach(() => {
     vi.useRealTimers();
     document.body.innerHTML = "";
+});
+
+describe("panel marker", () => {
+    it("mounts the island marker inside the panel wrapper", async () => {
+        const { deps, mountPanel } = harness();
+        bindMinicartShell(document, deps);
+
+        click(trigger());
+        await flush();
+
+        expect(mountPanel).toHaveBeenCalledWith(document.querySelector("[data-mage-island]"));
+    });
+
+    it("falls back to the wrapper when it carries no marker", async () => {
+        document.querySelector("[data-mage-island]")?.remove();
+        const { deps, mountPanel } = harness();
+        bindMinicartShell(document, deps);
+
+        click(trigger());
+        await flush();
+
+        expect(mountPanel).toHaveBeenCalledWith(document.querySelector("[data-minicart-panel]"));
+    });
 });
 
 describe("opening", () => {
