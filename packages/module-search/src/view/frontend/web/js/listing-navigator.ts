@@ -23,14 +23,7 @@ import {
     createFragmentStyleAdopter,
     type FragmentStyleAdopter,
 } from 'MageObsidian_Storefront::js/fragment-styles';
-import {
-    CardRole,
-    cardNames,
-    createListingTransition,
-    incomingCardNames,
-    tagCards,
-    type SwapRunner,
-} from 'MageObsidian_Search::js/listing-transition';
+import { createListingTransition, type SwapRunner } from 'MageObsidian_Search::js/listing-transition';
 
 const CONFIG_HOOK = 'data-obsidian-listing';
 const NAV_SELECT = 'select[data-nav-select]';
@@ -194,21 +187,9 @@ export function bindListingNavigator(config: NavigatorConfig, deps: NavigatorDep
                 throw new Error('Listing fragment endpoint reported a failure.');
             }
 
-            const incoming = incomingCardNames(doc, sections);
-            const outgoing = cardNames(doc);
-            tagCards(doc, incoming, CardRole.Exit);
-
-            // Scrolled before the transition opens, so both snapshots share a
-            // viewport: a card that survives the filter then morphs a few
-            // hundred pixels instead of flying the length of the page.
             reveal(Object.keys(sections));
 
-            const changed = await animate(() => {
-                const names = swap(sections);
-                cardNames(doc);
-                tagCards(doc, outgoing, CardRole.Enter);
-                return names;
-            });
+            const changed = await animate(() => swap(sections));
             if (push) {
                 past.pushState({}, '', url);
             }
