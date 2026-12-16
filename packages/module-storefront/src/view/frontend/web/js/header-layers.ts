@@ -75,7 +75,12 @@ function triggerFor(panel: HTMLElement, root: ParentNode): HTMLElement | null {
 }
 
 export function placePanel(panel: HTMLElement, trigger: HTMLElement, deps: LayerDeps): void {
-    const rect = trigger.getBoundingClientRect();
+    const hoverItem = trigger.closest<HTMLElement>(HOVER_ITEM);
+    const hoverRect = hoverItem?.getBoundingClientRect();
+    const rect =
+        hoverRect && (hoverRect.width > 0 || hoverRect.height > 0)
+            ? hoverRect
+            : trigger.getBoundingClientRect();
     const viewport = deps.viewport();
     panel.style.setProperty("--layer-top", `${rect.bottom}px`);
     panel.style.setProperty("--layer-left", `${rect.left}px`);
