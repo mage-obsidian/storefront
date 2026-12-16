@@ -113,26 +113,11 @@ async function refresh(): Promise<void> {
 
     const focused = focusSelector(document.activeElement);
 
-    const swap = (): void => {
-        current.replaceWith(fresh as Element);
-        void mountReCaptchaFields(document);
-        if (focused) {
-            root()?.querySelector<HTMLElement>(focused)?.focus({ preventScroll: true });
-        }
-    };
-
-    // Each line carries its own `view-transition-name`, so the browser fades out
-    // the row that went and slides the ones below into place; without this the
-    // replaced region snaps and everything under it jumps.
-    const start = document.startViewTransition?.bind(document);
-    if (!start) {
-        swap();
-
-        return;
+    current.replaceWith(fresh);
+    void mountReCaptchaFields(document);
+    if (focused) {
+        root()?.querySelector<HTMLElement>(focused)?.focus({ preventScroll: true });
     }
-    // `updateCallbackDone`, not `finished`: the DOM is ready once the callback
-    // ran, and the queue should not wait out the animation.
-    await start(swap).updateCallbackDone.catch(() => {});
 }
 
 const queue = createCartQueue({

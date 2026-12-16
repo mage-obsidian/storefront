@@ -83,39 +83,19 @@ reproduces the markup of a page that was never rendered that way.
 
 ## Animation
 
-A swap runs inside `document.startViewTransition`, so the exchange is animated
-rather than snapped in. The choreography is entirely CSS, scoped to the
-`obsidian-listing-swap` class the navigator holds on `<html>` while a swap is in
-flight — nothing here reaches a full page navigation.
+A swap is applied directly, never inside `document.startViewTransition`: that API
+puts a `::view-transition` layer over the whole page for the length of the
+animation and drops the clicks that land on it, which loses filter clicks made in
+quick succession. The only motion is a short opacity fade (Web Animations API) on
+the product cards that were not on the page before the swap. It never blocks the
+DOM or the pointer, and it is skipped under `prefers-reduced-motion` and in
+browsers without `Element.animate`.
 
-- Products on both sides of the change **travel** to their new slot. That comes
-  free from the `view-transition-name: product-<id>` the theme already puts on
-  every card, which is also why the effect is worth having: reordering a grid is
-  the one moment where a listing can show the visitor that nothing was replaced,
-  only rearranged.
-- Arriving and leaving cards get their own animation. The navigator tags them,
-  because it is the only place that knows which side of the swap a product was
-  on: it reads the names out of the fragment before applying it and compares.
-- The sidebar and the two toolbars fade out and then in rather than crossing
-  over. Their two states carry different text in the same place — a filter group
-  disappears, `1-12 of 13` becomes `1 item` — and overlapping them reads as
-  double vision.
-- Everything else is held perfectly still: the old root snapshot is dropped, so
-  the header, breadcrumbs and page title never cross-fade against themselves.
+Navigating to a product from a listing is a separate matter: that is a full page
+navigation and keeps its cross-document view transition.
 
-A theme gets all of this by carrying the names above on `.product-item` and the
-`toolbar-top` / `toolbar-bottom` classes on its toolbars. Carrying neither is not
-an error: the swap still animates, just as one crossfade instead of many parts.
-
-It steps aside where an animation would be wrong: browsers without the API, a
-visitor with `prefers-reduced-motion` (the theme neutralises every
-`::view-transition-*` animation), and while a modal `<dialog>` is open — the
-mobile filter drawer lives in the top layer, which is painted into neither
-snapshot, so transitioning around it would blink the drawer out of existence.
-
-Scrolling, when a swap needs it, happens **before** the transition opens, so both
-snapshots share a viewport and a surviving card moves one slot instead of the
-length of the page.
+Scrolling, when a swap needs it, happens before the DOM is replaced, so the
+visitor lands on the first changed section.
 
 ## Extending
 

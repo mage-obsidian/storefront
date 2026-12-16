@@ -10,7 +10,7 @@ const build = (attributes = 'data-enable-parallax="1" data-parallax-speed="0.4"'
     return document.querySelector("[data-enable-parallax]") as HTMLElement;
 };
 
-const viewWith = (reduced: boolean): Window => {
+const viewWith = (reduced: boolean): Window & typeof globalThis => {
     const view = {
         document,
         innerHeight: 800,
@@ -26,7 +26,7 @@ const viewWith = (reduced: boolean): Window => {
         IntersectionObserver: undefined,
     };
 
-    return view as unknown as Window;
+    return view as unknown as Window & typeof globalThis;
 };
 
 beforeEach(() => {
