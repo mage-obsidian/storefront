@@ -110,7 +110,7 @@ defineExpose({ suggestions, activeIndex, fetchSuggestions });
         <p class="sr-only" role="status" aria-live="polite" data-search-status>{{ statusMessage }}</p>
 
         <ul
-            v-show="hasList"
+            v-if="hasList"
             :id="listboxId"
             role="listbox"
             :aria-label="text.results"
