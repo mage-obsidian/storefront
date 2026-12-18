@@ -85,6 +85,13 @@ class EtcConfigurationTest extends TestCase
         $this->assertSame([], $this->xml('di.xml')->xpath('//item[@name="admin_turnstile"]'));
     }
 
+    public function testRejectsTurnstileForAdminFormsBeforeTheConfigurationIsSaved(): void
+    {
+        $plugin = $this->xml('di.xml')->xpath('//type[@name="Magento\Config\Model\Config"]/plugin');
+
+        $this->assertSame('MageObsidian\CloudflareTurnstile\Plugin\RejectTurnstileForAdminForms', (string)$plugin[0]['type']);
+    }
+
     public function testRoutesValidationAndHidesTheTypeFromTheAdminPanelWithPlugins(): void
     {
         $di = $this->xml('di.xml');

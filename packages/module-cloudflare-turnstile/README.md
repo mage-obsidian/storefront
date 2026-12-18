@@ -58,7 +58,7 @@ Cloudflare's published test keys always answer `example.com` as the hostname and
 
 ## Limits
 
-- Storefront only. Selecting Turnstile for the Admin Panel forms is treated as "no captcha" there, so an administrator can never be locked out by it.
+- Storefront only. Saving Turnstile for an Admin Panel form (Stores > Configuration > Security > Google reCAPTCHA Admin Panel) is rejected with a message naming the forms, and a value that reaches the database by other means is treated as "no captcha" there, so an administrator can never be locked out by it.
 - reCAPTCHA v3 style scores do not exist in Turnstile; a failed challenge is a failed validation.
 - GraphQL form configuration (`recaptchaFormConfig`) does not list the Turnstile type.
 
