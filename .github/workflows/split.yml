@@ -23,6 +23,7 @@ jobs:
           - module-catalog
           - module-catalog-search
           - module-checkout
+          - module-cloudflare-turnstile
           - module-customer
           - module-downloadable
           - module-gift-message
