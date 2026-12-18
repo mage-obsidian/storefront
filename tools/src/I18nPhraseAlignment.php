@@ -12,7 +12,7 @@ namespace MageObsidian\Monorepo;
 
 final class I18nPhraseAlignment
 {
-    private const array SALES_CANCEL_NATIVE_PHRASES = [
+    private const array NATIVE_MAGENTO_PHRASES = [
         'Invalid Form Key. Please refresh the page.',
         'Order already closed, complete, cancelled or on hold',
         'Order cancellation is not enabled for requested store.',
@@ -37,18 +37,27 @@ final class I18nPhraseAlignment
         $nativeByNormalized = self::loadNativeNormalized($vendorDictionaryGlob);
         $violations = [];
 
-        foreach (glob($root . '/packages/*/src/i18n/en_US.csv') ?: [] as $enPath) {
-            $esPath = dirname($enPath) . '/es_ES.csv';
+        $dictionaries = [];
+        foreach (self::dictionaryRoots($root) as $package => $dictionaryDir) {
+            $enPath = $dictionaryDir . '/en_US.csv';
+            $esPath = $dictionaryDir . '/es_ES.csv';
+            if (!is_file($enPath)) {
+                continue;
+            }
             $enEntries = self::readCsv($enPath, $root, $violations);
             $esEntries = is_file($esPath)
                 ? self::readCsv($esPath, $root, $violations)
                 : [];
+            $dictionaries[$package] = $enEntries;
 
             if (!is_file($esPath)) {
                 $violations[] = sprintf('%s: missing es_ES.csv companion dictionary', self::rel($enPath, $root));
             } else {
                 foreach (array_keys(array_diff_key($enEntries, $esEntries)) as $missingKey) {
                     $violations[] = sprintf('%s: missing translation for "%s"', self::rel($esPath, $root), $missingKey);
+                }
+                foreach (array_keys(array_filter($esEntries, static fn (string $value): bool => trim($value) === '')) as $emptyKey) {
+                    $violations[] = sprintf('%s: empty translation for "%s"', self::rel($esPath, $root), $emptyKey);
                 }
                 foreach (array_keys(array_diff_key($esEntries, $enEntries)) as $extraKey) {
                     $violations[] = sprintf('%s: extra key "%s" absent from en_US.csv', self::rel($esPath, $root), $extraKey);
@@ -62,33 +71,18 @@ final class I18nPhraseAlignment
 
         foreach (self::sourceFiles($root) as $filePath) {
             $relative = self::rel($filePath, $root);
+            $package = self::packageOf($filePath, $root);
             foreach (self::extractSourcePhrases($filePath) as $phrase) {
                 self::checkPhrase($phrase, $relative, $map, $nativeByNormalized, $violations);
-            }
-        }
-
-        $cancelController = $root . '/packages/module-sales/src/Controller/Order/Cancel.php';
-        if (is_file($cancelController)) {
-            $salesEn = $root . '/packages/module-sales/src/i18n/en_US.csv';
-            $salesEs = $root . '/packages/module-sales/src/i18n/es_ES.csv';
-            $discard = [];
-            $enDict = is_file($salesEn) ? self::readCsv($salesEn, $root, $discard) : [];
-            $esDict = is_file($salesEs) ? self::readCsv($salesEs, $root, $discard) : [];
-
-            foreach (self::extractPhpDoubleUnderscorePhrases((string) file_get_contents($cancelController)) as $phrase) {
-                if (in_array($phrase, self::SALES_CANCEL_NATIVE_PHRASES, true)) {
-                    continue;
-                }
-                if (!isset($enDict[$phrase]) || trim($enDict[$phrase]) === '') {
+                if (
+                    !isset($dictionaries[$package][$phrase])
+                    && !in_array($phrase, self::NATIVE_MAGENTO_PHRASES, true)
+                ) {
                     $violations[] = sprintf(
-                        'packages/module-sales/src/i18n/en_US.csv: missing Cancel.php phrase "%s"',
-                        $phrase
-                    );
-                }
-                if (!isset($esDict[$phrase]) || trim($esDict[$phrase]) === '') {
-                    $violations[] = sprintf(
-                        'packages/module-sales/src/i18n/es_ES.csv: missing Cancel.php phrase "%s"',
-                        $phrase
+                        '%s: phrase "%s" is missing from %s',
+                        $relative,
+                        $phrase,
+                        self::rel(self::dictionaryDirectory($root, $package) . '/en_US.csv', $root)
                     );
                 }
             }
@@ -104,6 +98,30 @@ final class I18nPhraseAlignment
         $normalized = (string) preg_replace('/[^a-z0-9%]+/u', ' ', $normalized);
 
         return trim($normalized);
+    }
+
+    private static function dictionaryRoots(string $root): array
+    {
+        $roots = [];
+        foreach (glob($root . '/packages/*', GLOB_ONLYDIR) ?: [] as $packageDir) {
+            $roots[basename($packageDir)] = self::dictionaryDirectory($root, basename($packageDir));
+        }
+
+        return $roots;
+    }
+
+    private static function dictionaryDirectory(string $root, string $package): string
+    {
+        $packageDir = $root . '/packages/' . $package;
+
+        return (is_dir($packageDir . '/src') ? $packageDir . '/src' : $packageDir) . '/i18n';
+    }
+
+    private static function packageOf(string $filePath, string $root): string
+    {
+        $relative = self::rel($filePath, $root);
+
+        return explode('/', $relative)[1] ?? '';
     }
 
     private static function checkPhrase(
@@ -300,20 +318,6 @@ final class I18nPhraseAlignment
                     $phrases[] = html_entity_decode(trim($raw), ENT_QUOTES | ENT_XML1);
                 }
             }
-        }
-
-        return $phrases;
-    }
-
-    private static function extractPhpDoubleUnderscorePhrases(string $contents): array
-    {
-        if (!preg_match_all('/(?<![a-zA-Z0-9_])__\(\s*([\x27"])((?:\\\\.|(?!\1).)+)\1/u', $contents, $matches)) {
-            return [];
-        }
-
-        $phrases = [];
-        foreach ($matches[2] as $raw) {
-            $phrases[] = stripcslashes($raw);
         }
 
         return $phrases;
