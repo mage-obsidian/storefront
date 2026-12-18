@@ -15,6 +15,7 @@ use Magento\Wishlist\CustomerData\Wishlist;
 use Magento\Wishlist\Helper\Data as WishlistHelper;
 use MageObsidian\ModernFrontend\Service\Theme\ObsidianThemeDetector;
 use MageObsidian\Wishlist\Model\SavedProductsReader;
+use Psr\Log\LoggerInterface;
 use Throwable;
 
 class WishlistSection
@@ -25,6 +26,7 @@ class WishlistSection
         private readonly WishlistHelper $wishlistHelper,
         private readonly UrlInterface $url,
         private readonly SavedProductsReader $reader,
+        private readonly LoggerInterface $logger,
         ?ObsidianThemeDetector $themeDetector = null
     ) {
         $this->themeDetector = $themeDetector ?? ObjectManager::getInstance()->get(ObsidianThemeDetector::class);
@@ -62,7 +64,9 @@ class WishlistSection
                 (int)$wishlist->getId(),
                 array_map('intval', (array)$wishlist->getSharedStoreIds())
             );
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            $this->logger->error($exception->getMessage(), ['exception' => $exception]);
+
             return [];
         }
     }

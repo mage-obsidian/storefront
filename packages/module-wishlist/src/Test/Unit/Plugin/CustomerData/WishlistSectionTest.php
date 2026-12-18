@@ -19,6 +19,7 @@ use MageObsidian\ModernFrontend\Service\Theme\ObsidianThemeDetector;
 use MageObsidian\Wishlist\Model\SavedProductsReader;
 use MageObsidian\Wishlist\Plugin\CustomerData\WishlistSection;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 class WishlistSectionTest extends TestCase
 {
@@ -47,6 +48,11 @@ class WishlistSectionTest extends TestCase
         return $url;
     }
 
+    private function logger(): LoggerInterface
+    {
+        return $this->createStub(LoggerInterface::class);
+    }
+
     private function wishlist(int $id, array $storeIds): WishlistModel
     {
         $wishlist = $this->createStub(WishlistModel::class);
@@ -63,7 +69,7 @@ class WishlistSectionTest extends TestCase
         $reader = $this->createStub(SavedProductsReader::class);
         $reader->method('read')->willReturn($itemIds);
 
-        return new WishlistSection($helper, $this->url(), $reader, $this->detector($obsidianTheme));
+        return new WishlistSection($helper, $this->url(), $reader, $this->logger(), $this->detector($obsidianTheme));
     }
 
     public function testLeavesTheSectionUntouchedOutsideAnObsidianTheme(): void
@@ -72,7 +78,7 @@ class WishlistSectionTest extends TestCase
         $helper->expects($this->never())->method('getWishlist');
         $reader = $this->createMock(SavedProductsReader::class);
         $reader->expects($this->never())->method('read');
-        $plugin = new WishlistSection($helper, $this->url(), $reader, $this->detector(false));
+        $plugin = new WishlistSection($helper, $this->url(), $reader, $this->logger(), $this->detector(false));
         $payload = ['counter' => '1 item', 'items' => []];
 
         $result = $plugin->afterGetSectionData($this->createMock(Wishlist::class), $payload);
@@ -105,7 +111,7 @@ class WishlistSectionTest extends TestCase
         $helper->method('getWishlist')->willReturn($this->wishlist(7, [1, 2]));
         $reader = $this->createMock(SavedProductsReader::class);
         $reader->expects($this->once())->method('read')->with(7, [1, 2])->willReturn([]);
-        $plugin = new WishlistSection($helper, $this->url(), $reader, $this->detector(true));
+        $plugin = new WishlistSection($helper, $this->url(), $reader, $this->logger(), $this->detector(true));
 
         $plugin->afterGetSectionData($this->createStub(Wishlist::class), []);
     }
@@ -131,7 +137,7 @@ class WishlistSectionTest extends TestCase
         $helper->method('getWishlist')->willThrowException(new \RuntimeException('no customer'));
         $reader = $this->createMock(SavedProductsReader::class);
         $reader->expects($this->never())->method('read');
-        $plugin = new WishlistSection($helper, $this->url(), $reader, $this->detector(true));
+        $plugin = new WishlistSection($helper, $this->url(), $reader, $this->logger(), $this->detector(true));
 
         $result = $plugin->afterGetSectionData($this->createStub(Wishlist::class), ['items' => []]);
 
@@ -141,6 +147,18 @@ class WishlistSectionTest extends TestCase
         $this->assertSame(0, $result['count']);
     }
 
+    public function testLogsTheFailureInsteadOfSwallowingItWhenTheWishlistCannotBeResolved(): void
+    {
+        $failure = new \RuntimeException('no customer');
+        $helper = $this->createStub(WishlistHelper::class);
+        $helper->method('getWishlist')->willThrowException($failure);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error')->with($failure->getMessage(), ['exception' => $failure]);
+        $plugin = new WishlistSection($helper, $this->url(), $this->createStub(SavedProductsReader::class), $logger, $this->detector(true));
+
+        $plugin->afterGetSectionData($this->createStub(Wishlist::class), []);
+    }
+
     public function testResolvesTheThemeDetectorItselfWhenAnOlderCallerOmitsIt(): void
     {
         $this->objectManagerResolving($this->detector(false));
@@ -148,7 +166,7 @@ class WishlistSectionTest extends TestCase
         $helper->expects($this->never())->method('getWishlist');
         $payload = ['counter' => '1 item', 'items' => []];
 
-        $plugin = new WishlistSection($helper, $this->url(), $this->createStub(SavedProductsReader::class));
+        $plugin = new WishlistSection($helper, $this->url(), $this->createStub(SavedProductsReader::class), $this->logger());
 
         $this->assertSame($payload, $plugin->afterGetSectionData($this->createStub(Wishlist::class), $payload));
     }
