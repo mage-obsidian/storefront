@@ -6,7 +6,7 @@
 -->
 <script setup lang="ts">
 import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
-import { computed, ref, useId, watch } from "vue";
+import { computed, reactive, ref, useId, watch } from "vue";
 import Field from "MageObsidian_Storefront::form/Field";
 import {
     type AddressData,
@@ -72,7 +72,8 @@ const props = withDefaults(
     },
 );
 
-const address = defineModel<AddressData>({ required: true });
+const model = defineModel<AddressData>({ required: true });
+const address = computed(() => reactive(model.value));
 
 const errors = ref<Set<string>>(new Set());
 const fieldId = useId();

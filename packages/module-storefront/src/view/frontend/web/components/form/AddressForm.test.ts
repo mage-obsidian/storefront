@@ -61,6 +61,7 @@ describe("AddressForm", () => {
 
         expect(address.regionId).toBeNull();
         expect(address.region).toBe("");
+        expect(wrapper.findAll("select")).toHaveLength(1);
     });
 
     it("validate() marks blanks, blocks, and clears once filled", async () => {
