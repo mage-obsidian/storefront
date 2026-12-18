@@ -2,7 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const render = (withChallenge: boolean, action = "/customer/account/loginPost"): HTMLFormElement => {
     document.body.innerHTML = `
@@ -48,6 +48,8 @@ const signIn = async (form: HTMLFormElement, word = ""): Promise<void> => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await new Promise((resolve) => setTimeout(resolve, 0));
 };
+
+afterEach(() => vi.restoreAllMocks());
 
 beforeEach(() => {
     document.body.innerHTML = "";
@@ -100,6 +102,20 @@ describe("login-enhancer", () => {
 
         expect(globalThis.fetch).not.toHaveBeenCalled();
         expect(submit).toHaveBeenCalledOnce();
+    });
+
+    it("words the refusal through the translation layer when neither the server nor the form says why", async () => {
+        const { i18n } = await import("mage-obsidian/runtime/i18nCore.ts");
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string) => `[es] ${phrase}`);
+        globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ errors: true }) });
+        const form = render(false);
+        await import("./login-enhancer.ts");
+
+        await signIn(form);
+
+        expect(form.querySelector("[data-login-error]")!.textContent).toBe(
+            "[es] We couldn't sign you in. Check your details and try again.",
+        );
     });
 
     describe("the redirect after signing in", () => {

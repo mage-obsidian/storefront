@@ -2,6 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { enhanceValidation, required, email } from "MageObsidian_Storefront::js/form-validation";
 import { setButtonBusy } from "MageObsidian_Storefront::js/button-state";
 import { useAuth, CAPTCHA_FORM_ID } from "MageObsidian_Customer::js/useAuth";
@@ -122,7 +123,7 @@ function init(): void {
                 if (errorRegion) {
                     errorRegion.textContent = result.message
                         || form.dataset.errFailed
-                        || "We couldn't sign you in. Check your details and try again.";
+                        || i18n.$t("We couldn't sign you in. Check your details and try again.");
                 }
                 resetToken(RECAPTCHA_FORM);
                 await revealChallenge(form);

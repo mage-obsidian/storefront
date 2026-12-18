@@ -13,6 +13,7 @@
  *
  * The fields POST natively without JS; this only enhances pricing/validation.
  */
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { map, num, shape, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
 
 const priceNode = shape({ prices: shape({ finalPrice: shape({ amount: num(0) }) }) });
@@ -35,7 +36,6 @@ const optionsConfig = map(optionConfig);
 
 const SELECT_TYPES = new Set(["drop_down", "radio", "checkbox", "multiple"]);
 const REQUIRED_MESSAGE_ATTR = "data-err-required";
-const DEFAULT_REQUIRED_MESSAGE = "This is a required field.";
 
 export interface ProductOptions {
     delta: () => number;
@@ -152,7 +152,7 @@ export function createProductOptions(root: HTMLElement): ProductOptions {
             if (isFilled(fs, type)) {
                 setError(fs, "");
             } else {
-                setError(fs, root.getAttribute(REQUIRED_MESSAGE_ATTR) ?? DEFAULT_REQUIRED_MESSAGE);
+                setError(fs, root.getAttribute(REQUIRED_MESSAGE_ATTR) ?? i18n.$t("This is a required field."));
                 firstInvalid ??= fs;
             }
         }

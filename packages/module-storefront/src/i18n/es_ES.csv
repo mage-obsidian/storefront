@@ -86,6 +86,9 @@
 "Optional","opcional"
 "Phone","Teléfono"
 "Phone Number","Teléfono"
+"Please enter a valid email address.","Ingresa un correo electrónico válido."
+"Please enter at least %1 characters.","Ingresa al menos %1 caracteres."
+"Please enter no more than %1 characters.","Ingresa no más de %1 caracteres."
 "Please select a region","Selecciona una región"
 "Prefetch","Precarga (prefetch)"
 "Prefetch downloads the document. Prerender also runs it — faster, but it
@@ -123,7 +126,9 @@
 "The @handle credited on the card. Left empty, twitter:site is not emitted.","El @usuario que se acredita en la tarjeta. Si se deja vacío, no se emite twitter:site."
 "The box this reserves before it is hydrated, so nothing below it moves. A single number with any valid CSS unit.","El espacio que reserva antes de hidratarse, para que nada debajo se mueva. Un solo número con cualquier unidad CSS válida."
 "The interactive map is unavailable.","El mapa interactivo no está disponible."
+"The two passwords do not match.","Las dos contraseñas no coinciden."
 "This field is required.","Este campo es obligatorio."
+"This is a required field.","Este campo es obligatorio."
 "Turned off, the control is not rendered and the storefront always uses the
                         light appearance, whatever the shopper's system prefers.","Si se desactiva, el control no se muestra y la tienda siempre usa la apariencia clara, sin importar lo que prefiera el sistema del comprador."
 "Twitter Account","Cuenta de Twitter"

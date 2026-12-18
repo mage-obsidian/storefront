@@ -2,7 +2,8 @@
 //
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { afterEach, describe, it, expect, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, beforeEach, vi } from "vitest";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computeRegionState, enhanceAddressForm } from "./address-form-enhancer.ts";
 
 const REGION_JSON = {
@@ -204,6 +205,8 @@ describe("enhanceAddressForm region swapping", () => {
 });
 
 describe("enhanceAddressForm store rules", () => {
+    afterEach(() => vi.restoreAllMocks());
+
     function buildForm(extra = "", optionalZip = '["IE"]'): HTMLFormElement {
         document.body.innerHTML = `
             <form data-address-form data-optional-zip='${optionalZip}' data-err-required="Required">
@@ -271,6 +274,17 @@ describe("enhanceAddressForm store rules", () => {
         expect(postcode.required).toBe(true);
         expect(postcode.getAttribute("aria-required")).toBe("true");
         expect(form.querySelector("label .field__required")).not.toBeNull();
+    });
+
+    it("words the required message through the translation layer when the form carries none", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string) => `[es] ${phrase}`);
+        const form = buildForm();
+        form.removeAttribute("data-err-required");
+        enhanceAddressForm(form);
+
+        submit(form);
+
+        expect(form.querySelector("#zip-error")!.textContent).toBe("[es] This is a required field.");
     });
 
     it("blocks a blank field the store marks required, such as the company", () => {

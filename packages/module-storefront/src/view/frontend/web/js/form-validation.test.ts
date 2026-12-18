@@ -15,6 +15,7 @@ import {
     maxLength,
     registerAttributeValidator,
 } from "./form-validation.ts";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 describe("form-validation pure rules", () => {
     it("required flags empty/whitespace values", () => {
@@ -53,6 +54,29 @@ describe("form-validation pure rules", () => {
         const rule = when((all) => all.toggle === "1", required("req"));
         expect(rule("", { toggle: "1" })).toBe("req");
         expect(rule("", { toggle: "" })).toBeNull();
+    });
+});
+
+describe("form-validation default messages", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it("run every default message through the translation layer", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string, ...args: unknown[]) =>
+            args.reduce<string>((text, arg, index) => text.replace(`%${index + 1}`, String(arg)), `[es] ${phrase}`),
+        );
+
+        expect(required()("", {})).toBe("[es] This is a required field.");
+        expect(email()("bad", {})).toBe("[es] Please enter a valid email address.");
+        expect(minLength(8)("short", {})).toBe("[es] Please enter at least 8 characters.");
+        expect(maxLength(3)("long", {})).toBe("[es] Please enter no more than 3 characters.");
+        expect(matches("password")("a", { password: "b" })).toBe("[es] The two passwords do not match.");
+    });
+
+    it("keeps the message a caller passes untouched", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string) => `[es] ${phrase}`);
+
+        expect(required("Custom")("", {})).toBe("Custom");
+        expect(minLength(8, "Short")("abc", {})).toBe("Short");
     });
 });
 

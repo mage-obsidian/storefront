@@ -2,13 +2,16 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { createProductOptions } from "./product-options";
 
 // Shared custom-options logic: live price delta from the embedded JSON config,
 // accessible required validation, change subscription, and FormData collection
 // (including the multi-value and value-less shapes). DOM-driven so it works the
 // same under the simple form enhancer and the configurable island.
+
+afterEach(() => vi.restoreAllMocks());
 
 const config = {
     "1": { "11": { prices: { finalPrice: { amount: 5 } } }, "12": { prices: { finalPrice: { amount: 10 } } } },
@@ -113,6 +116,15 @@ describe("createProductOptions", () => {
 
         const error = root.querySelector('[data-option-id="1"] [data-option-error]') as HTMLElement;
         expect(error.textContent).toBe("Campo obligatorio.");
+    });
+
+    it("words the required message through the translation layer when the template carries none", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string) => `[es] ${phrase}`);
+        const root = setup();
+        createProductOptions(root).validate();
+
+        const error = root.querySelector('[data-option-id="1"] [data-option-error]') as HTMLElement;
+        expect(error.textContent).toBe("[es] This is a required field.");
     });
 
     it("does not flag an optional unfilled option", () => {

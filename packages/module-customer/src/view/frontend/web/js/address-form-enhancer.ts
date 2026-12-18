@@ -8,6 +8,7 @@
 // inline validation. The region requiredness is conditional, so it rides on a
 // closure flag the country handler keeps in sync.
 
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { enhanceValidation, required, when, type FieldRules } from "MageObsidian_Storefront::js/form-validation";
 import { bool, list, map, shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
 
@@ -125,7 +126,7 @@ export function enhanceAddressForm(form: HTMLFormElement): void {
     }
 
     const regionJson = parseRegionJson(form.querySelector("[data-region-json]")?.textContent ?? "");
-    const requiredMessage = form.dataset.errRequired ?? "This is a required field.";
+    const requiredMessage = form.dataset.errRequired ?? i18n.$t("This is a required field.");
 
     // The country handler keeps this in sync; the validation predicate reads it.
     let regionRequired = computeRegionState(regionJson, country.value).required

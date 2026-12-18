@@ -91,6 +91,9 @@
 "Optional","Optional"
 "Phone","Phone"
 "Phone Number","Phone Number"
+"Please enter a valid email address.","Please enter a valid email address."
+"Please enter at least %1 characters.","Please enter at least %1 characters."
+"Please enter no more than %1 characters.","Please enter no more than %1 characters."
 "Please select a region","Please select a region"
 "Prefetch","Prefetch"
 "Prefetch downloads the document. Prerender also runs it — faster, but it
@@ -130,7 +133,9 @@
 "The @handle credited on the card. Left empty, twitter:site is not emitted.","The @handle credited on the card. Left empty, twitter:site is not emitted."
 "The box this reserves before it is hydrated, so nothing below it moves. A single number with any valid CSS unit.","The box this reserves before it is hydrated, so nothing below it moves. A single number with any valid CSS unit."
 "The interactive map is unavailable.","The interactive map is unavailable."
+"The two passwords do not match.","The two passwords do not match."
 "This field is required.","This field is required."
+"This is a required field.","This is a required field."
 "Turned off, the control is not rendered and the storefront always uses the
                         light appearance, whatever the shopper's system prefers.","Turned off, the control is not rendered and the storefront always uses the
                         light appearance, whatever the shopper's system prefers."

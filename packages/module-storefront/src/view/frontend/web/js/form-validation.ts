@@ -9,6 +9,8 @@
 // focuses the first invalid field on submit, and either hands a valid submit to a
 // callback (AJAX login) or lets it proceed natively (register / forgot / reset).
 
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
+
 export type Rule = (value: string, all: Record<string, string>) => string | null;
 
 export function isValidEmail(value: string): boolean {
@@ -16,24 +18,28 @@ export function isValidEmail(value: string): boolean {
     return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.trim());
 }
 
-export const required = (message = "This is a required field."): Rule =>
-    (value) => (value.trim() === "" ? message : null);
+export const required = (message?: string): Rule =>
+    (value) => (value.trim() === "" ? (message ?? i18n.$t("This is a required field.")) : null);
 
-export const email = (message = "Please enter a valid email address."): Rule =>
-    (value) => (value.trim() !== "" && !isValidEmail(value) ? message : null);
+export const email = (message?: string): Rule =>
+    (value) => (value.trim() !== "" && !isValidEmail(value)
+        ? (message ?? i18n.$t("Please enter a valid email address."))
+        : null);
 
 export const minLength = (length: number, message?: string): Rule =>
     (value) => (value !== "" && value.length < length
-        ? (message ?? `Please enter at least ${length} characters.`)
+        ? (message ?? i18n.$t("Please enter at least %1 characters.", length))
         : null);
 
 export const maxLength = (length: number, message?: string): Rule =>
     (value) => (value.length > length
-        ? (message ?? `Please enter no more than ${length} characters.`)
+        ? (message ?? i18n.$t("Please enter no more than %1 characters.", length))
         : null);
 
-export const matches = (otherField: string, message = "The two passwords do not match."): Rule =>
-    (value, all) => (value !== (all[otherField] ?? "") ? message : null);
+export const matches = (otherField: string, message?: string): Rule =>
+    (value, all) => (value !== (all[otherField] ?? "")
+        ? (message ?? i18n.$t("The two passwords do not match."))
+        : null);
 
 /** Apply a rule only when the predicate holds (e.g. a field shown by a checkbox). */
 export const when = (predicate: (all: Record<string, string>) => boolean, rule: Rule): Rule =>
