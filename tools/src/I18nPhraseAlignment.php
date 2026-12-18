@@ -72,6 +72,14 @@ final class I18nPhraseAlignment
         foreach (self::sourceFiles($root) as $filePath) {
             $relative = self::rel($filePath, $root);
             $package = self::packageOf($filePath, $root);
+            foreach (self::literalFallbacks($filePath) as [$line, $literal]) {
+                $violations[] = sprintf(
+                    '%s:%d: literal fallback "%s" must go through i18n.$t("...")',
+                    $relative,
+                    $line,
+                    $literal
+                );
+            }
             foreach (self::extractSourcePhrases($filePath) as $phrase) {
                 self::checkPhrase($phrase, $relative, $map, $nativeByNormalized, $violations);
                 if (
@@ -269,6 +277,40 @@ final class I18nPhraseAlignment
         return $files;
     }
 
+    private static function literalFallbacks(string $filePath): array
+    {
+        if (!in_array(pathinfo($filePath, PATHINFO_EXTENSION), ['vue', 'ts', 'js'], true)) {
+            return [];
+        }
+
+        $patterns = [
+            '/(?<![\w$.])(?:t|label)\(\s*[\x27"][\w.]+[\x27"]\s*,\s*([\x27"`])((?:\\\\.|(?!\1).)*)\1/u',
+            '/(?:\?\?|\|\|)\s*([\x27"])((?:\\\\.|(?!\1).)*)\1/u',
+            '/\b\w*(?:[lL]abel|[bB]uttonText|[pP]laceholder|[hH]int|[cC]aption)\w*\s*:\s*([\x27"])((?:\\\\.|(?!\1).)*)\1/u',
+        ];
+        $found = [];
+        foreach (explode("\n", (string) file_get_contents($filePath)) as $index => $line) {
+            foreach ($patterns as $position => $pattern) {
+                if (!preg_match_all($pattern, $line, $matches)) {
+                    continue;
+                }
+                foreach ($matches[2] as $literal) {
+                    if ($position === 0 || self::looksLikeProse($literal)) {
+                        $found[] = [$index + 1, $literal];
+                    }
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    private static function looksLikeProse(string $literal): bool
+    {
+        return preg_match('/^[A-Z][a-z]/', $literal) === 1
+            || preg_match('/^[a-z]+( [a-z%{(][^ ]*)+$/', $literal) === 1;
+    }
+
     private static function extractSourcePhrases(string $filePath): array
     {
         $extension = pathinfo($filePath, PATHINFO_EXTENSION);
@@ -284,26 +326,6 @@ final class I18nPhraseAlignment
                 )
             ) {
                 foreach ($singleMatches[2] as $raw) {
-                    $phrases[] = stripcslashes($raw);
-                }
-            }
-            if (
-                preg_match_all(
-                    '/(?<![a-zA-Z0-9_])(?:t|label)\(\s*[\x27"][^\x27"]+[\x27"]\s*,\s*([\x27"])((?:\\\\.|(?!\1).)+)\1/u',
-                    $contents,
-                    $fallbackMatches
-                )
-            ) {
-                foreach ($fallbackMatches[2] as $raw) {
-                    $phrases[] = stripcslashes($raw);
-                }
-            }
-            if (
-                str_ends_with($filePath, '/view/frontend/web/js/address.ts')
-                && preg_match('/ADDRESS_FIELD_LABELS[^{]*\{([^}]*)\}/s', $contents, $blockMatch)
-                && preg_match_all('/:\s*([\x27"])((?:\\\\.|(?!\1).)+)\1/u', $blockMatch[1], $labelMatches)
-            ) {
-                foreach ($labelMatches[2] as $raw) {
                     $phrases[] = stripcslashes($raw);
                 }
             }

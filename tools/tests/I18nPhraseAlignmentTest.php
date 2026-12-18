@@ -132,7 +132,7 @@ final class I18nPhraseAlignmentTest extends TestCase
         );
         file_put_contents(
             $fixture . '/packages/module-wishlist/src/view/frontend/web/components/Card.vue',
-            "<template><p>{{ i18n.\$t('Card caption') }}</p><p>{{ t('key', 'Fallback caption') }}</p></template>\n"
+            "<template><p>{{ i18n.\$t('Card caption') }}</p></template>\n"
         );
         file_put_contents(
             $fixture . '/packages/module-wishlist/src/view/frontend/templates/card.twig',
@@ -146,7 +146,6 @@ final class I18nPhraseAlignmentTest extends TestCase
             [
                 'packages/module-wishlist/src/ViewModel/Labels.php: phrase "Unknown phrase"',
                 'packages/module-wishlist/src/view/frontend/web/components/Card.vue: phrase "Card caption"',
-                'packages/module-wishlist/src/view/frontend/web/components/Card.vue: phrase "Fallback caption"',
                 'packages/module-wishlist/src/view/frontend/templates/card.twig: phrase "Twig caption"',
             ] as $expected
         ) {
@@ -156,6 +155,53 @@ final class I18nPhraseAlignmentTest extends TestCase
             'packages/module-cart/src/ViewModel/Labels.php: phrase "Orphan phrase" is missing from packages/module-cart/src/i18n/en_US.csv',
             $violations
         );
+        self::assertCount(4, $violations);
+    }
+
+    public function testGateRejectsLiteralEnglishFallbacksInComponents(): void
+    {
+        $fixture = $this->createScratchDir();
+        $components = $fixture . '/packages/module-wishlist/src/view/frontend/web/components';
+        mkdir($fixture . '/packages/module-wishlist/src/i18n', 0775, true);
+        mkdir($components, 0775, true);
+        file_put_contents(
+            $fixture . '/packages/module-wishlist/src/i18n/en_US.csv',
+            "\"Covered\",\"Covered\"\n"
+        );
+        file_put_contents(
+            $fixture . '/packages/module-wishlist/src/i18n/es_ES.csv',
+            "\"Covered\",\"Cubierto\"\n"
+        );
+        file_put_contents(
+            $components . '/Bad.vue',
+            "<script setup lang=\"ts\">\n"
+            . "const a = props.labels.one ?? \"Literal one\";\n"
+            . "const b = data.two || 'Literal two';\n"
+            . "const c = t('three', 'Literal three');\n"
+            . "withDefaults(defineProps<{ label?: string }>(), { label: \"in your bag\", buttonText: 'Buy now' });\n"
+            . "</script>\n"
+        );
+        file_put_contents(
+            $components . '/Good.vue',
+            "<script setup lang=\"ts\">\n"
+            . "const a = props.labels.one ?? i18n.\$t(\"Covered\");\n"
+            . "const b = data.two ?? \"\";\n"
+            . "const c = data.kind || \"button\";\n"
+            . "const d = t('three', i18n.\$t('Covered'));\n"
+            . "withDefaults(defineProps<{ label?: string }>(), { label: () => i18n.\$t(\"Covered\") });\n"
+            . "</script>\n"
+        );
+
+        $violations = I18nPhraseAlignment::inspect($fixture, []);
+
+        $literal = static fn (int $line, string $text): string => sprintf(
+            'packages/module-wishlist/src/view/frontend/web/components/Bad.vue:%d: literal fallback "%s" must go through i18n.$t("...")',
+            $line,
+            $text
+        );
+        foreach ([[2, 'Literal one'], [3, 'Literal two'], [4, 'Literal three'], [5, 'in your bag'], [5, 'Buy now']] as [$line, $text]) {
+            self::assertContains($literal($line, $text), $violations);
+        }
         self::assertCount(5, $violations);
     }
 
