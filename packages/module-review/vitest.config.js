@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
+import { frameworkPath } from "../../tools/vitest/framework.js";
 
 // Unit tests for the review form enhancer. The `Vendor_Module::path` specifier
 // is resolved by the engine's Vite plugins at build time; here the shared
@@ -11,6 +12,7 @@ import { fileURLToPath } from "node:url";
 export default defineConfig({
     resolve: {
         alias: {
+            "mage-obsidian/runtime": frameworkPath("packages/js-package-utils/src/runtime"),
             "MageObsidian_Storefront::js/form-validation": fileURLToPath(
                 new URL("../module-storefront/src/view/frontend/web/js/form-validation.ts", import.meta.url),
             ),
