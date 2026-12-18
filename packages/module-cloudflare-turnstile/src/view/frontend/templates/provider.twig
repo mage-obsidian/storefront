@@ -1,0 +1,10 @@
+{#
+ This file is part of the MageObsidian - CloudflareTurnstile project.
+
+ SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+ SPDX-License-Identifier: MIT
+#}
+{% set loader = block.getTurnstile() %}
+{% if loader and loader.isNeeded() %}
+    {{ script('MageObsidian_CloudflareTurnstile::js/turnstile') }}
+{% endif %}
