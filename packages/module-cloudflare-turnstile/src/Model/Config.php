@@ -16,8 +16,6 @@ class Config
 {
     public const string TYPE = 'turnstile';
 
-    public const string CAPTCHA_TYPE = 'frontend_' . self::TYPE;
-
     private const string PATH = 'recaptcha_frontend/type_turnstile/';
 
     private const string TYPE_FOR_PATH = 'recaptcha_frontend/type_for';

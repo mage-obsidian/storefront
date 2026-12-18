@@ -1,5 +1,6 @@
 "Auto","Automático"
 "Cloudflare Turnstile","Cloudflare Turnstile"
+"Cloudflare Turnstile cannot protect the admin panel. Choose another captcha type for %1.","Cloudflare Turnstile no puede proteger el panel de administración. Elija otro tipo de captcha para %1."
 "Compact","Compacto"
 "Dark Theme","Tema oscuro"
 "Flexible","Flexible"

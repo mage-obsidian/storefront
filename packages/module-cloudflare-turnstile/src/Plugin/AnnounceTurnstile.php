@@ -46,6 +46,6 @@ class AnnounceTurnstile
 
     private function isTurnstile(string $formKey): bool
     {
-        return $this->typeResolver->getCaptchaTypeFor($formKey) === Config::CAPTCHA_TYPE;
+        return $this->typeResolver->getCaptchaTypeFor($formKey) === Config::TYPE;
     }
 }

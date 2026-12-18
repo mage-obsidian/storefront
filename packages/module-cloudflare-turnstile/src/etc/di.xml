@@ -99,4 +99,8 @@
         <plugin name="mage_obsidian_cloudflare_turnstile_keep_out_of_admin_panel"
                 type="MageObsidian\CloudflareTurnstile\Plugin\KeepOutOfAdminPanel"/>
     </type>
+    <type name="Magento\Config\Model\Config">
+        <plugin name="mage_obsidian_cloudflare_turnstile_reject_for_admin_forms"
+                type="MageObsidian\CloudflareTurnstile\Plugin\RejectTurnstileForAdminForms"/>
+    </type>
 </config>
