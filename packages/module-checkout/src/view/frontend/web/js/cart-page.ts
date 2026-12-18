@@ -122,7 +122,11 @@ async function refresh(): Promise<void> {
 
 const queue = createCartQueue({
     updateQty: async (itemId, qty) => {
-        await cart.updateItemQty(itemId, qty, endpoints().update);
+        const action = endpoints().update;
+        if (!action) {
+            return;
+        }
+        await cart.updateItemQty(itemId, qty, action);
     },
     settle: refresh,
     // Re-queried every time: `refresh` replaces the node this was set on.
@@ -178,7 +182,11 @@ document.addEventListener("click", (event) => {
     const remove = (event.target as HTMLElement | null)?.closest?.<HTMLElement>("[data-cart-remove]");
     if (within(remove)) {
         event.preventDefault();
-        run(() => cart.removeItem(remove!.dataset.itemId, endpoints().remove));
+        const itemId = remove!.dataset.itemId;
+        const action = endpoints().remove;
+        if (itemId && action) {
+            run(() => cart.removeItem(itemId, action));
+        }
         return;
     }
 

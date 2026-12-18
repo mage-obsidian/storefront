@@ -59,4 +59,20 @@ describe("SavedCards", () => {
             "Visa terminada en 4242",
         );
     });
+
+    it("ignores tokens that are not complete saved cards instead of rendering them", () => {
+        const card = { publicHash: "h1", methodCode: "braintree", last4: "4242", type: "VI", typeLabel: "Visa", expiration: "12/30" };
+        const incomplete = { publicHash: "h2", last4: "1111" };
+        const wrapper = mountCards({}, [null, "h3", 42, incomplete, { ...card, last4: 4242 }, card]);
+
+        expect(wrapper.findAll("input[type=radio]")).toHaveLength(1);
+        expect(wrapper.find("input[type=radio]").attributes("value")).toBe("vault:h1");
+    });
+
+    it("shows nothing and stays not ready when no token is a complete saved card", () => {
+        const wrapper = mountCards({}, [null, { publicHash: "h2" }]);
+
+        expect(wrapper.find("[data-saved-cards]").exists()).toBe(false);
+        expect(lastReady(wrapper)).toEqual([false, "Choose a saved card."]);
+    });
 });

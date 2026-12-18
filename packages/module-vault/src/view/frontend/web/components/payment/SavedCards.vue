@@ -17,6 +17,17 @@ interface SavedCard {
     expiration: string;
 }
 
+const SAVED_CARD_FIELDS = ["publicHash", "methodCode", "last4", "type", "typeLabel", "expiration"] as const;
+
+function isSavedCard(value: unknown): value is SavedCard {
+    if (typeof value !== "object" || value === null) {
+        return false;
+    }
+    const candidate: Record<string, unknown> = { ...value };
+
+    return SAVED_CARD_FIELDS.every((field) => typeof candidate[field] === "string");
+}
+
 const props = defineProps<{
     code: string;
     title: string;
@@ -31,9 +42,11 @@ const emit = defineEmits<{
     (event: "data", data: Record<string, unknown>): void;
 }>();
 
-const cards = computed<SavedCard[]>(() =>
-    Array.isArray(props.customerData.tokens) ? (props.customerData.tokens as SavedCard[]) : [],
-);
+const cards = computed<SavedCard[]>(() => {
+    const tokens: unknown = props.customerData.tokens;
+
+    return Array.isArray(tokens) ? tokens.filter(isSavedCard) : [];
+});
 const endingIn = computed(() => String(props.config.endingIn ?? i18n.$t("ending in")));
 const chooseCard = computed(() => String(props.config.chooseCard ?? i18n.$t("Choose a saved card.")));
 

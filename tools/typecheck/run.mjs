@@ -10,44 +10,73 @@ import { fileURLToPath } from "node:url";
 const TOOL_DIR = dirname(fileURLToPath(import.meta.url));
 const STOREFRONT_ROOT = resolve(TOOL_DIR, "../..");
 const TS_SCRIPT_RE = /<script\b[^>]*\blang\s*=\s*["']ts["']/i;
+const SCRIPT_RE = /<script\b/i;
 
-export function findVueTsFiles(rootDir) {
+const SKIPPED_DIRECTORIES = new Set(["node_modules", "vendor", "Test"]);
+const TEST_MODULE_RE = /\.(test|spec)\.ts$/;
+
+function frontendWebRoots(rootDir) {
     const packagesDir = join(rootDir, "packages");
     if (!existsSync(packagesDir)) {
         return [];
     }
 
+    return readdirSync(packagesDir, { withFileTypes: true })
+        .filter((pkg) => pkg.isDirectory())
+        .map((pkg) =>
+            pkg.name.startsWith("theme-")
+                ? join(packagesDir, pkg.name)
+                : join(packagesDir, pkg.name, "src/view/frontend/web"),
+        )
+        .filter((webDir) => existsSync(webDir));
+}
+
+function collectFiles(rootDir, accepts) {
     const found = [];
     const walk = (dir) => {
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
             const fullPath = join(dir, entry.name);
             if (entry.isDirectory()) {
-                if (entry.name === "node_modules" || entry.name === "vendor" || entry.name === "Test") {
-                    continue;
+                if (!SKIPPED_DIRECTORIES.has(entry.name)) {
+                    walk(fullPath);
                 }
-                walk(fullPath);
-            } else if (entry.isFile() && entry.name.endsWith(".vue")) {
-                const content = readFileSync(fullPath, "utf8");
-                if (TS_SCRIPT_RE.test(content)) {
-                    found.push(fullPath);
-                }
+            } else if (entry.isFile() && accepts(entry.name, fullPath)) {
+                found.push(fullPath);
             }
         }
     };
 
-    for (const pkg of readdirSync(packagesDir, { withFileTypes: true })) {
-        if (!pkg.isDirectory()) {
-            continue;
-        }
-        const webDir = pkg.name.startsWith("theme-")
-            ? join(packagesDir, pkg.name)
-            : join(packagesDir, pkg.name, "src/view/frontend/web");
-        if (existsSync(webDir)) {
-            walk(webDir);
-        }
+    for (const webDir of frontendWebRoots(rootDir)) {
+        walk(webDir);
     }
 
     return found.sort();
+}
+
+export function findVueTsFiles(rootDir) {
+    return collectFiles(
+        rootDir,
+        (name, fullPath) => name.endsWith(".vue") && TS_SCRIPT_RE.test(readFileSync(fullPath, "utf8")),
+    );
+}
+
+export function findUntypedVueFiles(rootDir) {
+    return collectFiles(rootDir, (name, fullPath) => {
+        if (!name.endsWith(".vue")) {
+            return false;
+        }
+        const content = readFileSync(fullPath, "utf8");
+
+        return SCRIPT_RE.test(content) && !TS_SCRIPT_RE.test(content);
+    });
+}
+
+export function findTsModules(rootDir) {
+    return collectFiles(rootDir, (name) => name.endsWith(".ts") && !TEST_MODULE_RE.test(name));
+}
+
+export function findTypecheckedFiles(rootDir) {
+    return [...findVueTsFiles(rootDir), ...findTsModules(rootDir)].sort();
 }
 
 export function moduleAliases(storefrontRoot, frameworkRoot) {
@@ -116,9 +145,9 @@ function main() {
         process.exit(1);
     }
 
-    const files = findVueTsFiles(STOREFRONT_ROOT);
+    const files = findTypecheckedFiles(STOREFRONT_ROOT);
     if (files.length === 0) {
-        console.error("No Vue components with lang=\"ts\" found.");
+        console.error("No TypeScript sources found under packages/*/src/view/frontend/web.");
         process.exit(1);
     }
 
@@ -137,7 +166,7 @@ function main() {
     });
 
     if (result.status === 0) {
-        console.log(`vue-tsc passed for ${files.length} Vue TS components (${relative(STOREFRONT_ROOT, configPath)}).`);
+        console.log(`vue-tsc passed for ${files.length} TypeScript sources (${relative(STOREFRONT_ROOT, configPath)}).`);
     }
     process.exit(result.status ?? 1);
 }

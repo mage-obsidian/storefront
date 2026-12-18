@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { __calls, __reset } from "MageObsidian_Storefront::js/useCart";
 import { reload, __reset as __resetData, __setSection } from "MageObsidian_ModernFrontend::js/customer-data";
 import { signInUrl } from "./guest-checkout-gate.ts";
+import { QTY_DEBOUNCE_MS } from "./cart-queue.ts";
 import events from "MageObsidian_ModernFrontend::js/events";
 import { MutationPhase, mutationEvent } from "mage-obsidian/runtime/mutationEvent.ts";
 
@@ -112,6 +113,31 @@ describe("cart-page enhancer", () => {
             itemId: "15",
             action: "/checkout/sidebar/removeItem",
         });
+    });
+
+    it("does not call useCart to remove a line that carries no item id", async () => {
+        const button = document.querySelector("[data-cart-remove]");
+        button.removeAttribute("data-item-id");
+        button.dispatchEvent(new Event("click", { bubbles: true, cancelable: true }));
+
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(__calls).toEqual([]);
+    });
+
+    it("does not call useCart to remove a line when the region has no remove endpoint", async () => {
+        document.querySelector("[data-cart-root]").removeAttribute("data-remove-url");
+        document.querySelector("[data-cart-remove]").dispatchEvent(new Event("click", { bubbles: true, cancelable: true }));
+
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(__calls).toEqual([]);
+    });
+
+    it("does not call useCart to update a quantity when the region has no update endpoint", async () => {
+        document.querySelector("[data-cart-root]").removeAttribute("data-update-url");
+        document.querySelector('[data-cart-step="1"]').dispatchEvent(new Event("click", { bubbles: true }));
+
+        await new Promise((resolve) => setTimeout(resolve, QTY_DEBOUNCE_MS + 100));
+        expect(__calls).toEqual([]);
     });
 
     it("moves a line to the wish list via fromcart and reloads cart + wishlist", async () => {

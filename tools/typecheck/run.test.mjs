@@ -5,10 +5,10 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
-import { buildResolvedConfig, findVueTsFiles, moduleAliases } from "./run.mjs";
+import { buildResolvedConfig, findTsModules, findTypecheckedFiles, findUntypedVueFiles, findVueTsFiles, moduleAliases } from "./run.mjs";
 
 const TOOL_DIR = dirname(fileURLToPath(import.meta.url));
 
@@ -45,6 +45,65 @@ describe("vue-tsc runner helpers", () => {
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
+    });
+
+    it("includes standalone production .ts modules and skips tests, stubs and dependencies", () => {
+        const root = mkdtempSync(join(tmpdir(), "obsidian-ts-modules-"));
+        try {
+            const js = join(root, "packages/module-demo/src/view/frontend/web/js");
+            const nested = join(js, "nested");
+            const stubs = join(root, "packages/module-demo/src/Test/Js/stubs");
+            const vendored = join(js, "node_modules/dep");
+            const themeWeb = join(root, "packages/theme-demo/web/js");
+            for (const dir of [nested, stubs, vendored, themeWeb]) {
+                mkdirSync(dir, { recursive: true });
+            }
+
+            const module = join(js, "turnstile.ts");
+            const deepModule = join(nested, "login-enhancer.ts");
+            const themeModule = join(themeWeb, "theme-helper.ts");
+            const vueFile = join(js, "Typed.vue");
+            writeFileSync(module, "export const a: number = 1;\n");
+            writeFileSync(deepModule, "export const b: number = 2;\n");
+            writeFileSync(themeModule, "export const c: number = 3;\n");
+            writeFileSync(vueFile, '<script setup lang="ts">\nconst x: number = 1;\n</script>\n');
+            writeFileSync(join(js, "turnstile.test.ts"), "export {};\n");
+            writeFileSync(join(js, "turnstile.spec.ts"), "export {};\n");
+            writeFileSync(join(js, "legacy.js"), "export {};\n");
+            writeFileSync(join(stubs, "stub.ts"), "export {};\n");
+            writeFileSync(join(vendored, "dep.ts"), "export {};\n");
+
+            assert.deepEqual(findTsModules(root), [deepModule, module, themeModule].sort());
+            assert.deepEqual(findTypecheckedFiles(root), [deepModule, module, themeModule, vueFile].sort());
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    it("reports production Vue files whose script is not TypeScript", () => {
+        const root = mkdtempSync(join(tmpdir(), "obsidian-untyped-"));
+        try {
+            const web = join(root, "packages/module-demo/src/view/frontend/web/components");
+            const testDir = join(root, "packages/module-demo/src/Test/Js/stubs");
+            mkdirSync(web, { recursive: true });
+            mkdirSync(testDir, { recursive: true });
+
+            const untyped = join(web, "Plain.vue");
+            writeFileSync(untyped, "<script setup>\nconst x = 1;\n</script>\n");
+            writeFileSync(join(web, "Typed.vue"), '<script setup lang="ts">\nconst x: number = 1;\n</script>\n');
+            writeFileSync(join(web, "Static.vue"), "<template><p>static</p></template>\n");
+            writeFileSync(join(testDir, "Stub.vue"), "<script setup>\nconst y = 1;\n</script>\n");
+
+            assert.deepEqual(findUntypedVueFiles(root), [untyped]);
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    it("leaves no production Vue component of this repository outside the TypeScript check", () => {
+        const storefrontRoot = resolve(TOOL_DIR, "../..");
+
+        assert.deepEqual(findUntypedVueFiles(storefrontRoot), []);
     });
 
     it("maps module aliases from module.xml and framework paths", () => {
