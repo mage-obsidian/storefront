@@ -19,7 +19,7 @@ jobs:
     name: Hotfix sync
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
       - name: Verify 4.4 hotfixes are merged
@@ -46,7 +46,7 @@ jobs:
     outputs:
       ref: ${{ steps.resolve.outputs.ref }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - id: resolve
         env:
           FRAMEWORK_REF: ${{ inputs.framework_ref || vars.FRAMEWORK_REF || ((github.base_ref == 'release/4.5' || github.ref_name == 'release/4.5') && 'release/4.5') || '' }}
@@ -59,7 +59,7 @@ jobs:
     name: Monorepo consistency
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
         with:
           php-version: '8.3'
@@ -80,10 +80,10 @@ jobs:
       matrix:
         php: ['8.3', '8.4', '8.5']
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: storefront
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: mage-obsidian/framework
           ref: ${{ ((github.base_ref == 'release/4.5' || github.ref_name == 'release/4.5') && !inputs.framework_ref && !vars.FRAMEWORK_REF && 'release/4.5') || needs.framework-ref.outputs.ref }}
@@ -108,10 +108,10 @@ jobs:
     needs: framework-ref
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: storefront
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: mage-obsidian/framework
           ref: ${{ ((github.base_ref == 'release/4.5' || github.ref_name == 'release/4.5') && !inputs.framework_ref && !vars.FRAMEWORK_REF && 'release/4.5') || needs.framework-ref.outputs.ref }}
@@ -139,10 +139,10 @@ jobs:
       matrix:
         node: ['22', '24']
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: storefront
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: mage-obsidian/framework
           ref: ${{ ((github.base_ref == 'release/4.5' || github.ref_name == 'release/4.5') && !inputs.framework_ref && !vars.FRAMEWORK_REF && 'release/4.5') || needs.framework-ref.outputs.ref }}
@@ -168,10 +168,10 @@ jobs:
     needs: framework-ref
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: storefront
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: mage-obsidian/framework
           ref: ${{ ((github.base_ref == 'release/4.5' || github.ref_name == 'release/4.5') && !inputs.framework_ref && !vars.FRAMEWORK_REF && 'release/4.5') || needs.framework-ref.outputs.ref }}
