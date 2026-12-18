@@ -16,6 +16,8 @@ use Magento\Framework\App\ResourceConnection;
 
 class SavedProductsReader
 {
+    public const int MAX_ITEMS = 500;
+
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly CollectionFactory $productCollectionFactory,
@@ -34,11 +36,12 @@ class SavedProductsReader
             ->from($this->resource->getTableName('wishlist_item'), ['product_id', 'wishlist_item_id'])
             ->where('wishlist_id = ?', $wishlistId)
             ->where('store_id IN (?)', $storeIds)
-            ->order('wishlist_item_id ASC');
+            ->order('wishlist_item_id DESC')
+            ->limit(self::MAX_ITEMS);
 
         $pairs = [];
-        foreach ($connection->fetchPairs($select) as $productId => $itemId) {
-            $pairs[(int)$productId] = (int)$itemId;
+        foreach (array_reverse($connection->fetchAll($select)) as $row) {
+            $pairs[(int)$row['product_id']] = (int)$row['wishlist_item_id'];
         }
         if ($pairs === []) {
             return [];
