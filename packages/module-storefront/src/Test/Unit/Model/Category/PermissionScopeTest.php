@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace MageObsidian\Storefront\Test\Unit\Model\Category;
 
+use Magento\Catalog\Model\Category;
 use Magento\Customer\Model\Context as CustomerContext;
 use Magento\Framework\App\Http\Context as HttpContext;
 use Magento\Framework\Module\Manager as ModuleManager;
@@ -19,7 +20,7 @@ class PermissionScopeTest extends TestCase
 {
     protected function setUp(): void
     {
-        if (!class_exists(HttpContext::class) || !class_exists(CustomerContext::class)) {
+        if (!class_exists(HttpContext::class) || !class_exists(CustomerContext::class) || !class_exists(Category::class)) {
             $this->markTestSkipped('Magento Framework and Customer are not available in this runtime.');
         }
     }
@@ -57,5 +58,31 @@ class PermissionScopeTest extends TestCase
     public function testFallsBackToAnEmptyGroupWhenTheContextHasNone(): void
     {
         $this->assertSame('', $this->subject(true, null)->customerGroupKey());
+    }
+
+    public function testTreatsACategoryMarkedInactiveByCatalogPermissionsAsDenied(): void
+    {
+        $this->assertTrue($this->subject(true, 0)->isDenied($this->category(0)));
+        $this->assertTrue($this->subject(true, 0)->isDenied($this->category('0')));
+        $this->assertTrue($this->subject(true, 0)->isDenied($this->category(false)));
+    }
+
+    public function testKeepsAnActiveCategory(): void
+    {
+        $this->assertFalse($this->subject(true, 0)->isDenied($this->category(1)));
+        $this->assertFalse($this->subject(true, 0)->isDenied($this->category('1')));
+    }
+
+    public function testKeepsACategoryThatNeverLoadedTheActiveFlag(): void
+    {
+        $this->assertFalse($this->subject(false, 0)->isDenied($this->category(null)));
+    }
+
+    private function category(mixed $active): Category
+    {
+        $category = $this->createMock(Category::class);
+        $category->method('getData')->with('is_active')->willReturn($active);
+
+        return $category;
     }
 }

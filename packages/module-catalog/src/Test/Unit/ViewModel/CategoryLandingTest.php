@@ -18,6 +18,7 @@ use Magento\Catalog\Model\ResourceModel\Category\Collection as CategoryCollectio
 use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory as CategoryCollectionFactory;
 use Magento\Framework\App\CacheInterface;
 use Magento\Framework\App\Http\Context as HttpContext;
+use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\Framework\Registry;
 use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Store\Model\Store;
@@ -25,6 +26,7 @@ use Magento\Store\Model\StoreManagerInterface;
 use MageObsidian\Catalog\Model\Category\LandingProductStats;
 use MageObsidian\Catalog\ViewModel\CategoryLanding;
 use MageObsidian\Storefront\Api\ImageSourceDecoratorInterface;
+use MageObsidian\Storefront\Model\Category\PermissionScope;
 use MageObsidian\Storefront\Model\Image\ImageSource;
 use MageObsidian\Storefront\Model\Image\ImageSourceDecoratorPool;
 use PHPUnit\Framework\TestCase;
@@ -78,13 +80,15 @@ class CategoryLandingTest extends TestCase
             $cache,
             new Json(),
             $httpContext,
-            $decorator ?? new ImageSourceDecoratorPool()
+            $decorator ?? new ImageSourceDecoratorPool(),
+            new PermissionScope($this->createStub(ModuleManager::class), $this->createStub(HttpContext::class))
         );
     }
 
-    private function child(int $id, string $name, string $url): Category
+    private function child(int $id, string $name, string $url, mixed $active = null): Category
     {
         $child = $this->createStub(Category::class);
+        $child->method('getData')->willReturn($active);
         $child->method('getId')->willReturn($id);
         $child->method('getName')->willReturn($name);
         $child->method('getUrl')->willReturn($url);
@@ -191,6 +195,20 @@ class CategoryLandingTest extends TestCase
                 'image' => '',
             ],
         ], $tiles);
+    }
+
+    public function testDropsAChildThatCatalogPermissionsMarkedInactive(): void
+    {
+        $stats = $this->createMock(LandingProductStats::class);
+        $stats->expects($this->once())->method('read')->with([32], 2, 1)->willReturn([]);
+        $children = [
+            $this->child(31, 'Wholesale', 'https://shop.test/women/wholesale.html', 0),
+            $this->child(32, 'Bottoms', 'https://shop.test/women/bottoms.html', 1),
+        ];
+
+        $tiles = $this->viewModel($this->parent(), $this->childrenFactory($children), $stats)->getItems();
+
+        $this->assertSame(['Bottoms'], array_column($tiles, 'label'));
     }
 
     public function testChildWithoutStatsRowIsAnEmptyTile(): void

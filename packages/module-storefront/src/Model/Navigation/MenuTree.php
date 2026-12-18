@@ -214,6 +214,9 @@ class MenuTree
 
             $nextParentIds = [];
             foreach ($collection as $category) {
+                if ($this->permissionScope->isDenied($category)) {
+                    continue;
+                }
                 $id = (int)$category->getId();
                 $categoriesByParent[(int)$category->getParentId()][] = $category;
                 $categoriesById[$id] = $category;

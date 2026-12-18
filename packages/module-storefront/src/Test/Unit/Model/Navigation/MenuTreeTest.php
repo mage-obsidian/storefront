@@ -329,6 +329,24 @@ class MenuTreeTest extends TestCase
         $this->subject()->get(1);
     }
 
+    public function testDropsACategoryThePermissionScopeDeniesTogetherWithItsIdentity(): void
+    {
+        $denied = $this->category('Wholesale', 'https://shop.test/wholesale', 10);
+        $this->permissionScope->method('isDenied')->willReturnCallback(
+            static fn (Category $category): bool => $category === $denied
+        );
+        $this->collectionsReturning([[
+            $denied,
+            $this->category('Tailoring', 'https://shop.test/tailoring', 11),
+        ]]);
+
+        $subject = $this->subject();
+
+        $this->assertSame(['Tailoring'], array_column($subject->get(1), 'label'));
+        $this->assertNotContains('cat_c_10', $subject->getIdentities(1));
+        $this->assertContains('cat_c_11', $subject->getIdentities(1));
+    }
+
     public function testKeepsTheKeyOfAStoreWithoutCatalogPermissions(): void
     {
         $this->permissionScope->method('customerGroupKey')->willReturn(null);

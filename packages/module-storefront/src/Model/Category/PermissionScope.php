@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace MageObsidian\Storefront\Model\Category;
 
+use Magento\Catalog\Model\Category;
 use Magento\Customer\Model\Context as CustomerContext;
 use Magento\Framework\App\Http\Context as HttpContext;
 use Magento\Framework\Module\Manager as ModuleManager;
@@ -32,5 +33,12 @@ class PermissionScope
         $group = $this->httpContext->getValue(CustomerContext::CONTEXT_GROUP);
 
         return is_scalar($group) ? (string)$group : '';
+    }
+
+    public function isDenied(Category $category): bool
+    {
+        $active = $category->getData('is_active');
+
+        return $active !== null && !(bool)(int)$active;
     }
 }

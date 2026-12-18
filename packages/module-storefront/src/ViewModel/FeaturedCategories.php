@@ -10,8 +10,10 @@ declare(strict_types=1);
 namespace MageObsidian\Storefront\ViewModel;
 
 use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use MageObsidian\Storefront\Model\Category\PermissionScope;
 use MageObsidian\Storefront\Model\Category\RequestPathResolver;
 use Throwable;
 
@@ -24,18 +26,23 @@ use Throwable;
  */
 class FeaturedCategories implements ArgumentInterface
 {
+    private readonly PermissionScope $permissionScope;
+
     /**
      * @param CollectionFactory $categoryCollectionFactory
      * @param StoreManagerInterface $storeManager
      * @param RequestPathResolver $requestPathResolver
      * @param int $limit
+     * @param PermissionScope|null $permissionScope
      */
     public function __construct(
         private readonly CollectionFactory $categoryCollectionFactory,
         private readonly StoreManagerInterface $storeManager,
         private readonly RequestPathResolver $requestPathResolver,
-        private readonly int $limit = 4
+        private readonly int $limit = 4,
+        ?PermissionScope $permissionScope = null
     ) {
+        $this->permissionScope = $permissionScope ?? ObjectManager::getInstance()->get(PermissionScope::class);
     }
 
     /**
@@ -71,6 +78,9 @@ class FeaturedCategories implements ArgumentInterface
 
         $categoriesById = [];
         foreach ($collection as $category) {
+            if ($this->permissionScope->isDenied($category)) {
+                continue;
+            }
             $categoriesById[(int)$category->getId()] = $category;
         }
 
