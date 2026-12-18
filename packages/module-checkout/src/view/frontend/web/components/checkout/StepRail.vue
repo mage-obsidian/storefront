@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import Icon from "MageObsidian_ModernFrontend::elements/Icon";
 
 export interface RailStep {
@@ -23,7 +24,7 @@ const props = withDefaults(
         doneLabel?: string;
         currentLabel?: string;
     }>(),
-    { label: "Checkout steps", doneLabel: "completed", currentLabel: "current step" },
+    { label: () => i18n.$t("Checkout steps"), doneLabel: () => i18n.$t("completed"), currentLabel: () => i18n.$t("current step") },
 );
 
 const emit = defineEmits<{ (event: "go", step: RailStep): void }>();

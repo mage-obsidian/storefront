@@ -2,15 +2,17 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi, afterEach } from "vitest";
 import {
     DEFAULT_TAX_DISPLAY,
+    basisLabel,
     buildTotalRows,
     normalizeTaxDisplay,
     rateAmounts,
     type TaxDisplayConfig,
     type TaxTotals,
 } from "./tax-display.ts";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 const config = (overrides: Partial<TaxDisplayConfig> = {}): TaxDisplayConfig => ({ ...DEFAULT_TAX_DISPLAY, ...overrides });
 
@@ -44,6 +46,8 @@ const totals = (overrides: Partial<TaxTotals> = {}): TaxTotals => ({
 });
 
 const summary = (rows: ReturnType<typeof buildTotalRows>) => rows.map((r) => [r.code, r.label, r.amount]);
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("normalizeTaxDisplay", () => {
     it("falls back to excluding tax when nothing was configured", () => {
@@ -238,5 +242,17 @@ describe("buildTotalRows", () => {
 
             expect(fixedRows(buildTotalRows(broken, config({ fixedTax: "incl_desc" })))).toEqual([]);
         });
+    });
+});
+
+describe("tax display default labels", () => {
+    it("word the basis and the fixed product tax through the translation layer", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string, ...args: unknown[]) =>
+        args.reduce<string>((text, arg, index) => text.replace(`%${index + 1}`, String(arg)), `[es] ${phrase}`),
+    );
+
+        expect(basisLabel("incl")).toBe("[es] Incl. Tax");
+        expect(basisLabel("excl")).toBe("[es] Excl. Tax");
+        expect(basisLabel("incl", { inclTax: "Con IVA" })).toBe("Con IVA");
     });
 });

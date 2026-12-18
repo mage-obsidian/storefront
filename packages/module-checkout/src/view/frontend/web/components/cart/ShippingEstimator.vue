@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computed, ref } from "vue";
 import Field from "MageObsidian_Storefront::form/Field";
 import {
@@ -89,7 +90,7 @@ const t = (key: keyof EstimatorLabels, fallback: string): string => props.labels
 const countryRegions = computed<RegionOption[]>(() => props.directory.regions?.[countryId.value] ?? []);
 const hasRegions = computed<boolean>(() => countryRegions.value.length > 0);
 const regionOptions = computed(() => [
-    { value: "", label: t("regionPlaceholder", "Please select a region") },
+    { value: "", label: t("regionPlaceholder", i18n.$t("Please select a region")) },
     ...countryRegions.value.map((region) => ({ value: String(region.id), label: region.name })),
 ]);
 
@@ -146,14 +147,14 @@ async function onSelect(rate: ShippingRate): Promise<void> {
 <template>
     <details class="rounded-edge border border-ash-200 px-5 py-4" data-shipping-estimator>
         <summary class="cursor-pointer select-none font-mono text-xs uppercase tracking-eyebrow text-ink-soft">
-            {{ t("panel", "Estimate Shipping and Tax") }}
+            {{ t("panel", i18n.$t("Estimate Shipping and Tax")) }}
         </summary>
 
         <div class="mt-5 flex flex-col gap-4">
             <Field
                 id="estimator-country"
                 v-model="countryId"
-                :label="t('country', 'Country')"
+                :label="t('country', i18n.$t('Country'))"
                 type="select"
                 :options="directory.countries"
             />
@@ -162,7 +163,7 @@ async function onSelect(rate: ShippingRate): Promise<void> {
                 v-if="hasRegions"
                 id="estimator-region"
                 v-model="regionId"
-                :label="t('region', 'State/Province')"
+                :label="t('region', i18n.$t('State/Province'))"
                 type="select"
                 :options="regionOptions"
             />
@@ -170,13 +171,13 @@ async function onSelect(rate: ShippingRate): Promise<void> {
                 v-else
                 id="estimator-region"
                 v-model="regionText"
-                :label="t('region', 'State/Province')"
+                :label="t('region', i18n.$t('State/Province'))"
             />
 
             <Field
                 id="estimator-postcode"
                 v-model="postcode"
-                :label="t('postcode', 'Zip/Postal Code')"
+                :label="t('postcode', i18n.$t('Zip/Postal Code'))"
                 autocomplete="postal-code"
             />
 
@@ -186,14 +187,14 @@ async function onSelect(rate: ShippingRate): Promise<void> {
                 class="btn btn--outline btn--sm w-fit"
                 @click="onEstimate"
             >
-                {{ estimator.loadingRates.value ? t("loading", "Loading...") : t("estimate", "Estimate") }}
+                {{ estimator.loadingRates.value ? t("loading", i18n.$t("Loading...")) : t("estimate", i18n.$t("Estimate")) }}
             </button>
 
             <section v-if="estimator.methods.value.length > 0" aria-labelledby="estimator-methods-heading">
                 <h3 id="estimator-methods-heading" class="mb-3 font-mono text-xs uppercase tracking-eyebrow text-ink-soft">
-                    {{ t("methodsHeading", "Shipping Method") }}
+                    {{ t("methodsHeading", i18n.$t("Shipping Method")) }}
                 </h3>
-                <div class="flex flex-col gap-2" role="radiogroup" :aria-label="t('methodsHeading', 'Shipping Method')">
+                <div class="flex flex-col gap-2" role="radiogroup" :aria-label="t('methodsHeading', i18n.$t('Shipping Method'))">
                     <label
                         v-for="rate in estimator.methods.value"
                         :key="estimator.rateKey(rate)"
@@ -213,7 +214,7 @@ async function onSelect(rate: ShippingRate): Promise<void> {
                             </span>
                         </span>
                         <span class="flex flex-col items-end font-mono text-sm text-ink" data-rate-price>
-                            <template v-if="rateIsFree(rate)">{{ t("free", "Free") }}</template>
+                            <template v-if="rateIsFree(rate)">{{ t("free", i18n.$t("Free")) }}</template>
                             <template v-else>
                                 <span v-for="entry in rateEntries(rate)" :key="entry.basis">
                                     <span v-if="rateEntries(rate).length > 1" class="text-xs text-ash-500">{{ rateBasisLabel(entry.basis) }}: </span><span :data-basis="entry.basis">{{ formatPrice(entry.amount) }}</span>

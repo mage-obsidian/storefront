@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch, watchEffect } from "vue";
 import { useCheckout, CheckoutStep, type CheckoutItem } from "MageObsidian_Checkout::js/useCheckout";
 import { basisLabel, type TotalRow } from "MageObsidian_Checkout::js/tax-display";
@@ -265,10 +266,10 @@ const totalRowClass = (row: TotalRow): string => {
 
 const steps = computed(() => {
     const raw = [
-        { key: CheckoutStep.Identification, label: t("stepIdentification", "Identification") },
-        { key: CheckoutStep.Shipping, label: t("stepShipping", "Shipping") },
-        { key: CheckoutStep.Payment, label: t("stepPayment", "Payment") },
-        { key: CheckoutStep.Review, label: t("stepReview", "Order Review") },
+        { key: CheckoutStep.Identification, label: t("stepIdentification", i18n.$t("Identification")) },
+        { key: CheckoutStep.Shipping, label: t("stepShipping", i18n.$t("Shipping")) },
+        { key: CheckoutStep.Payment, label: t("stepPayment", i18n.$t("Payment")) },
+        { key: CheckoutStep.Review, label: t("stepReview", i18n.$t("Order Review")) },
     ];
     const current = checkout.stepIndex;
     const furthest = checkout.furthestStepIndex;
@@ -304,7 +305,7 @@ watch(
             stepHeading.value?.focus({ preventScroll: false });
             const current = steps.value.find((s) => s.active);
             if (current) {
-                announcement.value = t("stepAnnouncement", "Step {current} of {total}: {label}")
+                announcement.value = t("stepAnnouncement", i18n.$t("Step {current} of {total}: {label}"))
                     .replace("{current}", String(current.index + 1))
                     .replace("{total}", String(steps.value.length))
                     .replace("{label}", current.label);
@@ -326,7 +327,7 @@ const errorFields = computed(() => {
         label: addressFieldLabel(key, props.addressLabels),
     }));
     if (!checkout.emailReady) {
-        fields.unshift({ key: "email", label: props.identificationLabels?.email ?? "Email address" });
+        fields.unshift({ key: "email", label: props.identificationLabels?.email ?? i18n.$t("Email address") });
     }
 
     return fields;
@@ -378,7 +379,7 @@ const grandTotalLabel = computed(() => {
             aria-labelledby="checkout-error-summary-heading"
             class="form-banner mb-6"
         >
-            <p id="checkout-error-summary-heading">{{ t("errorSummary", "Please review the following:") }}</p>
+            <p id="checkout-error-summary-heading">{{ t("errorSummary", i18n.$t("Please review the following:")) }}</p>
             <ul class="mt-2 flex flex-col gap-1">
                 <li v-for="message in errorMessages" :key="message">{{ message }}</li>
                 <li v-for="field in errorFields" :key="field.key">
@@ -398,9 +399,9 @@ const grandTotalLabel = computed(() => {
             v-if="!isOnePage"
             class="mb-10"
             :steps="steps"
-            :label="t('steps', 'Checkout steps')"
-            :done-label="t('stepDone', 'completed')"
-            :current-label="t('stepCurrent', 'current step')"
+            :label="t('steps', i18n.$t('Checkout steps'))"
+            :done-label="t('stepDone', i18n.$t('completed'))"
+            :current-label="t('stepCurrent', i18n.$t('current step'))"
             @go="(s) => checkout.goToStep(s.key)"
         />
 
@@ -459,10 +460,10 @@ const grandTotalLabel = computed(() => {
             >
                 <div id="checkout-summary-panel" class="checkout-summary__panel flex flex-col gap-6 p-6">
                     <h2 id="checkout-summary-heading" class="font-mono text-xs uppercase tracking-label text-ink-soft">
-                        {{ t('summary', 'Order Summary') }}
+                        {{ t('summary', i18n.$t('Order Summary')) }}
                     </h2>
 
-                    <p v-if="isEmpty" class="text-ink-soft">{{ t('empty', 'Your bag is empty.') }}</p>
+                    <p v-if="isEmpty" class="text-ink-soft">{{ t('empty', i18n.$t('Your bag is empty.')) }}</p>
 
                     <ul v-else class="divide-y divide-ash-200 border-y border-ash-200">
                         <li v-for="item in checkout.visibleItems" :key="item.id" class="flex gap-3 py-4">
@@ -499,7 +500,7 @@ const grandTotalLabel = computed(() => {
                     </ul>
 
                     <p v-if="checkout.hiddenItemCount > 0" class="font-mono text-xs text-ink-soft">
-                        {{ t('moreItems', '+ {count} more item(s)').replace('{count}', String(checkout.hiddenItemCount)) }}
+                        {{ t('moreItems', i18n.$t('+ {count} more item(s)')).replace('{count}', String(checkout.hiddenItemCount)) }}
                     </p>
 
                     <dl v-if="checkout.totalRows.length > 0" class="flex flex-col gap-2 font-mono text-sm">
@@ -516,11 +517,11 @@ const grandTotalLabel = computed(() => {
                     </dl>
                     <dl v-else class="flex flex-col gap-2 font-mono text-sm">
                         <div class="flex justify-between text-ink-soft">
-                            <dt>{{ t('subtotal', 'Subtotal') }}</dt>
+                            <dt>{{ t('subtotal', i18n.$t('Subtotal')) }}</dt>
                             <dd>{{ checkout.subtotal }}</dd>
                         </div>
                         <div class="flex justify-between border-t border-ash-200 pt-2 text-base text-ink">
-                            <dt>{{ t('total', 'Total') }}</dt>
+                            <dt>{{ t('total', i18n.$t('Total')) }}</dt>
                             <dd>{{ checkout.grandTotal }}</dd>
                         </div>
                     </dl>
@@ -536,8 +537,8 @@ const grandTotalLabel = computed(() => {
                     @click="summaryOpen = !summaryOpen"
                 >
                     <span class="checkout-total-bar__label">
-                        {{ summaryOpen ? t('hideSummary', 'Hide summary') : t('showSummary', 'Show summary') }}
-                        <span class="checkout-total-bar__count">{{ t('barItems', '{count} items').replace('{count}', String(checkout.itemCount)) }}</span>
+                        {{ summaryOpen ? t('hideSummary', i18n.$t('Hide summary')) : t('showSummary', i18n.$t('Show summary')) }}
+                        <span class="checkout-total-bar__count">{{ t('barItems', i18n.$t('{count} items')).replace('{count}', String(checkout.itemCount)) }}</span>
                     </span>
                     <span class="checkout-total-bar__value">
                         {{ grandTotalLabel }}

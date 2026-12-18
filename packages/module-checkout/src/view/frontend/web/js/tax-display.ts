@@ -1,3 +1,4 @@
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 // This file is part of the MageObsidian - Checkout project.
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
@@ -102,7 +103,7 @@ export function normalizeTaxDisplay(raw: unknown): TaxDisplayConfig {
 }
 
 export function basisLabel(basis: TaxBasis, labels: TaxLabels = {}): string {
-    return basis === "incl" ? (labels.inclTax ?? "Incl. Tax") : (labels.exclTax ?? "Excl. Tax");
+    return basis === "incl" ? (labels.inclTax ?? i18n.$t("Incl. Tax")) : (labels.exclTax ?? i18n.$t("Excl. Tax"));
 }
 
 export function rateAmounts(rate: RateAmounts, mode: TaxMode): RateAmount[] {
@@ -166,8 +167,8 @@ function subtotalRows(
 
     if (config.subtotal === "both") {
         return [
-            row("subtotal_excl_tax", labels.subtotalExcl ?? "Subtotal (Excl. Tax)", excl),
-            row("subtotal_incl_tax", labels.subtotalIncl ?? "Subtotal (Incl. Tax)", incl),
+            row("subtotal_excl_tax", labels.subtotalExcl ?? i18n.$t("Subtotal (Excl. Tax)"), excl),
+            row("subtotal_incl_tax", labels.subtotalIncl ?? i18n.$t("Subtotal (Incl. Tax)"), incl),
         ];
     }
     if (config.subtotal === "incl") {
@@ -186,8 +187,8 @@ function shippingRows(segment: TotalsSegment, totals: TaxTotals, config: TaxDisp
 
     if (config.shipping === "both") {
         return [
-            row("shipping_excl_tax", fill(labels.shippingExcl ?? "Shipping Excl. Tax ({description})", { description }), excl),
-            row("shipping_incl_tax", fill(labels.shippingIncl ?? "Shipping Incl. Tax ({description})", { description }), incl),
+            row("shipping_excl_tax", fill(labels.shippingExcl ?? i18n.$t("Shipping Excl. Tax ({description})"), { description }), excl),
+            row("shipping_incl_tax", fill(labels.shippingIncl ?? i18n.$t("Shipping Incl. Tax ({description})"), { description }), incl),
         ];
     }
     return [row("shipping", segment.title ?? "", config.shipping === "incl" ? incl : excl)];
@@ -243,7 +244,7 @@ function fixedTaxRows(
         return [
             row(
                 "fixed_tax",
-                labels.fixedTax ?? "Fixed Product Tax",
+                labels.fixedTax ?? i18n.$t("Fixed Product Tax"),
                 fixedTaxes.reduce((sum, entry) => sum + entry.amount, 0),
             ),
         ];

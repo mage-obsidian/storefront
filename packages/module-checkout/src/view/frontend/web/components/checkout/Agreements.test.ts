@@ -2,11 +2,12 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import { setActivePinia, createPinia } from "pinia";
 import Agreements from "./Agreements.vue";
 import { useCheckout } from "../../js/useCheckout.ts";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 function render(agreements: unknown) {
     const pinia = createPinia();
@@ -16,6 +17,8 @@ function render(agreements: unknown) {
     const wrapper = mount(Agreements, { global: { plugins: [pinia] } });
     return { wrapper, checkout };
 }
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("Agreements.vue", () => {
     beforeEach(() => {
@@ -85,5 +88,17 @@ describe("Agreements.vue", () => {
 
         expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false);
         expect(wrapper.text()).toContain("By ordering you agree");
+    });
+});
+
+describe("Agreements.vue default heading", () => {
+    it("words the heading through the translation layer when the theme passes none", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string, ...args: unknown[]) =>
+        args.reduce<string>((text, arg, index) => text.replace(`%${index + 1}`, String(arg)), `[es] ${phrase}`),
+    );
+
+        const { wrapper } = render({ enabled: true, items: [{ agreementId: 3, mode: 1, content: "<p>Terms</p>", checkboxText: "I agree" }] });
+
+        expect(wrapper.text()).toContain("[es] Terms & Conditions");
     });
 });

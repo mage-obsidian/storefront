@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computed, nextTick, ref, watch, onMounted, onBeforeUnmount, useId } from "vue";
 import Drawer from "MageObsidian_Storefront::elements/Drawer";
 import Icon from "MageObsidian_ModernFrontend::elements/Icon";
@@ -167,7 +168,7 @@ async function run(
             // server has the last word — it may have clamped the quantity rather
             // than rejected it outright.
             void customerData.reload([CART_SECTION]);
-            void notify(message ?? props.labels.updateFailed ?? "Could not update your bag", NotificationTone.Warning);
+            void notify(message ?? props.labels.updateFailed ?? i18n.$t("Could not update your bag"), NotificationTone.Warning);
         }
     } finally {
         pending.value = pending.value.filter((id) => id !== item.item_id);
@@ -183,7 +184,7 @@ const qtyQueue = createCartQueue({
         const { ok, message } = await cart.updateItemQty(itemId, qty, props.updateUrl);
         if (!ok) {
             void customerData.reload([CART_SECTION]);
-            void notify(message ?? props.labels.updateFailed ?? "Could not update your bag", NotificationTone.Warning);
+            void notify(message ?? props.labels.updateFailed ?? i18n.$t("Could not update your bag"), NotificationTone.Warning);
         }
     },
     settle: async () => {},
@@ -251,7 +252,7 @@ function markGrown(before: Map<string, number>): void {
 async function announceAdded(): Promise<void> {
     liveMessage.value = "";
     await nextTick();
-    liveMessage.value = props.labels.added ?? "Added to your bag";
+    liveMessage.value = props.labels.added ?? i18n.$t("Added to your bag");
     if (liveTimer) {
         clearTimeout(liveTimer);
     }
@@ -403,7 +404,7 @@ watch(open, (isOpen) => {
                                 class="link w-fit text-xs text-ink-soft"
                                 data-minicart-edit
                             >
-                                {{ labels.edit ?? "Edit" }}
+                                {{ labels.edit ?? i18n.$t("Edit") }}
                             </a>
 
                             <div class="mt-1.5 flex items-end justify-between gap-3">

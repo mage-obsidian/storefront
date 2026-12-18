@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computed, nextTick, ref, watch, onBeforeUnmount } from "vue";
 import { useCheckout, CheckoutStep } from "MageObsidian_Checkout::js/useCheckout";
 import { type RegionData, addressFieldLabel } from "MageObsidian_Storefront::js/address";
@@ -78,7 +79,7 @@ const paymentBlockers = computed<Array<{ key: string; label: string }>>(() => {
     if (!checkout.emailReady) {
         blockers.unshift({
             key: "email",
-            label: props.identificationLabels?.email ?? "Email address",
+            label: props.identificationLabels?.email ?? i18n.$t("Email address"),
         });
     }
 
@@ -118,8 +119,8 @@ const announcement = ref("");
 // Two stages, matching Magento's native one-step model.
 const steps = computed<StepState[]>(() => {
     const raw = [
-        { key: "information", label: t("stepInformation", "Information"), done: shippingDone.value, reachable: true },
-        { key: CheckoutStep.Payment, label: t("stepPayment", "Payment"), done: false, reachable: shippingDone.value },
+        { key: "information", label: t("stepInformation", i18n.$t("Information")), done: shippingDone.value, reachable: true },
+        { key: CheckoutStep.Payment, label: t("stepPayment", i18n.$t("Payment")), done: false, reachable: shippingDone.value },
     ];
     const activeIndex = raw.findIndex((s) => !s.done);
     return raw.map((s, index) => ({ ...s, index, active: index === activeIndex }));
@@ -150,7 +151,7 @@ function announceStage(key: string): void {
     if (!current) {
         return;
     }
-    announcement.value = t("stepAnnouncement", "Step {current} of {total}: {label}")
+    announcement.value = t("stepAnnouncement", i18n.$t("Step {current} of {total}: {label}"))
         .replace("{current}", String(current.index + 1))
         .replace("{total}", String(steps.value.length))
         .replace("{label}", current.label);
@@ -174,9 +175,9 @@ onBeforeUnmount(() => checkout.cancelShippingSync());
         <div class="sr-only" role="status" aria-live="polite" data-checkout-step-announcer>{{ announcement }}</div>
         <StepRail
             :steps="steps"
-            :label="t('steps', 'Checkout steps')"
-            :done-label="t('stepDone', 'completed')"
-            :current-label="t('stepCurrent', 'current step')"
+            :label="t('steps', i18n.$t('Checkout steps'))"
+            :done-label="t('stepDone', i18n.$t('completed'))"
+            :current-label="t('stepCurrent', i18n.$t('current step'))"
             @go="goTo"
         />
 
@@ -188,12 +189,12 @@ onBeforeUnmount(() => checkout.cancelShippingSync());
             :class="activeKey === 'information' ? 'border-ink/40' : 'border-ash-200'"
         >
             <h2 id="onepage-information-heading" ref="informationHeading" tabindex="-1" class="mb-6 font-display text-2xl text-ink focus:outline-none">
-                {{ t("stepInformation", "Information") }}
+                {{ t("stepInformation", i18n.$t("Information")) }}
             </h2>
             <div class="flex flex-col gap-8">
                 <div v-if="!checkout.isLoggedIn">
                     <h3 class="mb-4 font-mono text-xs uppercase tracking-label text-ink-soft">
-                        {{ t("contactHeading", "Contact") }}
+                        {{ t("contactHeading", i18n.$t("Contact")) }}
                     </h3>
                     <IdentificationStep hide-advance :login-url="loginUrl" :labels="identificationLabels" />
                 </div>
@@ -208,12 +209,12 @@ onBeforeUnmount(() => checkout.cancelShippingSync());
             class="scroll-mt-20 rounded-edge border border-ash-200 bg-alabaster-raised p-6 transition-colors md:p-8"
         >
             <h2 id="onepage-payment-pending-heading" class="mb-6 font-display text-2xl text-ink">
-                {{ t("stepPayment", "Payment") }}
+                {{ t("stepPayment", i18n.$t("Payment")) }}
             </h2>
             <div aria-live="polite">
                 <p v-if="syncing" class="flex items-center gap-3 text-sm text-ink-soft">
                     <span class="btn__spinner shrink-0" aria-hidden="true"></span>
-                    {{ t("paymentConfirming", "Confirming your shipping choice…") }}
+                    {{ t("paymentConfirming", i18n.$t("Confirming your shipping choice…")) }}
                 </p>
                 <div
                     v-else-if="paymentBlockers.length > 0"
@@ -223,7 +224,7 @@ onBeforeUnmount(() => checkout.cancelShippingSync());
                     tabindex="-1"
                     aria-labelledby="onepage-payment-blockers-heading"
                 >
-                    <p id="onepage-payment-blockers-heading">{{ t("paymentBlockedHeading", "To see the payment methods, complete:") }}</p>
+                    <p id="onepage-payment-blockers-heading">{{ t("paymentBlockedHeading", i18n.$t("To see the payment methods, complete:")) }}</p>
                     <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                         <li v-for="blocker in paymentBlockers" :key="blocker.key">
                             <button
@@ -249,7 +250,7 @@ onBeforeUnmount(() => checkout.cancelShippingSync());
             :class="activeKey === CheckoutStep.Payment ? 'border-ink/40' : 'border-ash-200'"
         >
             <h2 id="onepage-payment-heading" ref="paymentHeading" tabindex="-1" class="mb-6 font-display text-2xl text-ink focus:outline-none">
-                {{ t("stepPayment", "Payment") }}
+                {{ t("stepPayment", i18n.$t("Payment")) }}
             </h2>
             <div class="flex flex-col gap-8">
                 <PaymentStep hide-advance :directory="directory" :labels="paymentLabels" :address-labels="addressLabels" />

@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { ref, computed, useId } from "vue";
 import { useCheckout, CheckoutStep } from "MageObsidian_Checkout::js/useCheckout";
 import AddressForm from "MageObsidian_Storefront::form/AddressForm";
@@ -66,7 +67,7 @@ const billingVisible = computed(() => !checkout.displayBillingOnPayment || check
 
 const billingOptions = computed(() => [
     ...checkout.savedAddresses.map((address) => ({ value: String(address.id), label: address.label })),
-    { value: "", label: t("newAddress", "Use a new address") },
+    { value: "", label: t("newAddress", i18n.$t("Use a new address")) },
 ]);
 const billingValue = computed(() =>
     checkout.selectedBillingAddressId === null ? "" : String(checkout.selectedBillingAddressId),
@@ -106,12 +107,12 @@ function toReview(): void {
     <div class="flex flex-col gap-10">
         <section aria-labelledby="payment-methods-heading">
             <h3 id="payment-methods-heading" class="mb-4 font-mono text-xs uppercase tracking-label text-ink-soft">
-                {{ t("methodsHeading", "Payment Method") }}
+                {{ t("methodsHeading", i18n.$t("Payment Method")) }}
             </h3>
             <p v-if="checkout.offeredMethods.length === 0" class="font-mono text-sm text-ink-soft">
-                {{ t("noMethods", "No payment methods available.") }}
+                {{ t("noMethods", i18n.$t("No payment methods available.")) }}
             </p>
-            <div v-else ref="methodGroup" class="flex flex-col gap-3" role="radiogroup" :aria-label="t('methodsHeading', 'Payment Method')">
+            <div v-else ref="methodGroup" class="flex flex-col gap-3" role="radiogroup" :aria-label="t('methodsHeading', i18n.$t('Payment Method'))">
                 <template v-for="method in checkout.offeredMethods" :key="method.code">
                     <PaymentMethodRenderer
                         v-if="checkout.rendererFor(method.code)"
@@ -144,24 +145,24 @@ function toReview(): void {
 
         <section v-if="billingVisible" aria-labelledby="billing-heading">
             <h3 id="billing-heading" class="mb-4 font-mono text-xs uppercase tracking-label text-ink-soft">
-                {{ t("billingHeading", "Billing Address") }}
+                {{ t("billingHeading", i18n.$t("Billing Address")) }}
             </h3>
             <p
                 v-if="checkout.displayBillingOnPayment && selectedMethodTitle"
                 class="mb-4 font-mono text-xs text-ink-soft"
             >
-                {{ t("billingForMethod", "For {method}").replace("{method}", selectedMethodTitle) }}
+                {{ t("billingForMethod", i18n.$t("For {method}")).replace("{method}", selectedMethodTitle) }}
             </p>
             <label class="field-check mb-5">
                 <input v-model="checkout.sameAsShipping" type="checkbox" class="field-check__input">
-                <span class="field-check__label">{{ t("sameAsShipping", "Same as shipping address") }}</span>
+                <span class="field-check__label">{{ t("sameAsShipping", i18n.$t("Same as shipping address")) }}</span>
             </label>
             <SavedAddressPicker
                 v-if="showSavedBilling"
                 data-billing-saved-addresses
                 class="mb-5"
                 name="checkout-saved-billing-address"
-                :legend="t('billTo', 'Bill to')"
+                :legend="t('billTo', i18n.$t('Bill to'))"
                 :options="billingOptions"
                 :current="billingValue"
                 @pick="pickBilling"
@@ -200,7 +201,7 @@ function toReview(): void {
             class="checkout-cta btn btn--solid btn--lg btn--block lg:w-fit"
             @click="toReview"
         >
-            {{ t("continue", "Review Order") }}
+            {{ t("continue", i18n.$t("Review Order")) }}
         </button>
     </div>
 </template>
