@@ -71,6 +71,28 @@ class TaxBatch
     }
 
     /**
+     * @param string $countryId
+     * @param string $regionId
+     * @param int $websiteId
+     * @param int $storeId
+     * @param int $entityId
+     * @param array<int, array<string, mixed>> $rows
+     *
+     * @return void
+     */
+    public function remember(
+        string $countryId,
+        string $regionId,
+        int $websiteId,
+        int $storeId,
+        int $entityId,
+        array $rows
+    ): void {
+        $scope = implode('-', [$countryId, $regionId, $websiteId, $storeId]);
+        $this->warmed[$scope][$entityId] = $rows;
+    }
+
+    /**
      * The rows for one entity, or null when this has nothing to say about it —
      * which is the caller's cue to ask the platform.
      *
