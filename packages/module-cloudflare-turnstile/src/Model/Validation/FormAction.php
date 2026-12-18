@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace MageObsidian\CloudflareTurnstile\Model\Validation;
 
-final class FormAction
+class FormAction
 {
     public const int MAX_LENGTH = 32;
 
