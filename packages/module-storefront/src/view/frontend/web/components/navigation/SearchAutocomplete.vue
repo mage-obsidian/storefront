@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { ref, computed, onBeforeUnmount, nextTick, useId, watch } from "vue";
 import { onClickOutside } from "@vueuse/core";
 import { list, shape, text as plainText } from "MageObsidian_ModernFrontend::js/payload";
@@ -59,13 +60,13 @@ const props = withDefaults(
 );
 
 const text = computed(() => ({
-    search: props.labels.search ?? "Search",
-    placeholder: props.labels.placeholder ?? "Search the store",
-    submit: props.labels.submit ?? "Search",
-    close: props.labels.close ?? "Close search",
-    results: props.labels.results ?? "Search suggestions",
+    search: props.labels.search ?? i18n.$t("Search"),
+    placeholder: props.labels.placeholder ?? i18n.$t("Search the store"),
+    submit: props.labels.submit ?? i18n.$t("Search"),
+    close: props.labels.close ?? i18n.$t("Close search"),
+    results: props.labels.results ?? i18n.$t("Search suggestions"),
     suggestionCount: props.labels.suggestionCount ?? "{count} suggestions available",
-    noSuggestions: props.labels.noSuggestions ?? "No suggestions",
+    noSuggestions: props.labels.noSuggestions ?? i18n.$t("No suggestions"),
 }));
 
 const open = ref(false);

@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computed, nextTick, ref, watch, onMounted, onBeforeUnmount } from "vue";
 import Icon from "MageObsidian_ModernFrontend::elements/Icon";
 import {
@@ -83,7 +84,7 @@ const host = ref<HTMLElement | null>(null);
 let restoreTarget: HTMLElement | null = null;
 let unobserve: (() => void) | null = null;
 
-const dismissLabel = computed(() => props.labels?.dismiss ?? "Dismiss");
+const dismissLabel = computed(() => props.labels?.dismiss ?? i18n.$t("Dismiss"));
 
 // Errors need their own assertive region from the start: swapping `aria-live`
 // on a region that is already mounted is not reliably announced.

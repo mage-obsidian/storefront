@@ -19,11 +19,11 @@ export interface MapLabels {
     unavailable: string;
 }
 
-const DEFAULT_LABELS: MapLabels = {
-    show: "Show the interactive map",
-    directions: "Open in Google Maps",
-    unavailable: "The interactive map is unavailable.",
-};
+const defaultLabels = (): MapLabels => ({
+    show: i18n.$t("Show the interactive map"),
+    directions: i18n.$t("Open in Google Maps"),
+    unavailable: i18n.$t("The interactive map is unavailable."),
+});
 
 const bound = new WeakSet<Element>();
 
@@ -114,7 +114,7 @@ export function enhanceMap(
 
     bound.add(root);
     const doc = view.document;
-    const labels = { ...DEFAULT_LABELS, ...options.labels };
+    const labels = { ...defaultLabels(), ...options.labels };
     const apiKey = options.apiKey ?? root.getAttribute("data-map-api-key") ?? "";
     const location = locations[0];
 

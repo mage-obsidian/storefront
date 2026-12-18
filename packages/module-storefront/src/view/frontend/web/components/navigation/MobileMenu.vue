@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computed, ref, useId } from "vue";
 import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
 import Icon from "MageObsidian_ModernFrontend::elements/Icon";
@@ -74,8 +75,8 @@ const props = withDefaults(
         account: null,
         registrationEnabled: true,
         utilities: () => [],
-        label: "Menu",
-        navLabel: "Browse",
+        label: () => i18n.$t("Menu"),
+        navLabel: () => i18n.$t("Browse"),
         brand: "OBSIDIAN",
         homeUrl: "",
         stores: null,

@@ -2,6 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { PageConfig, readPageConfig } from "mage-obsidian/runtime/pageConfig.ts";
 
 const WRAPPER_CLASS = "field-password";
@@ -15,8 +16,8 @@ interface ToggleLabels {
 function labelsFor(input: HTMLInputElement): ToggleLabels {
     const form = input.form;
     return {
-        show: form?.dataset.pwdShow || "Show password",
-        hide: form?.dataset.pwdHide || "Hide password",
+        show: form?.dataset.pwdShow || i18n.$t("Show password"),
+        hide: form?.dataset.pwdHide || i18n.$t("Hide password"),
     };
 }
 

@@ -2,14 +2,17 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import CartCount from "./CartCount.vue";
 import { __setSection, __reset } from "MageObsidian_ModernFrontend::js/customer-data";
 import events, { __reset as __resetEvents } from "MageObsidian_ModernFrontend::js/events";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 // Live header bag count, fed by the customer-data bridge (stubbed in tests).
 beforeEach(() => __reset());
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("CartCount", () => {
     it("renders the current cart count and an sr-only live region", () => {
@@ -125,5 +128,18 @@ describe("CartCount — hydration contract", () => {
         const wrapper = mount(CartCount);
 
         expect(wrapper.get(".cart-count").attributes("data-allow-mismatch")).toBe("children");
+    });
+});
+
+describe("CartCount default labels", () => {
+    it("words the label through the translation layer when the theme passes none", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string, ...args: unknown[]) =>
+        args.reduce<string>((text, arg, index) => text.replace(`%${index + 1}`, String(arg)), `[es] ${phrase}`),
+    );
+        __setSection("cart", { summary_count: 2 });
+
+        const wrapper = mount(CartCount);
+
+        expect(wrapper.get('[aria-live="polite"]').text()).toContain("[es] in your bag");
     });
 });

@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { ref, nextTick, useId } from "vue";
 import { onClickOutside } from "@vueuse/core";
 import Icon from "MageObsidian_ModernFrontend::elements/Icon";
@@ -22,7 +23,7 @@ withDefaults(
         label?: string;
         moreLabel?: string;
     }>(),
-    { links: () => [], label: "Primary", moreLabel: "More" },
+    { links: () => [], label: () => i18n.$t("Primary"), moreLabel: () => i18n.$t("More") },
 );
 
 const moreWrap = ref<HTMLElement | null>(null);

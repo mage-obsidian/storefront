@@ -2,6 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
+import { i18n } from 'mage-obsidian/runtime/i18nCore.ts';
 import { bool, int, list, map, shape, text } from 'MageObsidian_ModernFrontend::js/payload';
 
 /**
@@ -236,29 +237,29 @@ export function missingFields(
     return missing;
 }
 
-export const ADDRESS_FIELD_LABELS: Record<string, string> = {
-    firstname: 'First Name',
-    lastname: 'Last Name',
-    prefix: 'Prefix',
-    middlename: 'Middle name',
-    suffix: 'Suffix',
-    company: 'Company',
-    fax: 'Fax',
-    vatId: 'VAT Number',
-    street: 'Street Address',
-    city: 'City',
-    country: 'Country',
-    region: 'State/Province',
-    postcode: 'Zip/Postal Code',
-    telephone: 'Phone Number',
-};
+export const addressFieldDefaults = (): Record<string, string> => ({
+    firstname: i18n.$t('First Name'),
+    lastname: i18n.$t('Last Name'),
+    prefix: i18n.$t('Prefix'),
+    middlename: i18n.$t('Middle name'),
+    suffix: i18n.$t('Suffix'),
+    company: i18n.$t('Company'),
+    fax: i18n.$t('Fax'),
+    vatId: i18n.$t('VAT Number'),
+    street: i18n.$t('Street Address'),
+    city: i18n.$t('City'),
+    country: i18n.$t('Country'),
+    region: i18n.$t('State/Province'),
+    postcode: i18n.$t('Zip/Postal Code'),
+    telephone: i18n.$t('Phone Number'),
+});
 
 const LABEL_KEY_OF: Record<string, string> = { street0: 'street', countryId: 'country' };
 
 export function addressFieldLabel(field: string, labels: Record<string, string> = {}): string {
     const key = LABEL_KEY_OF[field] ?? field;
 
-    return labels[key] ?? ADDRESS_FIELD_LABELS[key] ?? key;
+    return labels[key] ?? addressFieldDefaults()[key] ?? key;
 }
 
 /**

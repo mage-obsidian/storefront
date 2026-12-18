@@ -5,13 +5,14 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computed, ref, useId, watch } from "vue";
 import Field from "MageObsidian_Storefront::form/Field";
 import {
     type AddressData,
     type RegionData,
     type AddressRules,
-    ADDRESS_FIELD_LABELS,
+    addressFieldDefaults,
     defaultAddressRules,
     missingFields,
     postcodeRequired,
@@ -80,26 +81,31 @@ const errorId = (field: string): string => `${fieldId}-${field}-error`;
 const hasError = (field: string): boolean =>
     errors.value.has(field) || props.invalidFields.includes(field);
 
-const t = computed(() => ({
-    prefix: props.labels.prefix ?? ADDRESS_FIELD_LABELS.prefix,
-    firstname: props.labels.firstname ?? ADDRESS_FIELD_LABELS.firstname,
-    middlename: props.labels.middlename ?? ADDRESS_FIELD_LABELS.middlename,
-    lastname: props.labels.lastname ?? ADDRESS_FIELD_LABELS.lastname,
-    suffix: props.labels.suffix ?? ADDRESS_FIELD_LABELS.suffix,
-    company: props.labels.company ?? ADDRESS_FIELD_LABELS.company,
-    fax: props.labels.fax ?? ADDRESS_FIELD_LABELS.fax,
-    vatId: props.labels.vatId ?? ADDRESS_FIELD_LABELS.vatId,
-    street: props.labels.street ?? ADDRESS_FIELD_LABELS.street,
-    streetLine2: props.labels.streetLine2 ?? "Apartment, suite, etc.",
-    city: props.labels.city ?? ADDRESS_FIELD_LABELS.city,
-    country: props.labels.country ?? ADDRESS_FIELD_LABELS.country,
-    region: props.labels.region ?? ADDRESS_FIELD_LABELS.region,
-    regionPlaceholder: props.labels.regionPlaceholder ?? "Please select a region",
-    postcode: props.labels.postcode ?? ADDRESS_FIELD_LABELS.postcode,
-    telephone: props.labels.telephone ?? ADDRESS_FIELD_LABELS.telephone,
-    required: props.labels.required ?? "This field is required.",
-    optional: props.labels.optional ?? "Optional",
-}));
+const t = computed(() => {
+    const defaults = addressFieldDefaults();
+
+    return {
+        prefix: props.labels.prefix ?? defaults.prefix,
+        firstname: props.labels.firstname ?? defaults.firstname,
+        middlename: props.labels.middlename ?? defaults.middlename,
+        lastname: props.labels.lastname ?? defaults.lastname,
+        suffix: props.labels.suffix ?? defaults.suffix,
+        company: props.labels.company ?? defaults.company,
+        fax: props.labels.fax ?? defaults.fax,
+        vatId: props.labels.vatId ?? defaults.vatId,
+        street: props.labels.street ?? defaults.street,
+        streetLine2: props.labels.streetLine2 ?? i18n.$t("Apartment, suite, etc."),
+        city: props.labels.city ?? defaults.city,
+        country: props.labels.country ?? defaults.country,
+        region: props.labels.region ?? defaults.region,
+        regionPlaceholder: props.labels.regionPlaceholder ?? i18n.$t("Please select a region"),
+        postcode: props.labels.postcode ?? defaults.postcode,
+        telephone: props.labels.telephone ?? defaults.telephone,
+        required: props.labels.required ?? i18n.$t("This field is required."),
+        optional: props.labels.optional ?? i18n.$t("Optional"),
+    };
+});
+
 
 const rule = (code: string) => props.rules.fields[code] ?? { visible: false, required: false, options: [] };
 const listOptions = (code: string): Array<{ value: string; label: string }> => [

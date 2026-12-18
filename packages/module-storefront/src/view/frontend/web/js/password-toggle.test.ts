@@ -2,8 +2,9 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import { bindPasswordToggles } from "./password-toggle.ts";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 const render = (markup: string): HTMLInputElement => {
     document.body.innerHTML = markup;
@@ -26,6 +27,8 @@ const toggle = (): HTMLButtonElement =>
 beforeEach(() => {
     document.body.innerHTML = "";
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("bindPasswordToggles", () => {
     it("gives every password field a way to read what was typed", () => {
@@ -106,5 +109,16 @@ describe("bindPasswordToggles", () => {
         bindPasswordToggles();
 
         expect(document.querySelectorAll(".field-password__toggle")).toHaveLength(1);
+    });
+});
+
+describe("password toggle default labels", () => {
+    it("words the toggle through the translation layer when the form carries none", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string, ...args: unknown[]) =>
+        args.reduce<string>((text, arg, index) => text.replace(`%${index + 1}`, String(arg)), `[es] ${phrase}`),
+    );
+        passwordField();
+
+        expect(toggle().getAttribute("aria-label")).toBe("[es] Show password");
     });
 });

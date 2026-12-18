@@ -2,7 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
     addressFieldLabel,
     customAttributesKey,
@@ -16,6 +16,7 @@ import {
     type AddressData,
     type AddressRules,
 } from "./address.ts";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 function filled(overrides: Partial<AddressData> = {}): AddressData {
     return {
@@ -31,6 +32,8 @@ function filled(overrides: Partial<AddressData> = {}): AddressData {
         ...overrides,
     };
 }
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("emptyAddress", () => {
     it("seeds the given country and two blank street lines", () => {
@@ -276,5 +279,17 @@ describe("custom attributes", () => {
     it("sends no attribute list when there is nothing to carry", () => {
         expect(toRestAddress(filled())).not.toHaveProperty("custom_attributes");
         expect(toRestAddress(filled({ customAttributes: {} }))).not.toHaveProperty("custom_attributes");
+    });
+});
+
+describe("address field label defaults", () => {
+    it("word the default field labels through the translation layer", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string, ...args: unknown[]) =>
+        args.reduce<string>((text, arg, index) => text.replace(`%${index + 1}`, String(arg)), `[es] ${phrase}`),
+    );
+
+        expect(addressFieldLabel("firstname")).toBe("[es] First Name");
+        expect(addressFieldLabel("postcode")).toBe("[es] Zip/Postal Code");
+        expect(addressFieldLabel("firstname", { firstname: "Nombre" })).toBe("Nombre");
     });
 });
