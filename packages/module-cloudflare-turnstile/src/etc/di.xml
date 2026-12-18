@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<!--
+ This file is part of the MageObsidian - CloudflareTurnstile project.
+
+ SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+ SPDX-License-Identifier: MIT
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Config\Model\Config\TypePool">
+        <arguments>
+            <argument name="sensitive" xsi:type="array">
+                <item name="recaptcha_frontend/type_turnstile/private_key" xsi:type="string">1</item>
+            </argument>
+            <argument name="environment" xsi:type="array">
+                <item name="recaptcha_frontend/type_turnstile/public_key" xsi:type="string">1</item>
+                <item name="recaptcha_frontend/type_turnstile/private_key" xsi:type="string">1</item>
+            </argument>
+        </arguments>
+    </type>
+    <virtualType name="Magento\ReCaptchaAdminUi\Model\OptionSource\Type">
+        <arguments>
+            <argument name="options" xsi:type="array">
+                <item name="turnstile" xsi:type="array">
+                    <item name="label" xsi:type="string" translate="true">Cloudflare Turnstile</item>
+                    <item name="value" xsi:type="string">turnstile</item>
+                </item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageObsidian\CloudflareTurnstile\Model\OptionSource\Theme"
+                 type="Magento\ReCaptchaAdminUi\Model\OptionSource">
+        <arguments>
+            <argument name="options" xsi:type="array">
+                <item name="auto" xsi:type="array">
+                    <item name="label" xsi:type="string" translate="true">Auto</item>
+                    <item name="value" xsi:type="string">auto</item>
+                </item>
+                <item name="light" xsi:type="array">
+                    <item name="label" xsi:type="string" translate="true">Light Theme</item>
+                    <item name="value" xsi:type="string">light</item>
+                </item>
+                <item name="dark" xsi:type="array">
+                    <item name="label" xsi:type="string" translate="true">Dark Theme</item>
+                    <item name="value" xsi:type="string">dark</item>
+                </item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="MageObsidian\CloudflareTurnstile\Model\OptionSource\Size"
+                 type="Magento\ReCaptchaAdminUi\Model\OptionSource">
+        <arguments>
+            <argument name="options" xsi:type="array">
+                <item name="normal" xsi:type="array">
+                    <item name="label" xsi:type="string" translate="true">Normal</item>
+                    <item name="value" xsi:type="string">normal</item>
+                </item>
+                <item name="flexible" xsi:type="array">
+                    <item name="label" xsi:type="string" translate="true">Flexible</item>
+                    <item name="value" xsi:type="string">flexible</item>
+                </item>
+                <item name="compact" xsi:type="array">
+                    <item name="label" xsi:type="string" translate="true">Compact</item>
+                    <item name="value" xsi:type="string">compact</item>
+                </item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <type name="Magento\ReCaptchaUi\Model\UiConfigResolver">
+        <arguments>
+            <argument name="uiConfigProviders" xsi:type="array">
+                <item name="frontend_turnstile" xsi:type="object">MageObsidian\CloudflareTurnstile\Model\Frontend\UiConfigProvider\Proxy</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\ReCaptchaUi\Model\ValidationConfigResolver">
+        <arguments>
+            <argument name="validationConfigProviders" xsi:type="array">
+                <item name="frontend_turnstile" xsi:type="object">MageObsidian\CloudflareTurnstile\Model\Frontend\ValidationConfigProvider\Proxy</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\ReCaptchaValidationApi\Model\ErrorMessagesProvider">
+        <arguments>
+            <argument name="errors" xsi:type="array">
+                <item name="internal-error" xsi:type="string" translatable="true">The verification service reported an internal error.</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\ReCaptchaValidationApi\Api\ValidatorInterface">
+        <plugin name="mage_obsidian_cloudflare_turnstile_route_validation"
+                type="MageObsidian\CloudflareTurnstile\Plugin\RouteTurnstileValidation"/>
+    </type>
+    <type name="Magento\ReCaptchaAdminUi\Model\CaptchaTypeResolver">
+        <plugin name="mage_obsidian_cloudflare_turnstile_keep_out_of_admin_panel"
+                type="MageObsidian\CloudflareTurnstile\Plugin\KeepOutOfAdminPanel"/>
+    </type>
+</config>

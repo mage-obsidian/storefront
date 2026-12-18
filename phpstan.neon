@@ -6,6 +6,7 @@ parameters:
     bootstrapFiles:
         - tools/ci-php/bootstrap.php
     scanFiles:
+        - packages/module-cloudflare-turnstile/src/Test/Unit/Stub/ValidationConfigExtension.php
         - packages/module-customer/src/Test/Unit/Stub/LoginAsCustomerAssistance.php
         - packages/module-inventory-catalog/src/Test/Unit/Stub/MultiSourceInventory.php
     paths:
