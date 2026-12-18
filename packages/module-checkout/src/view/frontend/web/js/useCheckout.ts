@@ -449,6 +449,20 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
     let api: ReturnType<typeof createCheckoutApi> | null = null;
     const ready = ref(false);
 
+    function requireApi(): ReturnType<typeof createCheckoutApi> {
+        if (!api) {
+            throw new Error('The checkout API is not initialised.');
+        }
+        return api;
+    }
+
+    function requireSelectedMethod(): ShippingMethod {
+        if (!selectedMethod.value) {
+            throw new Error('No shipping method is selected.');
+        }
+        return selectedMethod.value;
+    }
+
     const persistedSignature = ref('');
     const shippingSyncPending = ref(false);
     const shippingSaved = ref(false);
@@ -950,7 +964,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
         error.value = '';
         try {
             const rest = toRestAddress(shippingAddress.value);
-            const rates = (await api.estimateShippingMethods(rest)) as ShippingMethod[];
+            const rates = (await requireApi().estimateShippingMethods(rest)) as ShippingMethod[];
             shippingMethods.value = (Array.isArray(rates) ? rates : []).filter((r) => r.available !== false);
             if (shippingMethods.value.length > 0 && !methodInList(selectedMethod.value)) {
                 selectedMethod.value =
@@ -1026,7 +1040,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
         try {
             const extra = isLoggedIn.value ? {} : { email: email.value };
             const destination = carrierDestination.value;
-            const result = (await api.setShippingInformation({
+            const result = (await requireApi().setShippingInformation({
                 shipping_address: destination
                     ? {
                           ...toRestAddress(destination.address, extra),
@@ -1037,8 +1051,8 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
                           ...(canSaveAddress.value ? { saveInAddressBook: saveAddress.value } : {}),
                       }),
                 billing_address: toRestAddress(shippingAddress.value, extra),
-                shipping_carrier_code: selectedMethod.value.carrier_code,
-                shipping_method_code: selectedMethod.value.method_code,
+                shipping_carrier_code: requireSelectedMethod().carrier_code,
+                shipping_method_code: requireSelectedMethod().method_code,
             })) as ShippingInformationResult;
             paymentMethods.value = result.payment_methods ?? [];
             if (offeredMethods.value.length > 0 && !selectedPayment.value) {
@@ -1048,7 +1062,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
             persistedSignature.value = signature;
             shippingSaved.value = true;
             shippingTouched.value = true;
-            await emitShippingInfo(selectedMethod.value);
+            await emitShippingInfo(requireSelectedMethod());
             goToStep(CheckoutStep.Payment);
             return true;
         } catch (e) {
@@ -1112,7 +1126,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
         return runQuoteMutation(async (): Promise<void> => {
             const payload = paymentPayload(code, stateFor(code).data);
             try {
-                await api.setSelectedPaymentMethod(payload);
+                await requireApi().setSelectedPaymentMethod(payload);
                 await refreshTotalsNow();
                 await emitPaymentInfo(code);
             } catch {
@@ -1150,7 +1164,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
     async function doApplyCoupon(code: string): Promise<boolean> {
         couponError.value = '';
         try {
-            await api.applyCoupon(code.trim(), (await tokenFor(COUPON_RECAPTCHA_FORM)) ?? '');
+            await requireApi().applyCoupon(code.trim(), (await tokenFor(COUPON_RECAPTCHA_FORM)) ?? '');
             appliedCoupon.value = code.trim();
             couponCode.value = '';
             await refreshQuoteNow();
@@ -1175,7 +1189,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
     async function doRemoveCoupon(): Promise<boolean> {
         couponError.value = '';
         try {
-            await api.removeCoupon();
+            await requireApi().removeCoupon();
             appliedCoupon.value = '';
             await refreshQuoteNow();
             return true;
@@ -1326,7 +1340,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
         return runQuoteMutation(async (): Promise<boolean> => {
             orderError.value = '';
             try {
-                await api.setPaymentInformation(buildPaymentInformation(), placeOrderHeaders(selectedPayment.value));
+                await requireApi().setPaymentInformation(buildPaymentInformation(), placeOrderHeaders(selectedPayment.value));
                 return true;
             } catch (e) {
                 orderError.value = e instanceof Error ? e.message : String(e);
@@ -1343,7 +1357,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
             await emitPaymentInfo(selectedPayment.value);
             // The platform validates the place-order challenge on the REST
             // call itself; an empty token means the store configured none.
-            const orderId = (await api.placeOrder(
+            const orderId = (await requireApi().placeOrder(
                 payload,
                 (await tokenFor(RECAPTCHA_FORM)) ?? '',
                 placeOrderHeaders(selectedPayment.value),

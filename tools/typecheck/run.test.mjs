@@ -3,11 +3,29 @@
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { buildResolvedConfig, findVueTsFiles, moduleAliases } from "./run.mjs";
+
+const TOOL_DIR = dirname(fileURLToPath(import.meta.url));
+
+describe("vue-tsc compiler options", () => {
+    it("keeps strict type checking enabled", () => {
+        const base = JSON.parse(readFileSync(join(TOOL_DIR, "tsconfig.base.json"), "utf8"));
+
+        assert.equal(base.compilerOptions.strict, true);
+    });
+
+    it("extends the strict base config without relaxing it", () => {
+        const cfg = buildResolvedConfig("/repo", "/opt/framework", ["/a.vue"]);
+
+        assert.equal(cfg.extends, join(TOOL_DIR, "tsconfig.base.json"));
+        assert.notEqual(cfg.compilerOptions.strict, false);
+    });
+});
 
 describe("vue-tsc runner helpers", () => {
     it("discovers only production Vue files with lang=ts", () => {

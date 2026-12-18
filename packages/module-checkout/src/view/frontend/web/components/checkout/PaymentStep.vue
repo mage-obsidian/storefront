@@ -49,6 +49,9 @@ const props = withDefaults(
 );
 
 const checkout = useCheckout();
+const methodRows = computed(() =>
+    checkout.offeredMethods.map((method) => ({ method, renderer: checkout.rendererFor(method.code) })),
+);
 const billingForm = ref<{ validate: () => boolean } | null>(null);
 const blockerId = useId();
 const blocker = ref<HTMLElement | null>(null);
@@ -112,14 +115,14 @@ function toReview(): void {
                 {{ t("noMethods", "No payment methods available.") }}
             </p>
             <div v-else ref="methodGroup" class="flex flex-col gap-3" role="radiogroup" :aria-label="t('methodsHeading', 'Payment Method')">
-                <template v-for="method in checkout.offeredMethods" :key="method.code">
+                <template v-for="{ method, renderer } in methodRows" :key="method.code">
                     <PaymentMethodRenderer
-                        v-if="checkout.rendererFor(method.code)"
+                        v-if="renderer"
                         :data-payment-renderer="method.code"
                         :code="method.code"
                         :title="method.title"
-                        :component="checkout.rendererFor(method.code).component"
-                        :scripts="checkout.rendererFor(method.code).scripts"
+                        :component="renderer.component"
+                        :scripts="renderer.scripts"
                         :selected="checkout.selectedPayment === method.code"
                         :config="checkout.configFor(method.code)"
                         :customer-data="checkout.dataFor(method.code)"

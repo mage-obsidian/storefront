@@ -96,7 +96,11 @@ if (quoteWasInlined) {
 // The version cookie only moves on POST, and a currency switch is a GET.
 let revalidated = false;
 
-function belongsToThisPage(section): boolean {
+interface PrivateSectionStamp {
+    context?: { storeCode?: unknown; currencyCode?: unknown } | null;
+}
+
+function belongsToThisPage(section: PrivateSectionStamp | null): boolean {
     const stamp = section?.context;
     if (!stamp || !props.config?.currencyCode) {
         return true;

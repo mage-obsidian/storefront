@@ -108,8 +108,8 @@ const accountLinks = computed(() => {
 
 const countComponents = { wishlist: WishlistCount, compare: CompareCount };
 
-const hasSwitcher = (group: SwitcherGroup | null) =>
-    group && Array.isArray(group.items) && group.items.length > 1;
+const hasSwitcher = (group: SwitcherGroup | null): group is SwitcherGroup =>
+    !!group && Array.isArray(group.items) && group.items.length > 1;
 </script>
 
 <template>
