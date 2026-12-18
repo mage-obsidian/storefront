@@ -4,44 +4,145 @@
  SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
  SPDX-License-Identifier: MIT
 -->
-<script setup>
+<script setup lang="ts">
 import { ref, computed, watch, onMounted } from "vue";
 import events from "MageObsidian_ModernFrontend::js/events";
 import { notify, NotificationTone } from "MageObsidian_Storefront::js/notifications";
 import { CatalogEvent } from "MageObsidian_Catalog::js/catalog-events";
 import { getFormKey, useCart } from "MageObsidian_Storefront::js/useCart";
 import { createProductOptions } from "MageObsidian_Catalog::js/product-options";
-import { formatCurrency } from "MageObsidian_Storefront::js/currency";
+import { formatCurrency, type CurrencyFormat } from "MageObsidian_Storefront::js/currency";
+import type { GalleryTile } from "MageObsidian_Catalog::js/catalog-events";
+import type { ProductOptions } from "MageObsidian_Catalog::js/product-options";
 
 // Configurable buy box. Parses core's getJsonConfig / getJsonSwatchConfig and
 // owns the selection flow. Stock truth stays server-side — we only grey out
 // combinations that have no variant at all; an unbuyable one fails with a toast.
-const props = defineProps({
-    config: { type: String, required: true },
-    swatches: { type: String, default: "{}" },
-    productId: { type: [Number, String], required: true },
-    action: { type: String, required: true },
-    uenc: { type: String, default: "" },
-    initialPrice: { type: String, default: "" },
-    initialPriceAmount: { type: [Number, String], default: null },
-    initialPriceExcl: { type: String, default: "" },
-    initialPriceAmountExcl: { type: [Number, String], default: null },
-    priceDisplay: { type: String, default: "excl" },
-    // Saved super-attribute selection (attributeId -> optionId) + qty when the
-    // PDP is opened to reconfigure a cart item; empty on a normal product view.
-    preconfigured: { type: [Object, Array], default: () => ({}) },
-    initialQty: { type: [Number, String], default: 1 },
-    qtyMin: { type: [Number, String], default: 1 },
-    qtyStep: { type: [Number, String], default: 1 },
-    variantFpt: { type: String, default: "{}" },
-    variantVideos: { type: String, default: "{}" },
-    variantStock: { type: String, default: "{}" },
-    initialStock: { type: String, default: "{}" },
-    labels: { type: Object, default: () => ({}) },
-});
+interface ConfigOption {
+    id: string;
+    label: string;
+}
+
+interface ConfigAttribute {
+    id: string;
+    code: string;
+    label: string;
+    position: string | number;
+    options: ConfigOption[];
+}
+
+interface Money {
+    amount: number | string;
+}
+
+interface TierPrice {
+    qty: number | string;
+    price: number | string;
+    percentage: number | string;
+}
+
+interface VariantPrices {
+    finalPrice: Money;
+    basePrice?: Money;
+    oldPrice?: Money;
+    tierPrices?: TierPrice[];
+}
+
+interface VariantImage {
+    full?: string;
+    img?: string;
+    thumb?: string;
+    caption?: string;
+    isMain?: boolean;
+    type?: string;
+    videoUrl?: string;
+}
+
+interface ProductConfig {
+    attributes?: Record<string, ConfigAttribute>;
+    index?: Record<string, Record<string, string | number | null | undefined>>;
+    optionPrices?: Record<string, VariantPrices>;
+    images?: Record<string, VariantImage[]>;
+    currencyFormat?: string | CurrencyFormat;
+}
+
+interface SwatchEntry {
+    type?: string | number | null;
+    value?: string | null;
+}
+
+type SwatchConfig = Record<string, Record<string, SwatchEntry | undefined> | undefined>;
+
+interface ResolvedVideo {
+    embed?: string;
+    title?: string;
+    provider?: string;
+}
+
+type VideoConfig = Record<string, Record<string, ResolvedVideo | undefined> | undefined>;
+
+interface StockInfo {
+    inStock?: unknown;
+    left?: number | string | null;
+}
+
+interface FptLine {
+    code: string;
+    label: string;
+    amount: number | string;
+}
+
+interface FptConfig {
+    display?: { total?: boolean; lines?: boolean };
+    variants?: Record<string, { total: number | string; lines: FptLine[] } | undefined>;
+}
+
+type Swatch = { kind: "text" } | { kind: "color" | "image"; value: string };
+
+const props = withDefaults(
+    defineProps<{
+        config: string;
+        swatches?: string;
+        productId: number | string;
+        action: string;
+        uenc?: string;
+        initialPrice?: string;
+        initialPriceAmount?: number | string | null;
+        initialPriceExcl?: string;
+        initialPriceAmountExcl?: number | string | null;
+        priceDisplay?: string;
+        preconfigured?: Record<string, string> | string[];
+        initialQty?: number | string;
+        qtyMin?: number | string;
+        qtyStep?: number | string;
+        variantFpt?: string;
+        variantVideos?: string;
+        variantStock?: string;
+        initialStock?: string;
+        labels?: Record<string, string | undefined>;
+    }>(),
+    {
+        swatches: "{}",
+        uenc: "",
+        initialPrice: "",
+        initialPriceAmount: null,
+        initialPriceExcl: "",
+        initialPriceAmountExcl: null,
+        priceDisplay: "excl",
+        preconfigured: () => ({}),
+        initialQty: 1,
+        qtyMin: 1,
+        qtyStep: 1,
+        variantFpt: "{}",
+        variantVideos: "{}",
+        variantStock: "{}",
+        initialStock: "{}",
+        labels: () => ({}),
+    },
+);
 
 
-function parse(json, fallback) {
+function parse<T>(json: string, fallback: T): T {
     try {
         return JSON.parse(json) ?? fallback;
     } catch {
@@ -49,25 +150,21 @@ function parse(json, fallback) {
     }
 }
 
-const config = parse(props.config, {});
-const swatches = parse(props.swatches, {});
-const variantVideos = parse(props.variantVideos, {});
-const variantStock = parse(props.variantStock, {});
-const initialStock = parse(props.initialStock, {});
-const fpt = parse(props.variantFpt, {});
+const config = parse<ProductConfig>(props.config, {});
+const swatches = parse<SwatchConfig>(props.swatches, {});
+const variantVideos = parse<VideoConfig>(props.variantVideos, {});
+const variantStock = parse<Record<string, StockInfo | undefined>>(props.variantStock, {});
+const initialStock = parse<StockInfo>(props.initialStock, {});
+const fpt = parse<FptConfig>(props.variantFpt, {});
 const fptDisplay = fpt.display ?? {};
-const valid = config && config.attributes && Object.keys(config.attributes).length > 0;
+const attributes = Object.values(config.attributes ?? {}).sort((a, b) => Number(a.position) - Number(b.position));
+const valid = attributes.length > 0;
 
-const attributes = valid
-    ? Object.values(config.attributes).sort((a, b) => Number(a.position) - Number(b.position))
-    : [];
-
-const preselected =
-    props.preconfigured && typeof props.preconfigured === "object" ? { ...props.preconfigured } : {};
-const selected = ref(preselected);
+const preselected: Record<string, string> = Array.isArray(props.preconfigured) ? {} : { ...props.preconfigured };
+const selected = ref<Record<string, string>>(preselected);
 const qty = ref(Number(props.initialQty) > 0 ? Number(props.initialQty) : 1);
 const adding = ref(false);
-const formEl = ref(null);
+const formEl = ref<HTMLFormElement | null>(null);
 
 const cart = useCart();
 
@@ -76,10 +173,10 @@ const cart = useCart();
 // their price delta live, validate required ones, and append them (incl. file
 // uploads) to the add-to-cart body. Reuses the shared product-options logic.
 const optionsDelta = ref(0);
-let productOptions = null;
+let productOptions: ProductOptions | null = null;
 
-function buyFormFields() {
-    const fields = [
+function buyFormFields(): [string, string][] {
+    const fields: [string, string][] = [
         ["form_key", typeof getFormKey === "function" ? getFormKey() : ""],
         ["product", String(props.productId)],
         ["qty", String(qty.value)],
@@ -88,8 +185,9 @@ function buyFormFields() {
         fields.push(["selected_configurable_option", String(variantId.value)]);
     }
     attributes.forEach((attr) => {
-        if (selected.value[attr.id] != null) {
-            fields.push([`super_attribute[${attr.id}]`, String(selected.value[attr.id])]);
+        const optionId = selected.value[attr.id];
+        if (optionId != null) {
+            fields.push([`super_attribute[${attr.id}]`, String(optionId)]);
         }
     });
     return fields;
@@ -117,20 +215,21 @@ onMounted(() => {
 });
 
 onMounted(() => {
-    const root = document.querySelector("[data-pdp] [data-product-options]");
+    const root = document.querySelector<HTMLElement>("[data-pdp] [data-product-options]");
     if (!root) {
         return;
     }
-    productOptions = createProductOptions(root);
+    const options = createProductOptions(root);
+    productOptions = options;
     const sync = () => {
-        optionsDelta.value = productOptions.delta();
+        optionsDelta.value = options.delta();
     };
-    productOptions.onChange(sync);
+    options.onChange(sync);
     sync();
 });
 
-function optionsFromAddress() {
-    const chosen = {};
+function optionsFromAddress(): Record<string, string> {
+    const chosen: Record<string, string> = {};
     new URLSearchParams(window.location.hash.slice(1)).forEach((optionId, code) => {
         const attr = attributes.find((candidate) => candidate.code === code);
         if (attr && attr.options.some((option) => String(option.id) === optionId)) {
@@ -146,16 +245,17 @@ onMounted(() => {
 });
 
 /** Variant ids (keys of the index) compatible with a (partial) selection. */
-function matchingVariants(selection) {
-    return Object.keys(config.index ?? {}).filter((id) =>
+function matchingVariants(selection: Record<string, string | null | undefined>): string[] {
+    const index = config.index ?? {};
+    return Object.keys(index).filter((id) =>
         Object.entries(selection).every(
-            ([attrId, optionId]) => optionId == null || String(config.index[id][attrId]) === String(optionId),
+            ([attrId, optionId]) => optionId == null || String(index[id][attrId]) === String(optionId),
         ),
     );
 }
 
 /** Whether choosing this option still leaves at least one possible variant. */
-function isAvailable(attrId, optionId) {
+function isAvailable(attrId: string, optionId: string): boolean {
     return matchingVariants({ ...selected.value, [attrId]: optionId }).length > 0;
 }
 
@@ -169,7 +269,7 @@ const variantId = computed(() => {
     return matches.length ? matches[0] : null;
 });
 
-const formatAmount = (amount) => formatCurrency(config.currencyFormat, amount);
+const formatAmount = (amount: number): string => formatCurrency(config.currencyFormat, amount);
 
 const fptInfo = computed(() => (variantId.value ? (fpt.variants?.[variantId.value] ?? null) : null));
 const fptExcluded = computed(() => (fptDisplay.total && fptInfo.value ? Number(fptInfo.value.total) : 0));
@@ -226,7 +326,7 @@ const priceExcl = computed(() => {
     if (!prices && optionsDelta.value === 0) {
         return props.initialPriceExcl;
     }
-    const base = prices?.basePrice ? Number(prices.basePrice.amount) : Number(props.initialPriceAmountExcl ?? 0);
+    const base = prices && prices.basePrice ? Number(prices.basePrice.amount) : Number(props.initialPriceAmountExcl ?? 0);
     return formatAmount(base + optionsDelta.value);
 });
 
@@ -253,7 +353,7 @@ const oldPrice = computed(() => {
     return null;
 });
 
-function videoOf(variant, image) {
+function videoOf(variant: string, image: VariantImage): GalleryTile["video"] {
     if (image.type !== "video" || !image.videoUrl) {
         return null;
     }
@@ -281,10 +381,10 @@ watch(variantId, (id) => {
     if (!images.length) {
         return;
     }
-    const tiles = images.map((image) => {
+    const tiles = images.map((image): GalleryTile => {
         const tile = {
-            large: image.full || image.img,
-            thumb: image.thumb || image.img || image.full,
+            large: image.full || image.img || "",
+            thumb: image.thumb || image.img || image.full || "",
             label: image.caption || "",
         };
         const video = videoOf(id, image);
@@ -292,22 +392,22 @@ watch(variantId, (id) => {
     });
     const main = images.find((image) => image.isMain) ?? images[0];
     void events.dispatch(CatalogEvent.ProductGalleryChange, {
-        large: main.full || main.img,
+        large: main.full || main.img || "",
         label: main.caption || "",
         tiles,
     });
 });
 
-const KIND_BY_TYPE = { 1: "color", 2: "image" };
+const KIND_BY_TYPE: Record<number, "color" | "image"> = { 1: "color", 2: "image" };
 
-function kindOfValue(value) {
+function kindOfValue(value: string): "color" | "image" | "text" {
     if (value.startsWith("#")) {
         return "color";
     }
     return value.includes("/") ? "image" : "text";
 }
 
-function swatchOf(attrId, optionId) {
+function swatchOf(attrId: string, optionId: string): Swatch {
     const swatch = swatches?.[attrId]?.[optionId];
     const value = swatch && swatch.value ? String(swatch.value) : "";
     const type = swatch && swatch.type !== undefined && swatch.type !== null && swatch.type !== "" ? Number(swatch.type) : null;
@@ -315,18 +415,18 @@ function swatchOf(attrId, optionId) {
     return kind === "text" || value === "" ? { kind: "text" } : { kind, value };
 }
 
-function labelFor(attr) {
+function labelFor(attr: ConfigAttribute): string {
     return (props.labels.chooseFor ?? "Choose %1").replace("%1", attr.label);
 }
 
-function select(attrId, optionId) {
+function select(attrId: string, optionId: string): void {
     if (!isAvailable(attrId, optionId)) {
         return;
     }
     selected.value = { ...selected.value, [attrId]: optionId };
 }
 
-function onKeydown(event, attr, index) {
+function onKeydown(event: KeyboardEvent, attr: ConfigAttribute, index: number): void {
     const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1
         : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
     if (step === 0) {
@@ -336,17 +436,17 @@ function onKeydown(event, attr, index) {
     const options = attr.options;
     const next = options[(index + step + options.length) % options.length];
     select(attr.id, next.id);
-    const group = event.currentTarget.closest("[role=radiogroup]");
-    group?.querySelector(`[data-option-id="${next.id}"]`)?.focus();
+    const group = event.currentTarget instanceof HTMLElement ? event.currentTarget.closest("[role=radiogroup]") : null;
+    group?.querySelector<HTMLElement>(`[data-option-id="${next.id}"]`)?.focus();
 }
 
-function announce(message, tone) {
+function announce(message: string | undefined, tone: NotificationTone): void {
     if (message) {
         void notify(message, tone);
     }
 }
 
-async function add() {
+async function add(): Promise<void> {
     if (!allSelected.value || !variantId.value) {
         announce(props.labels.selectOptions, NotificationTone.Error);
         return;
