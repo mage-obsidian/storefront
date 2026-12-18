@@ -28,4 +28,15 @@ class HeaderLogo implements ArgumentInterface
 
         return str_starts_with($logoSource, $uploads);
     }
+
+    public function altText(string ...$candidates): string
+    {
+        foreach ($candidates as $candidate) {
+            if (trim($candidate) !== '') {
+                return trim($candidate);
+            }
+        }
+
+        return '';
+    }
 }
