@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
+import { reactive } from "vue";
 import AddressForm from "./AddressForm.vue";
 import { defaultAddressRules, emptyAddress, type AddressData, type AddressRules } from "MageObsidian_Storefront::js/address";
 
@@ -22,7 +23,8 @@ const DIRECTORY = {
     displayAllRegions: false,
 };
 
-function mountForm(address: AddressData) {
+function mountForm(initial: AddressData) {
+    const address = reactive(initial);
     return mount(AddressForm, {
         props: { ...DIRECTORY, modelValue: address, "onUpdate:modelValue": (v: AddressData) => Object.assign(address, v) },
     });
