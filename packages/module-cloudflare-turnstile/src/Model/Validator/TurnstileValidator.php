@@ -13,14 +13,13 @@ use Magento\Framework\HTTP\Client\CurlFactory;
 use Magento\Framework\Validation\ValidationResult;
 use Magento\Framework\Validation\ValidationResultFactory;
 use Magento\ReCaptchaValidationApi\Api\Data\ValidationConfigInterface;
-use Magento\ReCaptchaValidationApi\Api\ValidatorInterface;
 use Magento\ReCaptchaValidationApi\Model\ErrorMessagesProvider;
 use MageObsidian\CloudflareTurnstile\Model\Validation\AllowedHostnames;
 use MageObsidian\CloudflareTurnstile\Model\Validation\TurnstileValidationConfig;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
-class TurnstileValidator implements ValidatorInterface
+class TurnstileValidator
 {
     public const string ENDPOINT = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 

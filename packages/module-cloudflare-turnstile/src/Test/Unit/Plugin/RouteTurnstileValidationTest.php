@@ -19,6 +19,11 @@ use PHPUnit\Framework\TestCase;
 
 class RouteTurnstileValidationTest extends TestCase
 {
+    public function testDelegatesToAValidatorOutOfReachOfThePluginOnTheValidatorInterface(): void
+    {
+        $this->assertNotContains(ValidatorInterface::class, class_implements(TurnstileValidator::class));
+    }
+
     public function testSendsATurnstileConfigurationToTheTurnstileValidator(): void
     {
         $config = new TurnstileValidationConfig('secret', '203.0.113.9', 'failed');
