@@ -83,6 +83,36 @@ class TaxBatchTest extends TestCase
         $this->assertSame(1, $this->queries);
     }
 
+    public function testAnswersFromMemoryWhatThePlatformAlreadyAnswered(): void
+    {
+        $batch = $this->batch([]);
+        $batch->remember('US', '0', 1, 1, 7, []);
+        $batch->remember('US', '0', 1, 1, 8, [['attribute_code' => 'fpt', 'weee_value' => '5.0000']]);
+
+        $this->assertSame([], $batch->rowsFor('US', '0', 1, 1, 7));
+        $this->assertSame([['attribute_code' => 'fpt', 'weee_value' => '5.0000']], $batch->rowsFor('US', '0', 1, 1, 8));
+        $this->assertSame(0, $this->queries);
+    }
+
+    public function testRememberedRowsDoNotAnswerAnotherDestination(): void
+    {
+        $batch = $this->batch([]);
+        $batch->remember('US', '0', 1, 1, 7, []);
+
+        $this->assertNull($batch->rowsFor('DE', '0', 1, 1, 7));
+    }
+
+    public function testRememberedRowsSurviveAWarmPassForOtherProducts(): void
+    {
+        $batch = $this->batch([['entity_id' => 1, 'attribute_code' => 'fpt', 'weee_value' => '5.0000']]);
+        $batch->remember('US', '0', 1, 1, 7, []);
+        $batch->expect([1]);
+
+        $this->assertSame([['attribute_code' => 'fpt', 'weee_value' => '5.0000']], $batch->rowsFor('US', '0', 1, 1, 1));
+        $this->assertSame([], $batch->rowsFor('US', '0', 1, 1, 7));
+        $this->assertSame(1, $this->queries);
+    }
+
     /**
      * @param array<int, array<string, mixed>> $rows
      */

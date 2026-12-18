@@ -16,9 +16,10 @@ use MageObsidian\Catalog\Model\Weee\TaxBatch;
  * Answers the fixed-product-tax lookup from the page's own warm pass when it
  * can, and lets the platform answer when it cannot.
  *
- * The platform's method already caches per entity; what it cannot do is answer
- * for a product it has not been asked about yet, which on a listing is every
- * product.
+ * The platform's method already caches per entity, but only when the entity has
+ * fixed-tax rows, so a product without any is queried again on every call; and
+ * it cannot answer for a product it has not been asked about yet, which on a
+ * listing is every product.
  */
 class BatchTaxByEntity
 {
@@ -59,6 +60,20 @@ class BatchTaxByEntity
             (int)$entityId
         );
 
-        return $rows ?? $proceed($countryId, $regionId, $websiteId, $storeId, $entityId);
+        if ($rows !== null) {
+            return $rows;
+        }
+
+        $rows = $proceed($countryId, $regionId, $websiteId, $storeId, $entityId);
+        $this->batch->remember(
+            (string)$countryId,
+            (string)$regionId,
+            (int)$websiteId,
+            (int)$storeId,
+            (int)$entityId,
+            $rows
+        );
+
+        return $rows;
     }
 }

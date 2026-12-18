@@ -24,6 +24,10 @@
         <plugin name="mageObsidian_cacheParentIdsByChild"
                 type="MageObsidian\Catalog\Plugin\ConfigurableProduct\CacheParentIdsByChild"/>
     </type>
+    <type name="Magento\ConfigurableProduct\Model\Product\Type\Configurable">
+        <plugin name="mageObsidian_expectWeeeTaxForUsedProducts"
+                type="MageObsidian\Catalog\Plugin\ConfigurableProduct\ExpectWeeeTaxForUsedProducts"/>
+    </type>
 
     <!-- A widget instance stores the template it was placed with, so the swap to
          this theme's card has to happen at render or every widget already on a
