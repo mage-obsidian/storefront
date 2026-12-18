@@ -34,7 +34,7 @@ if ($logoHeight === 0) {
         class="logo h-full"
         href="<?= $escaper->escapeUrl($block->getUrl('')) ?>"
         title="<?= $escaper->escapeHtmlAttr($storeName) ?>"
-        aria-label="store logo">
+        aria-label="<?= $escaper->escapeHtmlAttr(__('Store logo')) ?>">
     <img class="h-full object-contain"
          src="<?= $escaper->escapeUrl($block->getLogoSrc()) ?>"
          title="<?= $escaper->escapeHtmlAttr($block->getLogoAlt()) ?>"
