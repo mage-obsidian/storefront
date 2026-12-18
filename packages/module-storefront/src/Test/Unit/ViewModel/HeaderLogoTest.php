@@ -49,4 +49,24 @@ class HeaderLogoTest extends TestCase
     {
         $this->assertFalse($this->subject()->isConfigured(''));
     }
+
+    public function testTheConfiguredAltTextWins(): void
+    {
+        $this->assertSame('Acme', $this->subject()->altText(' Acme ', 'Theme title', 'Store logo'));
+    }
+
+    public function testABlankAltTextFallsBackToTheNextCandidate(): void
+    {
+        $this->assertSame('Theme title', $this->subject()->altText('', '   ', 'Theme title', 'Store logo'));
+    }
+
+    public function testTheLastResortFillsInWhenNothingIsConfigured(): void
+    {
+        $this->assertSame('Store logo', $this->subject()->altText('', '', 'Store logo'));
+    }
+
+    public function testNoCandidateYieldsAnEmptyString(): void
+    {
+        $this->assertSame('', $this->subject()->altText());
+    }
 }
