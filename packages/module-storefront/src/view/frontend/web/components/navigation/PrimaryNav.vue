@@ -92,7 +92,7 @@ const onFlyoutEscape = (event: KeyboardEvent): void => {
                 data-nav-item
                 :data-nav-index="i"
                 :href="link.url"
-                :aria-current="link.active ? 'page' : null"
+                :aria-current="link.active ? 'page' : undefined"
                 class="whitespace-nowrap font-mono text-eyebrow uppercase tracking-label text-ink-soft transition-colors hover:text-ink"
             >
                 {{ link.label }}
@@ -111,7 +111,7 @@ const onFlyoutEscape = (event: KeyboardEvent): void => {
             >
                 <a
                     :href="link.url"
-                    :aria-current="link.active ? 'page' : null"
+                    :aria-current="link.active ? 'page' : undefined"
                     aria-haspopup="true"
                     :aria-expanded="flyoutIndex === i ? 'true' : 'false'"
                     class="inline-flex items-center gap-1 whitespace-nowrap font-mono text-eyebrow uppercase tracking-label text-ink-soft transition-colors hover:text-ink"
@@ -132,7 +132,7 @@ const onFlyoutEscape = (event: KeyboardEvent): void => {
                         <li v-for="child in link.children" :key="child.label">
                             <a
                                 :href="child.url"
-                                :aria-current="child.active ? 'page' : null"
+                                :aria-current="child.active ? 'page' : undefined"
                                 class="block whitespace-nowrap px-4 py-2 font-mono text-eyebrow uppercase tracking-label text-ink-soft transition-colors hover:bg-ash-100 hover:text-ink"
                             >
                                 {{ child.label }}
@@ -181,7 +181,7 @@ const onFlyoutEscape = (event: KeyboardEvent): void => {
                 <li v-for="(link, i) in links" :key="link.label" :data-nav-overflow-index="i">
                     <a
                         :href="link.url"
-                        :aria-current="link.active ? 'page' : null"
+                        :aria-current="link.active ? 'page' : undefined"
                         class="block whitespace-nowrap px-4 py-2 font-mono text-eyebrow uppercase tracking-label text-ink-soft transition-colors hover:bg-ash-100 hover:text-ink"
                         @click="close(false)"
                     >
