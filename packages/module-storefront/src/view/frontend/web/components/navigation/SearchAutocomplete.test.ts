@@ -41,6 +41,22 @@ describe("SearchAutocomplete", () => {
         wrapper.unmount();
     });
 
+    it("points the trigger at the panel it toggles", async () => {
+        const wrapper = mountSearch();
+
+        const trigger = wrapper.get("button");
+        const controls = trigger.attributes("aria-controls");
+        expect(controls).toBeTruthy();
+
+        await trigger.trigger("click");
+
+        const panel = wrapper.get("form").element.parentElement;
+        expect(panel?.id).toBe(controls);
+        expect(trigger.attributes("aria-expanded")).toBe("true");
+
+        wrapper.unmount();
+    });
+
     it("opens a GET form combobox bound to the native result URL", async () => {
         const wrapper = mountSearch();
 
