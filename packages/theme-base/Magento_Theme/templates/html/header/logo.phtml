@@ -33,11 +33,8 @@ $logoAlt = $block->getData('logo_state')->altText(
     (string) __('Store logo')
 );
 ?>
-<button type="button"
-        data-action="toggle-nav"
-        class="action nav-toggle"
-        aria-controls="store.menu"
-        aria-expanded="false"><span><?= $escaper->escapeHtml(__('Toggle Nav')) ?></span></button>
+<span data-action="toggle-nav"
+      class="action nav-toggle"><span><?= $escaper->escapeHtml(__('Toggle Nav')) ?></span></span>
 <a
         class="logo h-full"
         href="<?= $escaper->escapeUrl($block->getUrl('')) ?>"

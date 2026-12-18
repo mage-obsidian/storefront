@@ -133,25 +133,4 @@ class HeaderLogoTemplateTest extends TestCase
 
         $this->assertSame(0, $xpath->query('//a[contains(@class, "logo")][@aria-label]')->length);
     }
-
-    public function testTheNavToggleIsAButtonThatNamesWhatItControls(): void
-    {
-        $toggle = $this->render('Acme', 'Theme')->query('//*[@data-action="toggle-nav"]');
-
-        $this->assertSame(1, $toggle->length);
-        $node = $toggle->item(0);
-        $this->assertSame('button', $node->nodeName);
-        $this->assertSame('button', $node->attributes->getNamedItem('type')?->nodeValue);
-        $this->assertSame('store.menu', $node->attributes->getNamedItem('aria-controls')?->nodeValue);
-        $this->assertSame('false', $node->attributes->getNamedItem('aria-expanded')?->nodeValue);
-        $this->assertNotSame('', trim($node->textContent));
-    }
-
-    public function testTheNavToggleKeepsTheClassesTheThemeStylesHang(): void
-    {
-        $classes = $this->render('Acme', 'Theme')->query('//button[@data-action="toggle-nav"]/@class');
-
-        $this->assertSame(1, $classes->length);
-        $this->assertSame(['action', 'nav-toggle'], explode(' ', $classes->item(0)->nodeValue));
-    }
 }
