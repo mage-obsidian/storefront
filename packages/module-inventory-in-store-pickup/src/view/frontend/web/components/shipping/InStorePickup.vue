@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computed, onBeforeUnmount, ref, useId, watch } from "vue";
 import { map, text } from "MageObsidian_ModernFrontend::js/payload";
 import type { CarrierDestination, ShippingMethod } from "MageObsidian_Checkout::js/useCheckout";
@@ -172,7 +173,7 @@ watch(
             dropMap();
         }
         if (controller === null) {
-            controller = mountPinMap(root, next, { title: label("map", "Map of pickup locations"), onSelect: chooseFromMap });
+            controller = mountPinMap(root, next, { title: label("map", i18n.$t("Map of pickup locations")), onSelect: chooseFromMap });
             mountedRoot = root;
         } else {
             controller.update(next);
@@ -210,7 +211,7 @@ const addressLine = (location: PickupLocation): string =>
 
 <template>
     <div class="flex flex-col gap-4" data-in-store-pickup>
-        <div role="radiogroup" class="flex flex-col gap-3" :aria-label="label('delivery', 'Delivery method')">
+        <div role="radiogroup" class="flex flex-col gap-3" :aria-label="label('delivery', i18n.$t('Delivery method'))">
             <label class="field-radio-card field-radio" data-delivery-method="ship">
                 <input
                     type="radio"
@@ -220,7 +221,7 @@ const addressLine = (location: PickupLocation): string =>
                     :checked="!selected"
                     @change="chooseDelivery(false)"
                 >
-                <span class="field-radio__label">{{ label("ship", "Ship to my address") }}</span>
+                <span class="field-radio__label">{{ label("ship", i18n.$t("Ship to my address")) }}</span>
             </label>
             <label class="field-radio-card field-radio" data-delivery-method="pickup">
                 <input
@@ -231,13 +232,13 @@ const addressLine = (location: PickupLocation): string =>
                     :checked="selected"
                     @change="chooseDelivery(true)"
                 >
-                <span class="field-radio__label">{{ label("pickup", "Pick up in store") }}</span>
+                <span class="field-radio__label">{{ label("pickup", i18n.$t("Pick up in store")) }}</span>
             </label>
         </div>
 
         <div v-if="selected" class="flex flex-col gap-4">
             <div class="field" data-pickup-search>
-                <label class="field__label" :for="searchId">{{ label("search", "Postal code or city") }}</label>
+                <label class="field__label" :for="searchId">{{ label("search", i18n.$t("Postal code or city")) }}</label>
                 <div class="flex gap-3">
                     <input
                         :id="searchId"
@@ -253,19 +254,19 @@ const addressLine = (location: PickupLocation): string =>
                         :disabled="loading"
                         @click="search"
                     >
-                        <span class="btn__label">{{ label("find", "Find pickup locations") }}</span>
+                        <span class="btn__label">{{ label("find", i18n.$t("Find pickup locations")) }}</span>
                     </button>
                 </div>
             </div>
 
             <div aria-live="polite" data-pickup-status>
-                <p v-if="loading" class="text-sm text-ink-soft">{{ label("loading", "Looking for pickup locations…") }}</p>
+                <p v-if="loading" class="text-sm text-ink-soft">{{ label("loading", i18n.$t("Looking for pickup locations…")) }}</p>
                 <p v-else-if="failed" role="alert" class="text-sm text-sale">
-                    {{ label("failed", "We could not load the pickup locations. Try again.") }}
+                    {{ label("failed", i18n.$t("We could not load the pickup locations. Try again.")) }}
                     <span v-if="failure !== ''" data-pickup-error class="block">{{ failure }}</span>
                 </p>
                 <p v-else-if="searched && locations.length === 0" class="text-sm text-ink-soft">
-                    {{ label("none", "No pickup locations found for that search.") }}
+                    {{ label("none", i18n.$t("No pickup locations found for that search.")) }}
                 </p>
             </div>
 
@@ -275,7 +276,7 @@ const addressLine = (location: PickupLocation): string =>
                 v-if="locations.length > 0 && !loading"
                 role="radiogroup"
                 class="flex flex-col gap-3"
-                :aria-label="label('locations', 'Pickup locations')"
+                :aria-label="label('locations', i18n.$t('Pickup locations'))"
             >
                 <label
                     v-for="location in locations"

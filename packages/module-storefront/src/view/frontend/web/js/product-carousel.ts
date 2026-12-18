@@ -10,11 +10,11 @@ export interface CarouselLabels {
     position: (index: number, total: number) => string;
 }
 
-const DEFAULT_LABELS: CarouselLabels = {
-    carousel: "Product carousel",
-    skip: "Skip the carousel",
-    position: (index, total) => `Product ${index} of ${total}`,
-};
+const defaultLabels = (): CarouselLabels => ({
+    carousel: i18n.$t("Product carousel"),
+    skip: i18n.$t("Skip the carousel"),
+    position: (index, total) => i18n.$t("Product %1 of %2", index, total),
+});
 
 const STRIP = "[data-carousel-strip], .product-items";
 const ITEM = "[data-carousel-item], .product-item";
@@ -106,7 +106,7 @@ export function enhanceProductCarousel(
     }
 
     bound.add(root);
-    const text = { ...DEFAULT_LABELS, ...labels };
+    const text = { ...defaultLabels(), ...labels };
     const doc = view.document;
 
     root.setAttribute("role", "group");

@@ -2,9 +2,10 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import StepRail from "./StepRail.vue";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 const STEPS = [
     { key: "identification", label: "Identification", index: 0, done: true, active: false, reachable: true },
@@ -17,6 +18,8 @@ const render = (steps = STEPS) => mount(StepRail, { props: { steps } });
 
 const states = (wrapper: ReturnType<typeof render>): string[] =>
     wrapper.findAll(".step-rail__item").map((item) => item.attributes("data-state") ?? "");
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("StepRail", () => {
     it("tells done, current and pending apart", () => {
@@ -71,5 +74,19 @@ describe("StepRail", () => {
 
         expect(buttons[1].attributes("disabled")).toBeUndefined();
         expect(buttons[3].attributes("disabled")).toBeDefined();
+    });
+});
+
+describe("StepRail default labels", () => {
+    it("word every default label through the translation layer", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string, ...args: unknown[]) =>
+        args.reduce<string>((text, arg, index) => text.replace(`%${index + 1}`, String(arg)), `[es] ${phrase}`),
+    );
+
+        const wrapper = render();
+
+        expect(wrapper.get("nav").attributes("aria-label")).toBe("[es] Checkout steps");
+        expect(wrapper.text()).toContain("[es] completed");
+        expect(wrapper.text()).toContain("[es] current step");
     });
 });

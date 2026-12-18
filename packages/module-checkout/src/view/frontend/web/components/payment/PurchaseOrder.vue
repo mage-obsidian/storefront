@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computed, ref, useId, watch } from "vue";
 import { map, text } from "MageObsidian_ModernFrontend::js/payload";
 
@@ -37,7 +38,7 @@ function publish(): void {
     emit(
         "ready",
         typed.value !== "",
-        typed.value === "" ? (labels.value.required ?? "Enter the purchase order number.") : "",
+        typed.value === "" ? (labels.value.required ?? i18n.$t("Enter the purchase order number.")) : "",
     );
 }
 
@@ -60,7 +61,7 @@ watch(() => [props.selected, typed.value], publish, { immediate: true });
 
         <div v-if="selected" class="field" data-purchase-order>
             <label class="field__label" :for="fieldId">
-                {{ labels.poNumber ?? "Purchase Order Number" }}<span class="field__required" aria-hidden="true">*</span>
+                {{ labels.poNumber ?? i18n.$t("Purchase Order Number") }}<span class="field__required" aria-hidden="true">*</span>
             </label>
             <input
                 :id="fieldId"

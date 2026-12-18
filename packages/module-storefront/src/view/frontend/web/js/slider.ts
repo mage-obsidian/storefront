@@ -2,6 +2,7 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 /**
  * The carousel primitive the templates share.
  *
@@ -22,13 +23,15 @@ export interface SliderOptions {
     labels: { previous: string; next: string; slide: string };
 }
 
-const DEFAULTS: SliderOptions = {
+const DEFAULT_INTERVAL = 5000;
+
+const defaultOptions = (): SliderOptions => ({
     dots: true,
     arrows: false,
     autoplay: false,
-    interval: 5000,
-    labels: { previous: "Previous", next: "Next", slide: "Slide" },
-};
+    interval: DEFAULT_INTERVAL,
+    labels: { previous: i18n.$t("Previous"), next: i18n.$t("Next"), slide: i18n.$t("Slide") },
+});
 
 const bound = new WeakSet<Element>();
 
@@ -63,11 +66,11 @@ const control = (doc: Document, className: string, label: string, marker: string
 };
 
 const optionsFrom = (slider: HTMLElement, overrides: Partial<SliderOptions>): SliderOptions => ({
-    ...DEFAULTS,
+    ...defaultOptions(),
     dots: slider.getAttribute("data-slider-dots") !== "false",
     arrows: slider.getAttribute("data-slider-arrows") === "true",
     autoplay: slider.getAttribute("data-slider-autoplay") === "true",
-    interval: Number.parseInt(slider.getAttribute("data-slider-interval") ?? "", 10) || DEFAULTS.interval,
+    interval: Number.parseInt(slider.getAttribute("data-slider-interval") ?? "", 10) || DEFAULT_INTERVAL,
     ...overrides,
 });
 

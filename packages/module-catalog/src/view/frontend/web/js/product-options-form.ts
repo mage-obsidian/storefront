@@ -13,6 +13,7 @@
  * The configurable buy box reuses the same product-options logic from inside its
  * Vue island; this enhancer is the simple-product host.
  */
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { useCart } from "MageObsidian_Storefront::js/useCart";
 import { createProductOptions } from "MageObsidian_Catalog::js/product-options";
 import { notify, NotificationTone } from "MageObsidian_Storefront::js/notifications";
@@ -58,7 +59,7 @@ export function setup(form: HTMLFormElement): void {
         const { ok, message, announced } = await cart.addFromForm(form);
         if (!announced) {
             announce(
-                message ?? (ok ? form.dataset.msgAdded ?? "Added to cart" : form.dataset.msgFailed ?? "Could not add to cart"),
+                message ?? (ok ? form.dataset.msgAdded ?? i18n.$t("Added to cart") : form.dataset.msgFailed ?? i18n.$t("Could not add to cart")),
                 ok ? NotificationTone.Success : NotificationTone.Error,
             );
         }

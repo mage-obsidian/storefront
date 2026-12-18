@@ -2,9 +2,10 @@
 //
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import InStorePickup from "./InStorePickup.vue";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 const PICKUP = { carrier_code: "instore", method_code: "pickup", carrier_title: "Pick in Store" };
 const AUSTIN = {
@@ -478,5 +479,20 @@ describe("InStorePickup map", () => {
         wrapper.unmount();
 
         expect(root.querySelector("svg")).toBeNull();
+    });
+});
+
+describe("InStorePickup default labels", () => {
+    it("words the delivery choices through the translation layer when the theme passes none", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string, ...args: unknown[]) =>
+        args.reduce<string>((text, arg, index) => text.replace(`%${index + 1}`, String(arg)), `[es] ${phrase}`),
+    );
+        answer([AUSTIN]);
+
+        const wrapper = render(true, { ...CONFIG, labels: {} });
+
+        expect(wrapper.get("[role=radiogroup]").attributes("aria-label")).toBe("[es] Delivery method");
+        expect(wrapper.text()).toContain("[es] Ship to my address");
+        expect(wrapper.text()).toContain("[es] Pick up in store");
     });
 });

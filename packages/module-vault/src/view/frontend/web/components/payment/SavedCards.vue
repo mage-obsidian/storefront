@@ -34,7 +34,7 @@ const emit = defineEmits<{
 const cards = computed<SavedCard[]>(() =>
     Array.isArray(props.customerData.tokens) ? (props.customerData.tokens as SavedCard[]) : [],
 );
-const endingIn = computed(() => String(props.config.endingIn ?? "ending"));
+const endingIn = computed(() => String(props.config.endingIn ?? i18n.$t("ending in")));
 const chooseCard = computed(() => String(props.config.chooseCard ?? i18n.$t("Choose a saved card.")));
 
 const chosen = ref("");

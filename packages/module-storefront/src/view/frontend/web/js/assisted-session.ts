@@ -15,6 +15,7 @@
  * rather than from the page: the markup ships empty on every page, cacheable,
  * and stays hidden until the sections say otherwise.
  */
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import events from "MageObsidian_ModernFrontend::js/events";
 import { shape, text, type Decoded } from "MageObsidian_ModernFrontend::js/payload";
 import { LifecycleEvent } from "mage-obsidian/runtime/lifecycleEvents.ts";
@@ -57,7 +58,7 @@ export function renderNotice(
         notice.textContent = noticeFor(
             session,
             customerSection(rawCustomer)?.fullname ?? "",
-            banner.getAttribute("data-assisted-session") || "You are connected as %1 on %2",
+            banner.getAttribute("data-assisted-session") || i18n.$t("You are connected as %1 on %2"),
         );
     }
     banner.hidden = false;

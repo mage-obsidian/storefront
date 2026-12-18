@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computed, onMounted, ref, watch } from "vue";
 import { useCheckout } from "MageObsidian_Checkout::js/useCheckout";
 import Agreements from "MageObsidian_Checkout::checkout/Agreements";
@@ -94,10 +95,10 @@ const paymentTitle = (): string =>
     <div class="flex flex-col gap-10">
         <section aria-labelledby="coupon-heading">
             <h3 id="coupon-heading" class="mb-4 font-mono text-xs uppercase tracking-label text-ink-soft">
-                {{ t("couponHeading", "Discount code") }}
+                {{ t("couponHeading", i18n.$t("Discount code")) }}
             </h3>
             <div v-if="checkout.appliedCoupon" class="flex items-center justify-between gap-4 rounded-edge border border-ash-300 bg-alabaster-raised px-4 py-3">
-                <span class="font-mono text-sm text-ink">{{ t("couponApplied", "Applied") }}: {{ checkout.appliedCoupon }}</span>
+                <span class="font-mono text-sm text-ink">{{ t("couponApplied", i18n.$t("Applied")) }}: {{ checkout.appliedCoupon }}</span>
                 <button
                     type="button"
                     :disabled="couponBusy"
@@ -105,17 +106,17 @@ const paymentTitle = (): string =>
                     class="font-mono text-eyebrow uppercase tracking-eyebrow text-sale underline disabled:opacity-50"
                     @click="remove"
                 >
-                    {{ t("remove", "Remove") }}
+                    {{ t("remove", i18n.$t("Remove")) }}
                 </button>
             </div>
             <form v-else data-recaptcha-managed="1" class="flex flex-col gap-3 sm:flex-row sm:items-start" @submit.prevent="apply">
                 <div class="flex flex-1 flex-col gap-1">
-                    <label for="coupon-code" class="sr-only">{{ t("couponHeading", "Discount code") }}</label>
+                    <label for="coupon-code" class="sr-only">{{ t("couponHeading", i18n.$t("Discount code")) }}</label>
                     <input
                         id="coupon-code"
                         v-model="code"
                         type="text"
-                        :placeholder="t('couponPlaceholder', 'Enter code')"
+                        :placeholder="t('couponPlaceholder', i18n.$t('Enter code'))"
                         :aria-invalid="checkout.couponError ? 'true' : undefined"
                         :aria-describedby="checkout.couponError ? 'coupon-error' : undefined"
                         class="field__control w-full font-mono"
@@ -133,7 +134,7 @@ const paymentTitle = (): string =>
                     :disabled="couponBusy"
                     :class="['btn btn--outline btn--block shrink-0 sm:w-fit', couponBusy && 'is-loading']"
                 >
-                    <span class="btn__label">{{ t("apply", "Apply") }}</span>
+                    <span class="btn__label">{{ t("apply", i18n.$t("Apply")) }}</span>
                     <span v-if="couponBusy" class="btn__spinner" aria-hidden="true"></span>
                 </button>
             </form>
@@ -141,19 +142,19 @@ const paymentTitle = (): string =>
 
         <section aria-labelledby="recap-heading">
             <h3 id="recap-heading" class="mb-4 font-mono text-xs uppercase tracking-label text-ink-soft">
-                {{ t("recapHeading", "Order Review") }}
+                {{ t("recapHeading", i18n.$t("Order Review")) }}
             </h3>
             <dl class="flex flex-col gap-2 text-sm text-ink-soft">
                 <div class="flex gap-2">
-                    <dt class="w-24 shrink-0 font-mono text-eyebrow uppercase tracking-eyebrow">{{ t("email", "Email") }}</dt>
+                    <dt class="w-24 shrink-0 font-mono text-eyebrow uppercase tracking-eyebrow">{{ t("email", i18n.$t("Email")) }}</dt>
                     <dd class="text-ink">{{ checkout.email }}</dd>
                 </div>
                 <div v-if="checkout.selectedMethod" class="flex gap-2">
-                    <dt class="w-24 shrink-0 font-mono text-eyebrow uppercase tracking-eyebrow">{{ t("shipping", "Shipping") }}</dt>
+                    <dt class="w-24 shrink-0 font-mono text-eyebrow uppercase tracking-eyebrow">{{ t("shipping", i18n.$t("Shipping")) }}</dt>
                     <dd class="text-ink">{{ checkout.selectedMethod.carrier_title }}<span v-if="checkout.selectedMethod.method_title"> — {{ checkout.selectedMethod.method_title }}</span></dd>
                 </div>
                 <div v-if="checkout.selectedPayment" class="flex gap-2">
-                    <dt class="w-24 shrink-0 font-mono text-eyebrow uppercase tracking-eyebrow">{{ t("payment", "Payment") }}</dt>
+                    <dt class="w-24 shrink-0 font-mono text-eyebrow uppercase tracking-eyebrow">{{ t("payment", i18n.$t("Payment")) }}</dt>
                     <dd class="text-ink">{{ paymentTitle() }}</dd>
                 </div>
             </dl>
@@ -187,12 +188,12 @@ const paymentTitle = (): string =>
                 class="btn btn--solid btn--lg btn--block lg:w-fit"
                 @click="checkout.placeOrder()"
             >
-                {{ checkout.placingOrder ? t("placing", "Placing order…") : t("placeOrder", "Place Order") }}
+                {{ checkout.placingOrder ? t("placing", i18n.$t("Placing order…")) : t("placeOrder", i18n.$t("Place Order")) }}
             </button>
             <p v-if="shippingPending" data-shipping-pending aria-live="polite" class="font-mono text-xs text-ink-soft">
                 {{ shippingBusy
-                    ? t("confirmingShipping", "Confirming your shipping details…")
-                    : t("confirmShipping", "Go back to the shipping step to confirm your change.") }}
+                    ? t("confirmingShipping", i18n.$t("Confirming your shipping details…"))
+                    : t("confirmShipping", i18n.$t("Go back to the shipping step to confirm your change.")) }}
             </p>
         </div>
 

@@ -2,8 +2,9 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import { bindSliders, enhanceSlider, goToSlide, slidesOf } from "./slider.ts";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 const build = (attributes = "", slides = 3): HTMLElement => {
     document.body.innerHTML = `
@@ -22,6 +23,8 @@ const dots = (): HTMLButtonElement[] => Array.from(document.querySelectorAll("[d
 beforeEach(() => {
     document.body.innerHTML = "";
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("enhanceSlider", () => {
     it("adds one control per slide", () => {
@@ -145,5 +148,20 @@ describe("bindSliders", () => {
         bindSliders(document, window);
 
         expect(dots()).toHaveLength(3);
+    });
+});
+
+describe("slider default labels", () => {
+    it("word the controls through the translation layer", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string, ...args: unknown[]) =>
+        args.reduce<string>((text, arg, index) => text.replace(`%${index + 1}`, String(arg)), `[es] ${phrase}`),
+    );
+        const slider = build('data-slider-arrows="true"');
+
+        enhanceSlider(slider);
+
+        expect(document.querySelector("[data-slider-previous]")!.getAttribute("aria-label")).toBe("[es] Previous");
+        expect(document.querySelector("[data-slider-next]")!.getAttribute("aria-label")).toBe("[es] Next");
+        expect(dots()[0].getAttribute("aria-label")).toBe("[es] Slide 1");
     });
 });

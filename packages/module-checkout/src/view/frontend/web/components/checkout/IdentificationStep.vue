@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { ref, watch } from "vue";
 import Field from "MageObsidian_Storefront::form/Field";
 import { isValidEmail } from "MageObsidian_Storefront::js/form-validation";
@@ -56,7 +57,7 @@ async function submit(): Promise<void> {
     accountExists.value = false;
     const value = email.value.trim();
     if (!isValidEmail(value)) {
-        emailError.value = t("invalidEmail", "Please enter a valid email address.");
+        emailError.value = t("invalidEmail", i18n.$t("Please enter a valid email address."));
         return;
     }
     checking.value = true;
@@ -92,17 +93,17 @@ defineExpose({ submit });
 
 <template>
     <form class="flex max-w-lg flex-col gap-5" novalidate @submit.prevent="submit">
-        <p class="text-ink-soft">{{ t("intro", "Enter your email to continue as a guest.") }}</p>
+        <p class="text-ink-soft">{{ t("intro", i18n.$t("Enter your email to continue as a guest.")) }}</p>
 
         <p v-if="loginUrl" data-signin-prompt class="text-sm text-ink-soft">
-            {{ t("hasAccount", "Already have an account?") }}
-            <a :href="loginUrl" class="link link--meta">{{ t("signIn", "Sign in") }}</a>
+            {{ t("hasAccount", i18n.$t("Already have an account?")) }}
+            <a :href="loginUrl" class="link link--meta">{{ t("signIn", i18n.$t("Sign in")) }}</a>
         </p>
 
         <Field
             id="checkout-email"
             v-model="email"
-            :label="t('email', 'Email address')"
+            :label="t('email', i18n.$t('Email address'))"
             type="email"
             required
             autocomplete="email"
@@ -111,9 +112,9 @@ defineExpose({ submit });
         />
 
         <div v-if="accountExists" data-account-exists role="status" class="flex flex-col gap-3 rounded-edge border border-ash-300 bg-alabaster p-4 text-sm text-ink-soft">
-            <p>{{ t("accountExists", "You already have an account with us. Sign in or continue as guest.") }}</p>
+            <p>{{ t("accountExists", i18n.$t("You already have an account with us. Sign in or continue as guest.")) }}</p>
             <div class="flex flex-wrap items-center gap-4">
-                <a v-if="loginUrl" :href="loginUrl" class="font-mono text-xs uppercase tracking-eyebrow text-ink underline">{{ t("signIn", "Sign in") }}</a>
+                <a v-if="loginUrl" :href="loginUrl" class="font-mono text-xs uppercase tracking-eyebrow text-ink underline">{{ t("signIn", i18n.$t("Sign in")) }}</a>
                 <button
                     v-if="!hideAdvance"
                     type="button"
@@ -121,7 +122,7 @@ defineExpose({ submit });
                     class="font-mono text-xs uppercase tracking-eyebrow text-ink underline"
                     @click="continueAsGuest"
                 >
-                    {{ t("continueAsGuest", "Continue as guest") }}
+                    {{ t("continueAsGuest", i18n.$t("Continue as guest")) }}
                 </button>
             </div>
         </div>
@@ -132,7 +133,7 @@ defineExpose({ submit });
             :disabled="checking"
             class="checkout-cta btn btn--solid btn--lg btn--block lg:w-fit"
         >
-            {{ t("continue", "Continue") }}
+            {{ t("continue", i18n.$t("Continue")) }}
         </button>
     </form>
 </template>

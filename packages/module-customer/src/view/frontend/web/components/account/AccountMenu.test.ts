@@ -4,10 +4,11 @@
 // SPDX-License-Identifier: MIT
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import AccountMenu from "./AccountMenu.vue";
 import { __setSection, __setStale, __reset } from "../../../../../Test/Js/stubs/customerData.ts";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 const URLS = {
     accountUrl: "/customer/account",
@@ -16,6 +17,8 @@ const URLS = {
     ordersUrl: "/sales/order/history",
     addressesUrl: "/customer/address",
 };
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("AccountMenu.vue", () => {
     beforeEach(() => __reset());
@@ -256,5 +259,19 @@ describe("module.extend.css — header slot reservation", () => {
 
         expect(reservation).toContain(".mo-account-slot");
         expect(css.slice(0, css.indexOf("@media (min-width: 40rem)"))).not.toMatch(/min-width: var/);
+    });
+});
+
+describe("AccountMenu.vue default labels", () => {
+    it("words the guest links through the translation layer when the theme passes none", async () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string, ...args: unknown[]) =>
+        args.reduce<string>((text, arg, index) => text.replace(`%${index + 1}`, String(arg)), `[es] ${phrase}`),
+    );
+        __setSection("customer", {});
+        const wrapper = mount(AccountMenu, { props: { ...URLS, registerUrl: "/customer/account/create" } });
+        await wrapper.vm.$nextTick();
+
+        const links = wrapper.findAll("a").map((link) => link.text());
+        expect(links).toEqual(["[es] Sign In", "[es] Create an Account"]);
     });
 });

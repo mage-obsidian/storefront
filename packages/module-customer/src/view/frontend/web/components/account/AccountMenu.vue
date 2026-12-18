@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computed, ref, onMounted, nextTick, useId } from "vue";
 import { onClickOutside } from "@vueuse/core";
 import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
@@ -59,13 +60,13 @@ const props = withDefaults(
         logoutUrl: "",
         ordersUrl: "",
         addressesUrl: "",
-        signInLabel: "Sign In",
-        createAccountLabel: "Create an Account",
-        menuLabel: "Account menu",
-        myAccountLabel: "My Account",
-        myOrdersLabel: "My Orders",
-        addressBookLabel: "Address Book",
-        signOutLabel: "Sign Out",
+        signInLabel: () => i18n.$t("Sign In"),
+        createAccountLabel: () => i18n.$t("Create an Account"),
+        menuLabel: () => i18n.$t("Account menu"),
+        myAccountLabel: () => i18n.$t("My Account"),
+        myOrdersLabel: () => i18n.$t("My Orders"),
+        addressBookLabel: () => i18n.$t("Address Book"),
+        signOutLabel: () => i18n.$t("Sign Out"),
     },
 );
 

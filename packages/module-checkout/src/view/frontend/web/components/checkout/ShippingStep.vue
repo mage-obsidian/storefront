@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computed, ref } from "vue";
 import { useCheckout, type ShippingMethod } from "MageObsidian_Checkout::js/useCheckout";
 import { basisLabel, rateAmounts, type TaxBasis } from "MageObsidian_Checkout::js/tax-display";
@@ -80,7 +81,7 @@ const t = (key: keyof ShippingLabels, fallback: string): string => props.labels?
 
 const addressOptions = computed(() => [
     ...checkout.savedAddresses.map((address) => ({ value: String(address.id), label: address.label })),
-    { value: "", label: t("newAddress", "Use a new address") },
+    { value: "", label: t("newAddress", i18n.$t("Use a new address")) },
 ]);
 
 const currentAddressValue = computed(() =>
@@ -179,14 +180,14 @@ async function toPayment(): Promise<void> {
     <div class="flex flex-col gap-10">
         <section v-if="!pickupSelected" aria-labelledby="shipping-address-heading" data-shipping-address>
             <h3 id="shipping-address-heading" class="mb-5 font-mono text-xs uppercase tracking-label text-ink-soft">
-                {{ t("addressHeading", "Shipping Address") }}
+                {{ t("addressHeading", i18n.$t("Shipping Address")) }}
             </h3>
             <SavedAddressPicker
                 v-if="checkout.savedAddresses.length > 0"
                 data-saved-addresses
                 class="mb-6"
                 name="checkout-saved-address"
-                :legend="t('savedAddress', 'Ship To')"
+                :legend="t('savedAddress', i18n.$t('Ship To'))"
                 :options="addressOptions"
                 :current="currentAddressValue"
                 @pick="pickAddress"
@@ -206,7 +207,7 @@ async function toPayment(): Promise<void> {
                 />
                 <label v-if="checkout.canSaveAddress" class="field-check" data-save-address>
                     <input v-model="checkout.saveAddress" type="checkbox" class="field-check__input">
-                    <span class="field-check__label">{{ t("saveAddress", "Save this address to my address book") }}</span>
+                    <span class="field-check__label">{{ t("saveAddress", i18n.$t("Save this address to my address book")) }}</span>
                 </label>
             </div>
             <button
@@ -216,33 +217,33 @@ async function toPayment(): Promise<void> {
                 :class="['btn btn--outline btn--sm btn--block mt-6 lg:w-fit', checkout.loadingRates && 'is-loading']"
                 @click="getRates"
             >
-                <span class="btn__label">{{ t("getRates", "Show shipping methods") }}</span>
+                <span class="btn__label">{{ t("getRates", i18n.$t("Show shipping methods")) }}</span>
                 <span v-if="checkout.loadingRates" class="btn__spinner" aria-hidden="true"></span>
             </button>
         </section>
 
         <section aria-labelledby="shipping-methods-heading">
             <h3 id="shipping-methods-heading" class="mb-4 font-mono text-xs uppercase tracking-label text-ink-soft">
-                {{ t("methodsHeading", "Shipping Method") }}
+                {{ t("methodsHeading", i18n.$t("Shipping Method")) }}
             </h3>
 
             <div aria-live="polite" data-rates-status>
                 <p v-if="waitingForAddress && !pickupSelected" class="text-sm text-ink-soft">
-                    {{ t("ratesHint", "Complete your address to see the shipping options.") }}
+                    {{ t("ratesHint", i18n.$t("Complete your address to see the shipping options.")) }}
                 </p>
                 <p v-else-if="checkout.loadingRates" class="flex items-center gap-3 text-sm text-ink-soft">
                     <span class="btn__spinner shrink-0" aria-hidden="true"></span>
-                    {{ t("ratesLoading", "Looking for shipping options…") }}
+                    {{ t("ratesLoading", i18n.$t("Looking for shipping options…")) }}
                 </p>
                 <p v-else-if="checkout.savingShipping" class="flex items-center gap-3 text-sm text-ink-soft">
                     <span class="btn__spinner shrink-0" aria-hidden="true"></span>
-                    {{ t("ratesSaving", "Confirming your shipping choice…") }}
+                    {{ t("ratesSaving", i18n.$t("Confirming your shipping choice…")) }}
                 </p>
                 <p v-else-if="noRatesFound" class="text-sm text-ink-soft">
-                    {{ t("noRates", "No shipping options for this address.") }}
+                    {{ t("noRates", i18n.$t("No shipping options for this address.")) }}
                 </p>
                 <p v-else-if="hasMethods" class="sr-only">
-                    {{ t("ratesReady", "{count} shipping options available.").replace("{count}", String(checkout.shippingMethods.length)) }}
+                    {{ t("ratesReady", i18n.$t("{count} shipping options available.")).replace("{count}", String(checkout.shippingMethods.length)) }}
                 </p>
             </div>
 
@@ -264,7 +265,7 @@ async function toPayment(): Promise<void> {
                 @failed="checkout.withdrawShippingRenderer"
             />
 
-            <div v-if="listedMethods.length > 0 && takenOverBy === ''" class="mt-4 flex flex-col gap-3" role="radiogroup" :aria-label="t('methodsHeading', 'Shipping Method')">
+            <div v-if="listedMethods.length > 0 && takenOverBy === ''" class="mt-4 flex flex-col gap-3" role="radiogroup" :aria-label="t('methodsHeading', i18n.$t('Shipping Method'))">
                 <div v-for="method in listedMethods" :key="`${method.carrier_code}_${method.method_code}`">
                     <label
                         class="field-radio-card flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
@@ -283,7 +284,7 @@ async function toPayment(): Promise<void> {
                             </span>
                         </span>
                         <span class="flex flex-col items-end font-mono text-sm text-ink" data-rate-price>
-                            <template v-if="rateIsFree(method)">{{ t("free", "Free") }}</template>
+                            <template v-if="rateIsFree(method)">{{ t("free", i18n.$t("Free")) }}</template>
                             <template v-else>
                                 <span v-for="entry in rateEntries(method)" :key="entry.basis">
                                     <span v-if="rateEntries(method).length > 1" class="text-xs text-ash-500">{{ rateBasisLabel(entry.basis) }}: </span><span :data-basis="entry.basis">{{ formatPrice(entry.amount) }}</span>
@@ -301,7 +302,7 @@ async function toPayment(): Promise<void> {
                 :class="['checkout-cta btn btn--solid btn--lg btn--block mt-8 lg:w-fit', checkout.savingShipping && 'is-loading']"
                 @click="toPayment"
             >
-                <span class="btn__label">{{ t("continue", "Continue to payment") }}</span>
+                <span class="btn__label">{{ t("continue", i18n.$t("Continue to payment")) }}</span>
                 <span v-if="checkout.savingShipping" class="btn__spinner" aria-hidden="true"></span>
             </button>
         </section>

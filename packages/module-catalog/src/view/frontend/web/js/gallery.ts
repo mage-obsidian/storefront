@@ -12,6 +12,7 @@
  * disabled under prefers-reduced-motion. Listeners are delegated on the strip
  * container so rebuilt thumbs stay interactive without re-binding.
  */
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import events from "MageObsidian_ModernFrontend::js/events";
 import {
     CatalogEvent,
@@ -61,7 +62,7 @@ function init(): void {
         srcset: main.getAttribute("srcset"),
         label: main.getAttribute("alt"),
     };
-    const labelPattern = strip?.dataset.thumbLabel ?? "Show image %1";
+    const labelPattern = strip?.dataset.thumbLabel ?? i18n.$t("Show image %1");
     const baseVideo = { embed: playButton?.dataset.videoEmbed, title: playButton?.dataset.videoTitle };
     const badgeTemplate =
         strip?.querySelector<HTMLElement>("[data-gallery-video-badge]")?.cloneNode(true) ?? null;

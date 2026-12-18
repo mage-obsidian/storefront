@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { useCheckout, AGREEMENT_MODE_MANUAL } from "MageObsidian_Checkout::js/useCheckout";
 
 interface AgreementLabels {
@@ -21,7 +22,7 @@ const t = (key: keyof AgreementLabels, fallback: string): string => props.labels
 <template>
     <section v-if="checkout.agreementsEnabled && checkout.agreements.length > 0" aria-labelledby="agreements-heading">
         <h3 id="agreements-heading" class="mb-4 font-mono text-xs uppercase tracking-label text-ink-soft">
-            {{ t("heading", "Terms & Conditions") }}
+            {{ t("heading", i18n.$t("Terms & Conditions")) }}
         </h3>
         <div class="flex flex-col gap-4">
             <div v-for="agreement in checkout.agreements" :key="agreement.agreementId">

@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { computed } from "vue";
 import Icon from "MageObsidian_ModernFrontend::elements/Icon";
 import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
@@ -22,7 +23,7 @@ withDefaults(
         label?: string;
         syncingLabel?: string;
     }>(),
-    { label: "in your bag", syncingLabel: "Updating your bag" },
+    { label: () => i18n.$t("in your bag"), syncingLabel: () => i18n.$t("Updating your bag") },
 );
 
 const customerData = useCustomerData();

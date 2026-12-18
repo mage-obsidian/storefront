@@ -1,3 +1,4 @@
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 // This file is part of the MageObsidian - Storefront project.
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
@@ -86,7 +87,7 @@ function optionsOf(form: HTMLFormElement): ConfirmOptions | null {
         title,
         body: form.dataset.confirmBody,
         confirmLabel: form.dataset.confirmOk ?? "OK",
-        cancelLabel: form.dataset.confirmCancel ?? "Cancel",
+        cancelLabel: form.dataset.confirmCancel ?? i18n.$t("Cancel"),
     };
 }
 
