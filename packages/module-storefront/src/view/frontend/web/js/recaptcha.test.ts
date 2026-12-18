@@ -2,13 +2,15 @@
 //
 // SPDX-FileCopyrightText: 2024 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
     bindReCaptchaFields,
     loadReCaptchaApi,
     mountReCaptcha,
     mountReCaptchaFields,
+    registerCaptchaProvider,
     resetReCaptchaModule,
+    resetToken,
     tokenFor,
     type GReCaptcha,
 } from "./recaptcha.ts";
@@ -481,5 +483,104 @@ describe("a visible challenge left unsolved", () => {
         form.dataset.recaptchaManaged = "1";
 
         expect(trySubmit(form).defaultPrevented).toBe(false);
+    });
+});
+
+describe("captcha providers", () => {
+    const providerApi = (): { api: GReCaptcha; rendered: Rendered[]; resets: number[]; responses: Map<number, string> } => {
+        const rendered: Rendered[] = [];
+        const resets: number[] = [];
+        const responses = new Map<number, string>();
+        const api: GReCaptcha = {
+            render(element, parameters) {
+                rendered.push({ element, parameters: parameters as unknown as Record<string, unknown> });
+                return rendered.length - 1;
+            },
+            execute() {},
+            reset(widgetId) {
+                resets.push(widgetId);
+            },
+            getResponse(widgetId) {
+                return responses.get(widgetId) ?? "";
+            },
+        };
+        return { api, rendered, resets, responses };
+    };
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it("renders through the provider the settings name instead of loading the vendor script", async () => {
+        const { api, rendered } = providerApi();
+        const loader = vi.fn(async () => api);
+        registerCaptchaProvider("turnstile", loader);
+        const element = render(settings({ provider: "turnstile", sitekey: "0x4AAAA" }));
+
+        await mountReCaptcha(element);
+
+        expect(loader).toHaveBeenCalledWith(expect.objectContaining({ provider: "turnstile", sitekey: "0x4AAAA" }), document);
+        expect(rendered[0].element).toBe(element);
+        expect(rendered[0].parameters.sitekey).toBe("0x4AAAA");
+        expect(document.head.querySelector("script")).toBeNull();
+    });
+
+    it("answers a token from the provider's widget", async () => {
+        const { api, responses } = providerApi();
+        registerCaptchaProvider("turnstile", async () => api);
+        await mountReCaptcha(render(settings({ provider: "turnstile" })));
+        responses.set(0, "turnstile-token");
+
+        await expect(tokenFor("customer_login")).resolves.toBe("turnstile-token");
+    });
+
+    it("resets the provider's widget", async () => {
+        const { api, resets } = providerApi();
+        registerCaptchaProvider("turnstile", async () => api);
+        await mountReCaptcha(render(settings({ provider: "turnstile" })));
+
+        resetToken("customer_login");
+
+        await vi.waitFor(() => expect(resets).toEqual([0]));
+    });
+
+    it("waits for a provider that registers after the slot was found", async () => {
+        const { api, rendered } = providerApi();
+        const mounting = mountReCaptcha(render(settings({ provider: "turnstile" })));
+
+        registerCaptchaProvider("turnstile", async () => api);
+        await mounting;
+
+        expect(rendered).toHaveLength(1);
+    });
+
+    it("gives up on a provider that never registers", async () => {
+        vi.useFakeTimers();
+        const mounting = mountReCaptcha(render(settings({ provider: "turnstile" })));
+        const outcome = expect(mounting).rejects.toThrow('no provider registered for "turnstile"');
+
+        await vi.advanceTimersByTimeAsync(10000);
+
+        await outcome;
+        expect(document.head.querySelector("script")).toBeNull();
+    });
+
+    it("keeps the vendor script for a slot that names no provider", async () => {
+        const { rendered } = stubApi();
+        const loader = vi.fn();
+        registerCaptchaProvider("turnstile", loader);
+
+        await mountReCaptcha(render());
+
+        expect(loader).not.toHaveBeenCalled();
+        expect(rendered).toHaveLength(1);
+    });
+
+    it("keeps the vendor script for a slot whose provider is empty", async () => {
+        const { rendered } = stubApi();
+
+        await mountReCaptcha(render(settings({ provider: "" })));
+
+        expect(rendered).toHaveLength(1);
     });
 });

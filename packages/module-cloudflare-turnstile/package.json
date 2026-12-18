@@ -1,0 +1,15 @@
+{
+  "name": "@mage-obsidian/cloudflare-turnstile-components",
+  "version": "0.1.0",
+  "description": "Unit-test harness for MageObsidian Cloudflare Turnstile captcha provider.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "happy-dom": "^20.13.1",
+    "vitest": "^4.1.11"
+  }
+}

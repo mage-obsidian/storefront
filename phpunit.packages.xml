@@ -9,6 +9,7 @@
     <testsuites>
         <testsuite name="Storefront packages">
             <directory>packages/module-catalog/src/Test/Unit</directory>
+            <directory>packages/module-cloudflare-turnstile/src/Test/Unit</directory>
             <directory>packages/module-checkout/src/Test/Unit</directory>
             <directory>packages/module-customer/src/Test/Unit</directory>
             <directory>packages/module-downloadable/src/Test/Unit</directory>

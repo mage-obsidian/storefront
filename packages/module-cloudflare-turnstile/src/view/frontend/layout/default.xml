@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+ This file is part of the MageObsidian - CloudflareTurnstile project.
+
+ SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+ SPDX-License-Identifier: MIT
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="head.additional">
+            <block class="MageObsidian\ModernFrontend\Block\Template" name="obsidian.cloudflare_turnstile"
+                   as="obsidian_cloudflare_turnstile" template="MageObsidian_CloudflareTurnstile::provider.twig">
+                <arguments>
+                    <argument name="turnstile" xsi:type="object">MageObsidian\CloudflareTurnstile\ViewModel\ProviderLoader</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

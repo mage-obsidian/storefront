@@ -12,6 +12,7 @@ const reCaptchaSettings = shape({
     badge: text(""),
     lang: text(""),
     invisible: bool(false),
+    provider: text("recaptcha"),
 });
 
 export type ReCaptchaSettings = NonNullable<Decoded<typeof reCaptchaSettings>>;
@@ -32,6 +33,10 @@ export interface GReCaptcha {
     getResponse(widgetId: number): string;
 }
 
+export type CaptchaProviderLoader = (settings: ReCaptchaSettings, doc: Document) => Promise<GReCaptcha>;
+
+const DEFAULT_PROVIDER = "recaptcha";
+const PROVIDER_WAIT_MS = 10000;
 const API = "https://www.google.com/recaptcha/api.js";
 const READY = "mageObsidianReCaptchaReady";
 const FIELD = "[data-recaptcha]";
@@ -47,11 +52,53 @@ interface Widget {
 
 const widgets = new Map<string, Widget>();
 const bound = new WeakSet<EventTarget>();
+const providers = new Map<string, CaptchaProviderLoader>();
+const providerWaiters = new Map<string, ((loader: CaptchaProviderLoader) => void)[]>();
 let loading: Promise<GReCaptcha> | null = null;
 
 export function resetReCaptchaModule(): void {
     widgets.clear();
+    providers.clear();
+    providerWaiters.clear();
     loading = null;
+}
+
+export function registerCaptchaProvider(name: string, loader: CaptchaProviderLoader): void {
+    providers.set(name, loader);
+    const waiting = providerWaiters.get(name) ?? [];
+    providerWaiters.delete(name);
+    waiting.forEach((resolve) => resolve(loader));
+}
+
+function providerLoader(name: string): Promise<CaptchaProviderLoader> {
+    const registered = providers.get(name);
+    if (registered) {
+        return Promise.resolve(registered);
+    }
+
+    return new Promise<CaptchaProviderLoader>((resolve, reject) => {
+        const waiter = (loader: CaptchaProviderLoader): void => {
+            clearTimeout(timer);
+            resolve(loader);
+        };
+        const timer = setTimeout(() => {
+            providerWaiters.set(
+                name,
+                (providerWaiters.get(name) ?? []).filter((candidate) => candidate !== waiter),
+            );
+            reject(new Error(`recaptcha: no provider registered for "${name}"`));
+        }, PROVIDER_WAIT_MS);
+        providerWaiters.set(name, [...(providerWaiters.get(name) ?? []), waiter]);
+    });
+}
+
+function apiFor(settings: ReCaptchaSettings, doc: Document): Promise<GReCaptcha> {
+    const provider = settings.provider || DEFAULT_PROVIDER;
+    if (provider === DEFAULT_PROVIDER) {
+        return loadReCaptchaApi(settings.lang, doc);
+    }
+
+    return providerLoader(provider).then((load) => load(settings, doc));
 }
 
 export function loadReCaptchaApi(lang = "", doc: Document = document): Promise<GReCaptcha> {
@@ -119,7 +166,7 @@ export async function mountReCaptcha(element: HTMLElement, doc: Document = docum
         return existing;
     }
 
-    const api = await loadReCaptchaApi(settings.lang, doc);
+    const api = await apiFor(settings, doc);
     const widget: Widget = { id: -1, settings, element, pending: [] };
 
     widget.id = api.render(element, {
@@ -149,7 +196,7 @@ export async function tokenFor(formKey: string, doc: Document = document): Promi
         return null;
     }
 
-    const api = await loadReCaptchaApi(widget.settings.lang, doc);
+    const api = await apiFor(widget.settings, doc);
     const existing = api.getResponse(widget.id);
     if (existing) {
         return existing;
@@ -167,7 +214,9 @@ export async function tokenFor(formKey: string, doc: Document = document): Promi
 export function resetToken(formKey: string, doc: Document = document): void {
     const widget = widgets.get(formKey);
     if (widget) {
-        void loadReCaptchaApi(widget.settings.lang, doc).then((api) => api.reset(widget.id));
+        void apiFor(widget.settings, doc)
+            .then((api) => api.reset(widget.id))
+            .catch(() => undefined);
     }
 }
 

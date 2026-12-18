@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+ This file is part of the MageObsidian - CloudflareTurnstile project.
+
+ SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
+ SPDX-License-Identifier: MIT
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="MageObsidian_CloudflareTurnstile">
+        <sequence>
+            <module name="MageObsidian_ModernFrontend"/>
+            <module name="MageObsidian_ModernFrontendTwig"/>
+            <module name="MageObsidian_Storefront"/>
+            <module name="Magento_Csp"/>
+            <module name="Magento_ReCaptchaAdminUi"/>
+            <module name="Magento_ReCaptchaFrontendUi"/>
+            <module name="Magento_ReCaptchaUi"/>
+            <module name="Magento_ReCaptchaValidation"/>
+            <module name="Magento_ReCaptchaValidationApi"/>
+        </sequence>
+    </module>
+</config>

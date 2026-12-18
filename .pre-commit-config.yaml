@@ -88,6 +88,34 @@ repos:
         files: '^packages/module-checkout/.*\.css$'
         args: [--license-filepath, packages/module-checkout/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '/*| *| */']
       - id: insert-license
+        name: SPDX header (PHP) packages/module-cloudflare-turnstile
+        files: '^packages/module-cloudflare-turnstile/.*\.php$'
+        args: [--license-filepath, packages/module-cloudflare-turnstile/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '/**| *| */', --insert-license-after-regex, '^<\?php$']
+      - id: insert-license
+        name: SPDX header (PHTML) packages/module-cloudflare-turnstile
+        files: '^packages/module-cloudflare-turnstile/.*\.phtml$'
+        args: [--license-filepath, packages/module-cloudflare-turnstile/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '<?php /**| *| */ ?>']
+      - id: insert-license
+        name: SPDX header (Twig) packages/module-cloudflare-turnstile
+        files: '^packages/module-cloudflare-turnstile/.*\.twig$'
+        args: [--license-filepath, packages/module-cloudflare-turnstile/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '{#||#}']
+      - id: insert-license
+        name: SPDX header (Vue and HTML) packages/module-cloudflare-turnstile
+        files: '^packages/module-cloudflare-turnstile/.*\.(vue|html)$'
+        args: [--license-filepath, packages/module-cloudflare-turnstile/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '<!--||-->']
+      - id: insert-license
+        name: SPDX header (XML) packages/module-cloudflare-turnstile
+        files: '^packages/module-cloudflare-turnstile/.*\.xml$'
+        args: [--license-filepath, packages/module-cloudflare-turnstile/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '<!--||-->', --insert-license-after-regex, '^<\?xml.*\?>$']
+      - id: insert-license
+        name: SPDX header (TypeScript and JavaScript) packages/module-cloudflare-turnstile
+        files: '^packages/module-cloudflare-turnstile/.*\.(ts|js|mjs)$'
+        args: [--license-filepath, packages/module-cloudflare-turnstile/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '//']
+      - id: insert-license
+        name: SPDX header (CSS) packages/module-cloudflare-turnstile
+        files: '^packages/module-cloudflare-turnstile/.*\.css$'
+        args: [--license-filepath, packages/module-cloudflare-turnstile/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '/*| *| */']
+      - id: insert-license
         name: SPDX header (PHP) packages/module-customer
         files: '^packages/module-customer/.*\.php$'
         args: [--license-filepath, packages/module-customer/.license-header.txt, --no-extra-eol, --allow-past-years, --detect-license-in-X-top-lines, '16', --comment-style, '/**| *| */', --insert-license-after-regex, '^<\?php$']
