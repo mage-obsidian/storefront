@@ -12,8 +12,11 @@ namespace MageObsidian\Storefront\Test\Unit\ViewModel;
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\ResourceModel\Category\Collection;
 use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory;
+use Magento\Framework\App\Http\Context as HttpContext;
+use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
+use MageObsidian\Storefront\Model\Category\PermissionScope;
 use MageObsidian\Storefront\Model\Category\RequestPathResolver;
 use MageObsidian\Storefront\ViewModel\FeaturedCategories;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -61,9 +64,10 @@ class FeaturedCategoriesTest extends TestCase
         $this->collectionFactory->method('create')->willReturn($collection);
     }
 
-    private function category(string $name, string $url, string $image, int $id = 0): Category&MockObject
+    private function category(string $name, string $url, string $image, int $id = 0, mixed $active = null): Category&MockObject
     {
         $category = $this->createMock(Category::class);
+        $category->method('getData')->with('is_active')->willReturn($active);
         $category->method('getId')->willReturn($id);
         $category->method('getName')->willReturn($name);
         $category->method('getUrl')->willReturn($url);
@@ -78,7 +82,8 @@ class FeaturedCategoriesTest extends TestCase
             $this->collectionFactory,
             $this->storeManager,
             $this->requestPathResolver,
-            $limit
+            $limit,
+            new PermissionScope($this->createMock(ModuleManager::class), $this->createMock(HttpContext::class))
         );
     }
 
@@ -144,5 +149,17 @@ class FeaturedCategoriesTest extends TestCase
         $this->collectionFactory->method('create')->willReturn($collection);
 
         $this->assertSame([], $this->subject()->getItems());
+    }
+
+    public function testDropsACategoryThatCatalogPermissionsMarkedInactive(): void
+    {
+        $this->collectionReturning([
+            $this->category('Wholesale', 'https://shop.test/wholesale', '', 10, 0),
+            $this->category('Women', 'https://shop.test/women', '', 11, 1),
+        ]);
+
+        $items = $this->subject()->getItems();
+
+        $this->assertSame(['Women'], array_column($items, 'label'));
     }
 }

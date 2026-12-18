@@ -19,12 +19,14 @@ use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory as CategoryCo
 use Magento\Customer\Model\Context as CustomerContext;
 use Magento\Framework\App\CacheInterface;
 use Magento\Framework\App\Http\Context as HttpContext;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Registry;
 use Magento\Framework\Serialize\SerializerInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use MageObsidian\Catalog\Model\Category\LandingProductStats;
 use MageObsidian\Storefront\Api\ImageSourceDecoratorInterface;
+use MageObsidian\Storefront\Model\Category\PermissionScope;
 use MageObsidian\Storefront\Model\Image\ImageSource;
 use Throwable;
 
@@ -32,6 +34,8 @@ class CategoryLanding implements ArgumentInterface
 {
     public const string CACHE_KEY_PREFIX = 'obsidian_category_landing';
     private const TILE_IMAGE_ID = 'category_page_grid';
+
+    private readonly PermissionScope $permissionScope;
 
     public function __construct(
         private readonly Registry $registry,
@@ -44,8 +48,10 @@ class CategoryLanding implements ArgumentInterface
         private readonly CacheInterface $cache,
         private readonly SerializerInterface $serializer,
         private readonly HttpContext $httpContext,
-        private readonly ImageSourceDecoratorInterface $imageDecorator
+        private readonly ImageSourceDecoratorInterface $imageDecorator,
+        ?PermissionScope $permissionScope = null
     ) {
+        $this->permissionScope = $permissionScope ?? ObjectManager::getInstance()->get(PermissionScope::class);
     }
 
     public function getDescriptionHtml(): string
@@ -130,6 +136,9 @@ class CategoryLanding implements ArgumentInterface
 
         $categories = [];
         foreach ($children as $child) {
+            if ($this->permissionScope->isDenied($child)) {
+                continue;
+            }
             $categories[(int)$child->getId()] = $child;
         }
 
