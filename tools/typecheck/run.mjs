@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 const TOOL_DIR = dirname(fileURLToPath(import.meta.url));
 const STOREFRONT_ROOT = resolve(TOOL_DIR, "../..");
 const TS_SCRIPT_RE = /<script\b[^>]*\blang\s*=\s*["']ts["']/i;
+const SCRIPT_RE = /<script\b/i;
 
 const SKIPPED_DIRECTORIES = new Set(["node_modules", "vendor", "Test"]);
 const TEST_MODULE_RE = /\.(test|spec)\.ts$/;
@@ -57,6 +58,17 @@ export function findVueTsFiles(rootDir) {
         rootDir,
         (name, fullPath) => name.endsWith(".vue") && TS_SCRIPT_RE.test(readFileSync(fullPath, "utf8")),
     );
+}
+
+export function findUntypedVueFiles(rootDir) {
+    return collectFiles(rootDir, (name, fullPath) => {
+        if (!name.endsWith(".vue")) {
+            return false;
+        }
+        const content = readFileSync(fullPath, "utf8");
+
+        return SCRIPT_RE.test(content) && !TS_SCRIPT_RE.test(content);
+    });
 }
 
 export function findTsModules(rootDir) {

@@ -5,10 +5,10 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
-import { buildResolvedConfig, findTsModules, findTypecheckedFiles, findVueTsFiles, moduleAliases } from "./run.mjs";
+import { buildResolvedConfig, findTsModules, findTypecheckedFiles, findUntypedVueFiles, findVueTsFiles, moduleAliases } from "./run.mjs";
 
 const TOOL_DIR = dirname(fileURLToPath(import.meta.url));
 
@@ -78,6 +78,32 @@ describe("vue-tsc runner helpers", () => {
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
+    });
+
+    it("reports production Vue files whose script is not TypeScript", () => {
+        const root = mkdtempSync(join(tmpdir(), "obsidian-untyped-"));
+        try {
+            const web = join(root, "packages/module-demo/src/view/frontend/web/components");
+            const testDir = join(root, "packages/module-demo/src/Test/Js/stubs");
+            mkdirSync(web, { recursive: true });
+            mkdirSync(testDir, { recursive: true });
+
+            const untyped = join(web, "Plain.vue");
+            writeFileSync(untyped, "<script setup>\nconst x = 1;\n</script>\n");
+            writeFileSync(join(web, "Typed.vue"), '<script setup lang="ts">\nconst x: number = 1;\n</script>\n');
+            writeFileSync(join(web, "Static.vue"), "<template><p>static</p></template>\n");
+            writeFileSync(join(testDir, "Stub.vue"), "<script setup>\nconst y = 1;\n</script>\n");
+
+            assert.deepEqual(findUntypedVueFiles(root), [untyped]);
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    it("leaves no production Vue component of this repository outside the TypeScript check", () => {
+        const storefrontRoot = resolve(TOOL_DIR, "../..");
+
+        assert.deepEqual(findUntypedVueFiles(storefrontRoot), []);
     });
 
     it("maps module aliases from module.xml and framework paths", () => {
