@@ -11,7 +11,7 @@
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.1",
     "@vue/test-utils": "^2.4.6",
-    "@vueuse/core": "^14.3.0",
+    "@vueuse/core": "^15.1.0",
     "happy-dom": "^21.0.4",
     "pinia": "^3.0.4",
     "vitest": "^4.1.11",
