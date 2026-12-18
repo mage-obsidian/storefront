@@ -80,7 +80,7 @@ const onSelect = (item: SwitcherItem, event: MouseEvent): void => {
                 v-for="item in items"
                 :key="item.label"
                 :href="item.url"
-                :aria-current="item.current ? 'true' : null"
+                :aria-current="item.current ? 'true' : undefined"
                 class="font-mono text-note uppercase tracking-eyebrow transition-colors"
                 :class="item.current ? 'text-ink' : 'text-ink-soft hover:text-ink'"
                 @click="onSelect(item, $event)"
@@ -117,7 +117,7 @@ const onSelect = (item: SwitcherItem, event: MouseEvent): void => {
             <li v-for="item in items" :key="item.label">
                 <a
                     :href="item.url"
-                    :aria-current="item.current ? 'true' : null"
+                    :aria-current="item.current ? 'true' : undefined"
                     class="block truncate px-4 py-2 font-mono text-eyebrow uppercase tracking-mono transition-colors"
                     :class="item.current ? 'text-ink' : 'text-ink-soft hover:bg-ash-100 hover:text-ink'"
                     @click="onSelect(item, $event)"

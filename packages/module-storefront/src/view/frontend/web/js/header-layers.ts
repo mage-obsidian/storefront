@@ -152,6 +152,10 @@ function bindHover(item: HTMLElement, deps: LayerDeps, signal: AbortSignal): voi
     signal.addEventListener("abort", () => clearTimeout(timer));
 }
 
+type InvokerToggleEvent = ToggleEvent & { readonly source?: Element | null };
+
+const isOpening = (event: Event): event is InvokerToggleEvent => "newState" in event && event.newState === "open";
+
 function bindPlacement(root: Document, deps: LayerDeps, signal: AbortSignal): void {
     root.addEventListener(
         "beforetoggle",
@@ -160,11 +164,11 @@ function bindPlacement(root: Document, deps: LayerDeps, signal: AbortSignal): vo
             if (!panel?.matches?.(PANEL)) {
                 return;
             }
-            if ((event as ToggleEvent).newState !== "open") {
+            if (!isOpening(event)) {
                 clearPlacement(panel);
                 return;
             }
-            const source = (event as ToggleEvent).source ?? null;
+            const source = event.source instanceof HTMLElement ? event.source : null;
             const trigger = source ?? triggerFor(panel, root);
             const anchored =
                 deps.supportsPositionArea() && (source !== null || deps.supportsInvokerSource());
