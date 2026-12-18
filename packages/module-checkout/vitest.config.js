@@ -106,6 +106,9 @@ export default defineConfig({
             "MageObsidian_Checkout::js/useCheckoutApi": fileURLToPath(
                 new URL("./src/view/frontend/web/js/useCheckoutApi.ts", import.meta.url),
             ),
+            "MageObsidian_Checkout::js/private-section": fileURLToPath(
+                new URL("./src/view/frontend/web/js/private-section.ts", import.meta.url),
+            ),
             "MageObsidian_Checkout::js/pickup-carrier": fileURLToPath(
                 new URL("./src/view/frontend/web/js/pickup-carrier.ts", import.meta.url),
             ),
