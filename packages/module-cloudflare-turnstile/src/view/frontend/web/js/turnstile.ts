@@ -6,6 +6,9 @@ import { registerCaptchaProvider, type GReCaptcha, type ReCaptchaSettings } from
 
 export const PROVIDER = "turnstile";
 export const RESPONSE_FIELD = "g-recaptcha-response";
+export const ACTION_MAX_LENGTH = 32;
+
+export const actionFor = (formKey: string): string => formKey.replace(/[^A-Za-z0-9_-]/g, "-").slice(0, ACTION_MAX_LENGTH);
 
 const API = "https://challenges.cloudflare.com/turnstile/v0/api.js";
 const READY = "mageObsidianTurnstileReady";
@@ -16,6 +19,7 @@ interface TurnstileParameters {
     sitekey: string;
     theme: string;
     size: string;
+    action?: string;
     language?: string;
     callback?: (token: string) => void;
     "expired-callback"?: () => void;
@@ -95,13 +99,17 @@ function widgetIdOf(id: number): string {
     return widgetId;
 }
 
-function adapt(api: TurnstileApi, language: string): GReCaptcha {
+function adapt(api: TurnstileApi, language: string, action: string): GReCaptcha {
     return {
         render(element: HTMLElement, request: RenderRequest): number {
+            if (action) {
+                element.setAttribute("data-action", action);
+            }
             const widgetId = api.render(element, {
                 sitekey: request.sitekey,
                 theme: THEMES.has(request.theme ?? "") ? (request.theme as string) : "auto",
                 size: SIZES.has(request.size ?? "") ? (request.size as string) : "normal",
+                ...(action ? { action } : {}),
                 ...(language ? { language } : {}),
                 ...(request.callback ? { callback: request.callback } : {}),
                 ...(request["expired-callback"] ? { "expired-callback": request["expired-callback"] } : {}),
@@ -128,7 +136,7 @@ function adapt(api: TurnstileApi, language: string): GReCaptcha {
 
 export function registerTurnstileProvider(): void {
     registerCaptchaProvider(PROVIDER, async (settings: ReCaptchaSettings, doc: Document) =>
-        adapt(await loadTurnstileApi(doc), settings.lang),
+        adapt(await loadTurnstileApi(doc), settings.lang, actionFor(settings.formKey)),
     );
 }
 

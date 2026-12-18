@@ -34,7 +34,7 @@ Cloudflare Turnstile as one more captcha type of Magento's ReCaptcha framework, 
    bin/magento cache:clean config full_page block_html
    ```
 
-For a development store, Cloudflare publishes test keys (`1x00000000000000000000AA` for the site key, `1x0000000000000000000000000000000AA` for the secret) that always pass.
+Cloudflare's published test keys always answer `example.com` as the hostname and no action, so the checks described below reject them. Use a real widget on development stores and add the development hostname to its hostname list.
 
 ## Settings
 
@@ -48,7 +48,7 @@ For a development store, Cloudflare publishes test keys (`1x00000000000000000000
 
 ## How it works
 
-**Server.** `Model\Frontend\UiConfigProvider` and `Model\Frontend\ValidationConfigProvider` are registered in the global scope under `frontend_turnstile`, so the REST API (place order, coupons) sees them as well as the storefront. `Model\Validator\TurnstileValidator` posts the secret, the token and the visitor address to `https://challenges.cloudflare.com/turnstile/v0/siteverify` with a 5 second timeout (3 for connecting). A plugin on Magento's `ValidatorInterface` hands it every validation whose configuration came from the Turnstile provider and leaves every other type to Magento. A missing token, a missing secret, a timeout, a non-200 answer, an answer that is not JSON and a rejection by Cloudflare all fail the validation. The technical ones are logged at error level in `var/log/system.log` without the secret or the token; an expired or reused token is the shopper's mistake and is not logged.
+**Server.** `Model\Frontend\UiConfigProvider` and `Model\Frontend\ValidationConfigProvider` are registered in the global scope under `frontend_turnstile`, so the REST API (place order, coupons) sees them as well as the storefront. `Model\Validator\TurnstileValidator` posts the secret, the token and the visitor address to `https://challenges.cloudflare.com/turnstile/v0/siteverify` with a 5 second timeout (3 for connecting). A plugin on Magento's `ValidatorInterface` hands it every validation whose configuration came from the Turnstile provider and leaves every other type to Magento. Once Cloudflare accepts a token, the answer must also name a `hostname` equal to the host of the secure or the unsecure base URL of the current store view, and, when the validation belongs to a form, an `action` equal to that form's key (`customer_login`, `place_order`, ...), which the browser passes to `turnstile.render()` and mirrors in the slot's `data-action` attribute. A token issued for another host or another form is rejected and logged with the expected and the received value. A missing token, a missing secret, a timeout, a non-200 answer, an answer that is not JSON and a rejection by Cloudflare all fail the validation. The technical ones are logged at error level in `var/log/system.log` without the secret or the token; an expired or reused token is the shopper's mistake and is not logged.
 
 **Browser.** `MageObsidian_CloudflareTurnstile::js/turnstile` registers a provider with the storefront's `recaptcha` module. A slot whose settings name `turnstile` is rendered through it with `turnstile.render()` (explicit rendering, `refresh-expired: auto`), and Cloudflare's `api.js` is only injected when such a slot mounts. The module's own script is added to the page only on store views where Turnstile is selected for at least one form.
 

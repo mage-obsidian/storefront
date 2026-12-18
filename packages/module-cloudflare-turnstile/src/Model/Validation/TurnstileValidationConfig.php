@@ -17,8 +17,19 @@ class TurnstileValidationConfig implements ValidationConfigInterface
     public function __construct(
         private readonly string $privateKey,
         private readonly string $remoteIp,
-        private readonly string $validationFailureMessage
+        private readonly string $validationFailureMessage,
+        private readonly string $expectedAction = ''
     ) {
+    }
+
+    public function getExpectedAction(): string
+    {
+        return $this->expectedAction;
+    }
+
+    public function withExpectedAction(string $expectedAction): self
+    {
+        return new self($this->privateKey, $this->remoteIp, $this->validationFailureMessage, $expectedAction);
     }
 
     public function getPrivateKey(): string

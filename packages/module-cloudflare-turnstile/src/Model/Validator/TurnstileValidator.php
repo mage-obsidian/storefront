@@ -15,6 +15,8 @@ use Magento\Framework\Validation\ValidationResultFactory;
 use Magento\ReCaptchaValidationApi\Api\Data\ValidationConfigInterface;
 use Magento\ReCaptchaValidationApi\Api\ValidatorInterface;
 use Magento\ReCaptchaValidationApi\Model\ErrorMessagesProvider;
+use MageObsidian\CloudflareTurnstile\Model\Validation\AllowedHostnames;
+use MageObsidian\CloudflareTurnstile\Model\Validation\TurnstileValidationConfig;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -34,7 +36,8 @@ class TurnstileValidator implements ValidatorInterface
         private readonly CurlFactory $curlFactory,
         private readonly ValidationResultFactory $resultFactory,
         private readonly ErrorMessagesProvider $messages,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly AllowedHostnames $hostnames
     ) {
     }
 
@@ -86,10 +89,39 @@ class TurnstileValidator implements ValidatorInterface
         }
 
         if (($payload['success'] ?? false) === true) {
-            return $this->failure([]);
+            return $this->failure($this->mismatches($payload, $validationConfig));
         }
 
         return $this->failure($this->codesOf($payload));
+    }
+
+    private function mismatches(array $payload, ValidationConfigInterface $validationConfig): array
+    {
+        $codes = [];
+
+        $received = strtolower(trim((string)($payload['hostname'] ?? '')));
+        $expected = $this->hostnames->get();
+        if (!in_array($received, $expected, true)) {
+            $this->logger->error(
+                'Cloudflare Turnstile verification failed: the token was issued for another hostname.',
+                ['expected' => $expected, 'received' => $received]
+            );
+            $codes[] = 'hostname-mismatch';
+        }
+
+        $expectedAction = $validationConfig instanceof TurnstileValidationConfig
+            ? $validationConfig->getExpectedAction()
+            : '';
+        $receivedAction = (string)($payload['action'] ?? '');
+        if ($expectedAction !== '' && $receivedAction !== $expectedAction) {
+            $this->logger->error(
+                'Cloudflare Turnstile verification failed: the token was issued for another form.',
+                ['expected' => $expectedAction, 'received' => $receivedAction]
+            );
+            $codes[] = 'action-mismatch';
+        }
+
+        return $codes;
     }
 
     private function parameters(string $token, ValidationConfigInterface $validationConfig): array

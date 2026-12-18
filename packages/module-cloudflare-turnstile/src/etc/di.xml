@@ -91,6 +91,10 @@
         <plugin name="mage_obsidian_cloudflare_turnstile_route_validation"
                 type="MageObsidian\CloudflareTurnstile\Plugin\RouteTurnstileValidation"/>
     </type>
+    <type name="Magento\ReCaptchaUi\Model\ValidationConfigResolverInterface">
+        <plugin name="mage_obsidian_cloudflare_turnstile_bind_action"
+                type="MageObsidian\CloudflareTurnstile\Plugin\BindActionToForm"/>
+    </type>
     <type name="Magento\ReCaptchaAdminUi\Model\CaptchaTypeResolver">
         <plugin name="mage_obsidian_cloudflare_turnstile_keep_out_of_admin_panel"
                 type="MageObsidian\CloudflareTurnstile\Plugin\KeepOutOfAdminPanel"/>

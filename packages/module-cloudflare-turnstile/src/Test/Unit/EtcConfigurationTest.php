@@ -55,6 +55,13 @@ class EtcConfigurationTest extends TestCase
         $this->assertSame('MageObsidian\CloudflareTurnstile\Plugin\KeepOutOfAdminPanel', (string)$admin[0]['type']);
     }
 
+    public function testBindsTheActionThroughTheResolverEveryValidationPathUses(): void
+    {
+        $plugin = $this->xml('di.xml')->xpath('//type[@name="Magento\ReCaptchaUi\Model\ValidationConfigResolverInterface"]/plugin');
+
+        $this->assertSame('MageObsidian\CloudflareTurnstile\Plugin\BindActionToForm', (string)$plugin[0]['type']);
+    }
+
     public function testAnnouncesTheProviderOnlyOnTheStorefront(): void
     {
         $plugin = $this->xml('frontend/di.xml')->xpath('//type[@name="MageObsidian\Storefront\ViewModel\ReCaptcha"]/plugin');

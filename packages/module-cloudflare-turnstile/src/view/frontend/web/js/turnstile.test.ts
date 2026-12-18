@@ -12,8 +12,10 @@ import {
 } from "MageObsidian_Storefront::js/recaptcha";
 import { createCheckoutApi } from "../../../../../../module-checkout/src/view/frontend/web/js/useCheckoutApi.ts";
 import {
+    ACTION_MAX_LENGTH,
     PROVIDER,
     RESPONSE_FIELD,
+    actionFor,
     loadTurnstileApi,
     registerTurnstileProvider,
     resetTurnstileModule,
@@ -124,6 +126,22 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
+describe("actionFor", () => {
+    it("keeps the form keys Magento defines", () => {
+        expect(actionFor("customer_login")).toBe("customer_login");
+        expect(actionFor("place_order")).toBe("place_order");
+    });
+
+    it("replaces what Cloudflare does not accept in an action", () => {
+        expect(actionFor("my form/v2")).toBe("my-form-v2");
+    });
+
+    it("stays within the length Cloudflare accepts, as the server half does", () => {
+        expect(ACTION_MAX_LENGTH).toBe(32);
+        expect(actionFor("a".repeat(40))).toHaveLength(32);
+    });
+});
+
 describe("loadTurnstileApi", () => {
     it("injects Cloudflare's script once, explicitly rendered, and resolves when it announces itself", async () => {
         const pending = loadTurnstileApi();
@@ -204,6 +222,25 @@ describe("the Turnstile provider", () => {
             size: "compact",
             language: "pt-br",
         });
+    });
+
+    it("tells Cloudflare which form the widget protects, so the server can check it", async () => {
+        const { rendered } = stubTurnstile();
+        const element = slot(settings({ formKey: "customer_forgot_password" }));
+
+        await mountReCaptcha(element);
+
+        expect(rendered[0].parameters.action).toBe("customer_forgot_password");
+        expect(element.getAttribute("data-action")).toBe("customer_forgot_password");
+    });
+
+    it("gives each form its own action", async () => {
+        const { rendered } = stubTurnstile();
+
+        await mountReCaptcha(slot(settings({ formKey: "customer_login" })));
+        await mountReCaptcha(slot(settings({ formKey: "contact" })));
+
+        expect(rendered.map((widget) => widget.parameters.action)).toEqual(["customer_login", "contact"]);
     });
 
     it("leaves the language to the browser when the store set none", async () => {
