@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { ref, computed } from "vue";
 import { createInstantPurchase } from "MageObsidian_InstantPurchase::js/useInstantPurchase";
 
@@ -25,7 +26,7 @@ const props = withDefaults(
         buttonText?: string;
         labels?: Labels;
     }>(),
-    { productId: null, buttonText: "Instant Purchase", labels: () => ({}) },
+    { productId: null, buttonText: () => i18n.$t("Instant Purchase"), labels: () => ({}) },
 );
 
 const ip = createInstantPurchase(props.purchaseUrl, document, undefined, props.productId);
@@ -34,7 +35,7 @@ const placing = ref(false);
 const message = ref("");
 
 const t = (key: keyof Labels, fallback: string): string => props.labels?.[key] ?? fallback;
-const label = computed(() => props.buttonText || t("button", "Instant Purchase"));
+const label = computed(() => props.buttonText || t("button", i18n.$t("Instant Purchase")));
 
 async function confirm(): Promise<void> {
     placing.value = true;
@@ -65,15 +66,15 @@ async function confirm(): Promise<void> {
         <div v-else class="rounded-edge border border-ink/40 bg-alabaster-raised p-4">
             <dl class="flex flex-col gap-1 font-mono text-eyebrow uppercase tracking-mono text-ink-soft">
                 <div v-if="ip.data.value.paymentToken" class="flex justify-between gap-3">
-                    <dt>{{ t("paying", "Paying with") }}</dt>
+                    <dt>{{ t("paying", i18n.$t("Paying with")) }}</dt>
                     <dd class="text-ink">{{ ip.data.value.paymentToken.summary }}</dd>
                 </div>
                 <div v-if="ip.data.value.shippingAddress" class="flex justify-between gap-3">
-                    <dt>{{ t("shipping", "Shipping To") }}</dt>
+                    <dt>{{ t("shipping", i18n.$t("Shipping To")) }}</dt>
                     <dd class="text-ink">{{ ip.data.value.shippingAddress.summary }}</dd>
                 </div>
                 <div v-if="ip.data.value.shippingMethod" class="flex justify-between gap-3">
-                    <dt>{{ t("method", "Via") }}</dt>
+                    <dt>{{ t("method", i18n.$t("Via")) }}</dt>
                     <dd class="text-ink">{{ ip.data.value.shippingMethod.summary }}</dd>
                 </div>
             </dl>
@@ -84,7 +85,7 @@ async function confirm(): Promise<void> {
                     class="btn btn--solid btn--sm flex-1"
                     @click="confirm"
                 >
-                    {{ placing ? t("placing", "Placing order…") : t("confirm", "Place order now") }}
+                    {{ placing ? t("placing", i18n.$t("Placing order…")) : t("confirm", i18n.$t("Place order now")) }}
                 </button>
                 <button
                     type="button"
@@ -92,7 +93,7 @@ async function confirm(): Promise<void> {
                     class="font-mono text-eyebrow uppercase tracking-label text-ink-soft underline-offset-4 hover:text-ink hover:underline disabled:opacity-60"
                     @click="confirming = false"
                 >
-                    {{ t("cancel", "Cancel") }}
+                    {{ t("cancel", i18n.$t("Cancel")) }}
                 </button>
             </div>
         </div>

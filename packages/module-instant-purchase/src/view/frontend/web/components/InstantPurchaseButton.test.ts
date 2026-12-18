@@ -2,10 +2,11 @@
 //
 // SPDX-FileCopyrightText: 2026 Jeanmarcos Juarez
 // SPDX-License-Identifier: MIT
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import { computed } from "vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import InstantPurchaseButton from "./InstantPurchaseButton.vue";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 const order = vi.hoisted(() => ({ settle: (_value: { ok: boolean; message: string }) => {} }));
 
@@ -32,6 +33,8 @@ async function placing(labels: Record<string, string> = {}) {
     return wrapper;
 }
 
+afterEach(() => vi.restoreAllMocks());
+
 describe("InstantPurchaseButton", () => {
     beforeEach(() => {
         order.settle = () => {};
@@ -51,5 +54,17 @@ describe("InstantPurchaseButton", () => {
         expect(wrapper.findAll("button")[0].text()).toBe("Realizando el pedido…");
         order.settle({ ok: true, message: "" });
         await flushPromises();
+    });
+});
+
+describe("InstantPurchaseButton default label", () => {
+    it("words the button through the translation layer when the theme passes none", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string, ...args: unknown[]) =>
+        args.reduce<string>((text, arg, index) => text.replace(`%${index + 1}`, String(arg)), `[es] ${phrase}`),
+    );
+
+        const wrapper = mount(InstantPurchaseButton, { props: { purchaseUrl: "/buy" } });
+
+        expect(wrapper.find("button").text()).toBe("[es] Instant Purchase");
     });
 });
