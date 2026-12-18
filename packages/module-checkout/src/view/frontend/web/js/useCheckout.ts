@@ -24,6 +24,7 @@ import {
     type TaxTotals,
 } from 'MageObsidian_Checkout::js/tax-display';
 import { useCustomerData } from 'MageObsidian_ModernFrontend::js/customer-data';
+import { evictPrivateSection } from 'MageObsidian_Checkout::js/private-section';
 import { bool, int, list, num, shape, text, type Decoded } from 'MageObsidian_ModernFrontend::js/payload';
 import { emitAnalytics, type AnalyticsItem } from 'MageObsidian_Storefront::js/analytics-events';
 import {
@@ -1354,6 +1355,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
             } catch {
                 // Non-fatal: the cart page would still reconcile on next load.
             }
+            evictPrivateSection();
             if (redirect && successUrl.value !== '') {
                 window.location.assign(successUrl.value);
             }

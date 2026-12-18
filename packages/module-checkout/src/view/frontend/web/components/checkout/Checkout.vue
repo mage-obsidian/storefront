@@ -9,14 +9,13 @@ import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, 
 import { useCheckout, CheckoutStep, type CheckoutItem } from "MageObsidian_Checkout::js/useCheckout";
 import { basisLabel, type TotalRow } from "MageObsidian_Checkout::js/tax-display";
 import { useCustomerData } from "MageObsidian_ModernFrontend::js/customer-data";
+import { PRIVATE_SECTION, SECTION_STORAGE_KEY, evictPrivateSection } from "MageObsidian_Checkout::js/private-section";
 import StepRail from "MageObsidian_Checkout::checkout/StepRail";
 import Icon from "MageObsidian_ModernFrontend::elements/Icon";
 import { addressFieldLabel, type RegionData } from "MageObsidian_Storefront::js/address";
 
-const PRIVATE_SECTION = "obsidian-checkout";
 const BYPASS_PARAM = "obsidian_shell";
 const PRIVATE_TIMEOUT_MS = 8000;
-const SECTION_STORAGE_KEY = "mage-cache-storage";
 const CROSS_TAB_STORAGE_KEYS = new Set([
     SECTION_STORAGE_KEY,
     `${SECTION_STORAGE_KEY}-section-version`,
@@ -106,32 +105,6 @@ function belongsToThisPage(section): boolean {
     return stamp.storeCode === props.config.storeCode && stamp.currencyCode === props.config.currencyCode;
 }
 
-function evictTabPrivateSection(): void {
-    try {
-        if (typeof sessionStorage === "undefined") {
-            return;
-        }
-        const raw = sessionStorage.getItem(SECTION_STORAGE_KEY);
-        if (!raw) {
-            return;
-        }
-        const parsed: unknown = JSON.parse(raw);
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-            sessionStorage.removeItem(SECTION_STORAGE_KEY);
-            return;
-        }
-        const map = parsed as Record<string, unknown>;
-        delete map[PRIVATE_SECTION];
-        if (Object.keys(map).length === 0) {
-            sessionStorage.removeItem(SECTION_STORAGE_KEY);
-        } else {
-            sessionStorage.setItem(SECTION_STORAGE_KEY, JSON.stringify(map));
-        }
-    } catch {
-        return;
-    }
-}
-
 let preReloadStaleSection: Record<string, unknown> | null =
     !quoteWasInlined && customerData.isStale() ? customerData.section(PRIVATE_SECTION) : null;
 let reloadInFlight = false;
@@ -162,7 +135,7 @@ function handleCrossTabStorage(event: StorageEvent): void {
     if (event.key !== null && !CROSS_TAB_STORAGE_KEYS.has(event.key)) {
         return;
     }
-    evictTabPrivateSection();
+    evictPrivateSection();
     revalidated = false;
     preReloadStaleSection = customerData.section(PRIVATE_SECTION);
     requestPrivateReload();

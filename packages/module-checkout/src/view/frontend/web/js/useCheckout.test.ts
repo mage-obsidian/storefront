@@ -349,6 +349,42 @@ describe("useCheckout — payment, coupon and order", () => {
         expect(assign).toHaveBeenCalledWith("https://shop.test/checkout/onepage/success/");
     });
 
+    it("drops the checkout section from the tab storage once the order is placed", async () => {
+        const assign = vi.fn();
+        Object.defineProperty(window, "location", { value: { assign }, writable: true });
+        sessionStorage.setItem(
+            "mage-cache-storage",
+            JSON.stringify({
+                "obsidian-checkout": { maskedCartId: "mask42", customerEmail: "ada@shop.test" },
+                cart: { summary_count: 1 },
+            }),
+        );
+        mockFetch(424242);
+        const checkout = ready();
+        checkout.selectPayment("checkmo");
+        assign.mockImplementation(() => {
+            expect(JSON.parse(sessionStorage.getItem("mage-cache-storage") ?? "{}")["obsidian-checkout"]).toBeUndefined();
+        });
+
+        await checkout.placeOrder();
+
+        expect(assign).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(sessionStorage.getItem("mage-cache-storage") ?? "{}")).toEqual({ cart: { summary_count: 1 } });
+    });
+
+    it("keeps the checkout section in the tab storage when the order is refused", async () => {
+        Object.defineProperty(window, "location", { value: { assign: vi.fn() }, writable: true });
+        const stored = JSON.stringify({ "obsidian-checkout": { maskedCartId: "mask42" } });
+        sessionStorage.setItem("mage-cache-storage", stored);
+        mockFetch({ message: "Declined" }, false, 400);
+        const checkout = ready();
+        checkout.selectPayment("checkmo");
+
+        expect(await checkout.placeOrder()).toBeNull();
+
+        expect(sessionStorage.getItem("mage-cache-storage")).toBe(stored);
+    });
+
     /**
      * The platform validates the place-order challenge on the REST call itself,
      * reading the token from a header rather than from the payment payload. A
