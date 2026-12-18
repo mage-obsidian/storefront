@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
-import { buildResolvedConfig, findVueTsFiles, moduleAliases } from "./run.mjs";
+import { buildResolvedConfig, findTsModules, findTypecheckedFiles, findVueTsFiles, moduleAliases } from "./run.mjs";
 
 const TOOL_DIR = dirname(fileURLToPath(import.meta.url));
 
@@ -42,6 +42,39 @@ describe("vue-tsc runner helpers", () => {
             writeFileSync(join(testDir, "Stub.vue"), '<script setup lang="ts">\nconst y = 1;\n</script>\n');
 
             assert.deepEqual(findVueTsFiles(root), [tsVue]);
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    it("includes standalone production .ts modules and skips tests, stubs and dependencies", () => {
+        const root = mkdtempSync(join(tmpdir(), "obsidian-ts-modules-"));
+        try {
+            const js = join(root, "packages/module-demo/src/view/frontend/web/js");
+            const nested = join(js, "nested");
+            const stubs = join(root, "packages/module-demo/src/Test/Js/stubs");
+            const vendored = join(js, "node_modules/dep");
+            const themeWeb = join(root, "packages/theme-demo/web/js");
+            for (const dir of [nested, stubs, vendored, themeWeb]) {
+                mkdirSync(dir, { recursive: true });
+            }
+
+            const module = join(js, "turnstile.ts");
+            const deepModule = join(nested, "login-enhancer.ts");
+            const themeModule = join(themeWeb, "theme-helper.ts");
+            const vueFile = join(js, "Typed.vue");
+            writeFileSync(module, "export const a: number = 1;\n");
+            writeFileSync(deepModule, "export const b: number = 2;\n");
+            writeFileSync(themeModule, "export const c: number = 3;\n");
+            writeFileSync(vueFile, '<script setup lang="ts">\nconst x: number = 1;\n</script>\n');
+            writeFileSync(join(js, "turnstile.test.ts"), "export {};\n");
+            writeFileSync(join(js, "turnstile.spec.ts"), "export {};\n");
+            writeFileSync(join(js, "legacy.js"), "export {};\n");
+            writeFileSync(join(stubs, "stub.ts"), "export {};\n");
+            writeFileSync(join(vendored, "dep.ts"), "export {};\n");
+
+            assert.deepEqual(findTsModules(root), [deepModule, module, themeModule].sort());
+            assert.deepEqual(findTypecheckedFiles(root), [deepModule, module, themeModule, vueFile].sort());
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
