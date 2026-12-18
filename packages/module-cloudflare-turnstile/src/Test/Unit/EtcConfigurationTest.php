@@ -9,6 +9,13 @@ declare(strict_types=1);
 
 namespace MageObsidian\CloudflareTurnstile\Test\Unit;
 
+use Magento\ReCaptchaUi\Model\CaptchaTypeResolver;
+use Magento\ReCaptchaUi\Model\CaptchaTypeResolverInterface;
+use Magento\ReCaptchaUi\Model\UiConfigProviderInterface;
+use Magento\ReCaptchaUi\Model\UiConfigResolver;
+use Magento\ReCaptchaUi\Model\ValidationConfigProviderInterface;
+use Magento\ReCaptchaUi\Model\ValidationConfigResolver;
+use MageObsidian\CloudflareTurnstile\Model\Validation\TurnstileValidationConfig;
 use PHPUnit\Framework\TestCase;
 use SimpleXMLElement;
 
@@ -37,11 +44,45 @@ class EtcConfigurationTest extends TestCase
         $this->assertSame('MageObsidian\CloudflareTurnstile\Model\Frontend\ValidationConfigProvider\Proxy', (string)$validation[0]);
     }
 
-    public function testRegistersTheProvidersInTheGlobalScopeSoTheRestApiSeesThem(): void
+    public function testResolvesTheProvidersInTheStorefrontUnderTheUnprefixedTypeItsResolverReturns(): void
     {
+        $storefrontResolver = $this->typeResolver('turnstile');
+
+        $ui = $this->uiResolver($storefrontResolver, 'frontend/di.xml')->get('customer_login');
+        $validation = $this->validationResolver($storefrontResolver, 'frontend/di.xml')->get('customer_login');
+
+        $this->assertSame(['provider' => 'ui'], $ui);
+        $this->assertSame('validation', $validation->getPrivateKey());
+    }
+
+    public function testResolvesTheProvidersForRestSoapAndGraphQlUnderTheTypeTheAreaPrefixedResolverComposes(): void
+    {
+        $globalResolver = new CaptchaTypeResolver(['frontend' => $this->typeResolver('turnstile')]);
+
+        $ui = $this->uiResolver($globalResolver, 'di.xml')->get('place_order');
+        $validation = $this->validationResolver($globalResolver, 'di.xml')->get('place_order');
+
+        $this->assertSame(['provider' => 'ui'], $ui);
+        $this->assertSame('validation', $validation->getPrivateKey());
+    }
+
+    public function testRegistersTheSameProviderClassesInTheGlobalScopeAndInTheStorefront(): void
+    {
+        foreach ([UiConfigResolver::class => 'uiConfigProviders', ValidationConfigResolver::class => 'validationConfigProviders'] as $resolver => $argument) {
+            $global = $this->providerClasses('di.xml', $resolver, $argument);
+            $storefront = $this->providerClasses('frontend/di.xml', $resolver, $argument);
+
+            $this->assertSame(['frontend_turnstile'], array_keys($global));
+            $this->assertSame(['turnstile'], array_keys($storefront));
+            $this->assertSame(array_values($global), array_values($storefront));
+        }
+    }
+
+    public function testRegistersNoProviderForTheAdminPanelAreaWhereTurnstileIsRejected(): void
+    {
+        $this->assertFileDoesNotExist(self::ETC . '/adminhtml/di.xml');
         $this->assertFileDoesNotExist(self::ETC . '/webapi_rest/di.xml');
-        $this->assertNotEmpty($this->xml('di.xml')->xpath('//argument[@name="validationConfigProviders"]'));
-        $this->assertSame([], $this->xml('frontend/di.xml')->xpath('//argument[@name="validationConfigProviders"]'));
+        $this->assertSame([], $this->xml('di.xml')->xpath('//item[@name="admin_turnstile"]'));
     }
 
     public function testRoutesValidationAndHidesTheTypeFromTheAdminPanelWithPlugins(): void
@@ -119,6 +160,49 @@ class EtcConfigurationTest extends TestCase
         foreach (['Magento_ReCaptchaUi', 'Magento_ReCaptchaFrontendUi', 'Magento_ReCaptchaAdminUi', 'Magento_ReCaptchaValidationApi', 'Magento_Csp', 'MageObsidian_Storefront'] as $module) {
             $this->assertContains($module, $sequence);
         }
+    }
+
+    private function typeResolver(?string $type): CaptchaTypeResolverInterface
+    {
+        $resolver = $this->createStub(CaptchaTypeResolverInterface::class);
+        $resolver->method('getCaptchaTypeFor')->willReturn($type);
+
+        return $resolver;
+    }
+
+    private function uiResolver(CaptchaTypeResolverInterface $typeResolver, string $file): UiConfigResolver
+    {
+        $providers = [];
+        foreach (array_keys($this->providerClasses($file, UiConfigResolver::class, 'uiConfigProviders')) as $type) {
+            $provider = $this->createStub(UiConfigProviderInterface::class);
+            $provider->method('get')->willReturn(['provider' => 'ui']);
+            $providers[$type] = $provider;
+        }
+
+        return new UiConfigResolver($typeResolver, $providers);
+    }
+
+    private function validationResolver(CaptchaTypeResolverInterface $typeResolver, string $file): ValidationConfigResolver
+    {
+        $providers = [];
+        foreach (array_keys($this->providerClasses($file, ValidationConfigResolver::class, 'validationConfigProviders')) as $type) {
+            $provider = $this->createStub(ValidationConfigProviderInterface::class);
+            $provider->method('get')->willReturn(new TurnstileValidationConfig('validation', '203.0.113.9', 'failed'));
+            $providers[$type] = $provider;
+        }
+
+        return new ValidationConfigResolver($typeResolver, $providers);
+    }
+
+    private function providerClasses(string $file, string $resolver, string $argument): array
+    {
+        $classes = [];
+        $items = $this->xml($file)->xpath(sprintf('//type[@name="%s"]/arguments/argument[@name="%s"]/item', $resolver, $argument));
+        foreach ($items as $item) {
+            $classes[(string)$item['name']] = (string)$item;
+        }
+
+        return $classes;
     }
 
     private function xml(string $file): SimpleXMLElement

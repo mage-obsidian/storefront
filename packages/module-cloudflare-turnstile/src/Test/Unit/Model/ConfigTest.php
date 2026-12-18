@@ -92,11 +92,6 @@ class ConfigTest extends TestCase
         $this->assertFalse($this->config(['recaptcha_frontend/type_turnstile/public_key' => '0x4AAAA'])->isSelectedForAnyForm());
     }
 
-    public function testNamesTheCaptchaTypeTheFrontendResolverComposes(): void
-    {
-        $this->assertSame('frontend_turnstile', Config::CAPTCHA_TYPE);
-    }
-
     /**
      * @param array<string, mixed> $values
      */

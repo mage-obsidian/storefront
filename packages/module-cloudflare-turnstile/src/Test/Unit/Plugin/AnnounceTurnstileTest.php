@@ -26,7 +26,7 @@ class AnnounceTurnstileTest extends TestCase
     {
         $collector = CollectorFactory::create();
 
-        $result = $this->plugin('frontend_turnstile', $collector)
+        $result = $this->plugin('turnstile', $collector)
             ->afterConfigFor($this->createStub(ReCaptcha::class), self::SETTINGS, 'customer_login');
 
         $this->assertSame(self::SETTINGS + ['provider' => 'turnstile'], $result);
@@ -35,7 +35,7 @@ class AnnounceTurnstileTest extends TestCase
     public function testAuthorizesCloudflareOnlyWhenTheWidgetRenders(): void
     {
         $collector = CollectorFactory::create();
-        $plugin = $this->plugin('frontend_turnstile', $collector);
+        $plugin = $this->plugin('turnstile', $collector);
         $this->assertSame([], $collector->collect());
 
         $plugin->afterConfigFor($this->createStub(ReCaptcha::class), self::SETTINGS, 'customer_login');
@@ -43,11 +43,22 @@ class AnnounceTurnstileTest extends TestCase
         $this->assertCount(3, $collector->collect());
     }
 
+    public function testIgnoresTheAreaPrefixedTypeBecauseTheStorefrontResolverNeverReturnsIt(): void
+    {
+        $collector = CollectorFactory::create();
+
+        $result = $this->plugin('frontend_turnstile', $collector)
+            ->afterConfigFor($this->createStub(ReCaptcha::class), self::SETTINGS, 'customer_login');
+
+        $this->assertSame(self::SETTINGS, $result);
+        $this->assertSame([], $collector->collect());
+    }
+
     public function testStaysOutOfTheWayOfAnotherCaptchaType(): void
     {
         $collector = CollectorFactory::create();
 
-        $result = $this->plugin('frontend_invisible', $collector)
+        $result = $this->plugin('invisible', $collector)
             ->afterConfigFor($this->createStub(ReCaptcha::class), self::SETTINGS, 'customer_login');
 
         $this->assertSame(self::SETTINGS, $result);
@@ -58,7 +69,7 @@ class AnnounceTurnstileTest extends TestCase
     {
         $collector = CollectorFactory::create();
 
-        $result = $this->plugin('frontend_turnstile', $collector)
+        $result = $this->plugin('turnstile', $collector)
             ->afterConfigFor($this->createStub(ReCaptcha::class), [], 'customer_login');
 
         $this->assertSame([], $result);
@@ -71,7 +82,7 @@ class AnnounceTurnstileTest extends TestCase
         $viewModel = $this->createMock(ReCaptcha::class);
         $viewModel->method('configFor')->with('customer_login')->willReturn(self::SETTINGS + ['provider' => 'turnstile']);
 
-        $result = $this->plugin('frontend_turnstile', $collector)
+        $result = $this->plugin('turnstile', $collector)
             ->afterSettingsFor($viewModel, json_encode(self::SETTINGS, JSON_THROW_ON_ERROR), 'customer_login');
 
         $this->assertSame(
@@ -84,7 +95,7 @@ class AnnounceTurnstileTest extends TestCase
     {
         $serialized = json_encode(self::SETTINGS, JSON_THROW_ON_ERROR);
 
-        $result = $this->plugin('frontend_invisible', CollectorFactory::create())
+        $result = $this->plugin('invisible', CollectorFactory::create())
             ->afterSettingsFor($this->createStub(ReCaptcha::class), $serialized, 'customer_login');
 
         $this->assertSame($serialized, $result);
@@ -92,7 +103,7 @@ class AnnounceTurnstileTest extends TestCase
 
     public function testKeepsAnEmptySettingsStringEmpty(): void
     {
-        $result = $this->plugin('frontend_turnstile', CollectorFactory::create())
+        $result = $this->plugin('turnstile', CollectorFactory::create())
             ->afterSettingsFor($this->createStub(ReCaptcha::class), '', 'customer_login');
 
         $this->assertSame('', $result);
