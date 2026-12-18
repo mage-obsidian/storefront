@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
                     aria-modal="true"
                     :aria-label="label"
                     tabindex="-1"
-                    class="flex h-full w-[88vw] max-w-[380px] flex-col bg-alabaster text-ink shadow-xl outline-none"
+                    class="flex h-full w-[88vw] max-w-[380px] flex-col bg-alabaster text-ink shadow-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                     :class="side === 'left' ? 'border-r border-ash-200' : 'border-l border-ash-200'"
                     @click.stop
                 >

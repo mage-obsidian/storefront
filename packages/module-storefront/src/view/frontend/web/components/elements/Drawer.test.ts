@@ -131,6 +131,17 @@ describe("Drawer", () => {
         wrapper.unmount();
     });
 
+    it("keeps a visible keyboard focus ring on the dialog panel", () => {
+        const wrapper = mountOpen();
+
+        const classes = document.querySelector('[role="dialog"]').classList;
+        expect(classes.contains("outline-none")).toBe(false);
+        expect(classes.contains("focus-visible:outline-2")).toBe(true);
+        expect(classes.contains("focus-visible:outline-accent")).toBe(true);
+
+        wrapper.unmount();
+    });
+
     it("links the dialog by id (prop, with a default fallback)", () => {
         const wrapper = mountOpen({ id: "drawer-test" });
         expect(document.querySelector('[role="dialog"]').id).toBe("drawer-test");
