@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { init } from "./gallery";
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 
 // Gallery enhancer: thumbs swap the main image and the strip reacts to the
 // configurable island's `obsidian:variant-image` event (single-image swap, full
@@ -41,6 +42,8 @@ const variantTiles = [
 function fireVariant(detail) {
     window.dispatchEvent(new CustomEvent("obsidian:variant-image", { detail }));
 }
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("gallery enhancer", () => {
     beforeEach(setup);
@@ -503,5 +506,25 @@ describe("gallery video facade", () => {
             expect(play().hidden).toBe(false);
             expect(play().dataset.videoEmbed).toBe(EMBED);
         });
+    });
+});
+
+describe("gallery default thumb label", () => {
+    it("words the thumb label through the translation layer when the template carries none", () => {
+        vi.spyOn(i18n, "$t").mockImplementation((phrase: string, ...args: unknown[]) =>
+        args.reduce<string>((text, arg, index) => text.replace(`%${index + 1}`, String(arg)), `[es] ${phrase}`),
+    );
+        document.body.innerHTML = `
+            <div data-pdp>
+                <img data-gallery-main src="/a.jpg" alt="A">
+                <ul data-gallery-thumbs>
+                    <li><button class="pdp__thumb" data-gallery-thumb data-large="/a.jpg" data-label="A" aria-pressed="true"><img></button></li>
+                </ul>
+            </div>`;
+        init();
+
+        fireVariant({ large: "/b.jpg", label: "B", tiles: [{ large: "/b.jpg", thumb: "/b-t.jpg" }, { large: "/c.jpg", thumb: "/c-t.jpg" }] });
+
+        expect(document.querySelectorAll("[data-gallery-thumb]")[1].getAttribute("aria-label")).toBe("[es] Show image 2");
     });
 });

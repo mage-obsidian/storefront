@@ -5,6 +5,7 @@
  SPDX-License-Identifier: MIT
 -->
 <script setup>
+import { i18n } from "mage-obsidian/runtime/i18nCore.ts";
 import { ref, computed, watch, onMounted } from "vue";
 import events from "MageObsidian_ModernFrontend::js/events";
 import { notify, NotificationTone } from "MageObsidian_Storefront::js/notifications";
@@ -191,12 +192,12 @@ const stockMessage = computed(() => {
         return null;
     }
     if (!stock.inStock) {
-        return { state: "out", text: props.labels.outOfStock ?? "Out of stock" };
+        return { state: "out", text: props.labels.outOfStock ?? i18n.$t("Out of stock") };
     }
     if (stock.left != null) {
-        return { state: "low", text: (props.labels.onlyLeft ?? "Only %1 left").replace("%1", String(stock.left)) };
+        return { state: "low", text: (props.labels.onlyLeft ?? i18n.$t("Only %1 left")).replace("%1", String(stock.left)) };
     }
-    return { state: "in", text: props.labels.inStock ?? "In stock" };
+    return { state: "in", text: props.labels.inStock ?? i18n.$t("In stock") };
 });
 
 const fptLines = computed(() => {
@@ -235,7 +236,7 @@ const tierLines = computed(() => {
     if (!Array.isArray(tiers)) {
         return [];
     }
-    const pattern = props.labels.tierPrice ?? "Buy %1 for %2 each and save %3%";
+    const pattern = props.labels.tierPrice ?? i18n.$t("Buy %1 for %2 each and save %3%");
     return tiers.map((tier, index) => ({
         key: index,
         text: pattern
@@ -316,7 +317,7 @@ function swatchOf(attrId, optionId) {
 }
 
 function labelFor(attr) {
-    return (props.labels.chooseFor ?? "Choose %1").replace("%1", attr.label);
+    return (props.labels.chooseFor ?? i18n.$t("Choose %1")).replace("%1", attr.label);
 }
 
 function select(attrId, optionId) {
@@ -393,11 +394,11 @@ async function add() {
         <div class="pdp__price mb-6 flex items-baseline gap-3" aria-live="polite">
             <span v-if="showsBothPrices" class="flex flex-col gap-1">
                 <span data-price-basis="incl" class="flex items-baseline gap-2">
-                    <span class="font-mono text-xs text-ink-soft">{{ props.labels.inclTax ?? "Incl. Tax" }}</span>
+                    <span class="font-mono text-xs text-ink-soft">{{ props.labels.inclTax ?? i18n.$t("Incl. Tax") }}</span>
                     <span class="price pdp__price-final font-mono text-2xl" :class="oldPrice ? 'text-sale' : 'text-ink'">{{ price }}</span>
                 </span>
                 <span data-price-basis="excl" class="flex items-baseline gap-2">
-                    <span class="font-mono text-xs text-ink-soft">{{ props.labels.exclTax ?? "Excl. Tax" }}</span>
+                    <span class="font-mono text-xs text-ink-soft">{{ props.labels.exclTax ?? i18n.$t("Excl. Tax") }}</span>
                     <span class="price font-mono text-base text-ink-soft">{{ priceExcl }}</span>
                 </span>
             </span>
@@ -465,7 +466,7 @@ async function add() {
         <div class="pdp__buy-row flex flex-wrap items-end gap-4">
             <div class="pdp__qty">
                 <label for="pdp-cfg-qty" class="field__label block">
-                    {{ props.labels.qty ?? "Qty" }}
+                    {{ props.labels.qty ?? i18n.$t("Qty") }}
                 </label>
                 <input
                     id="pdp-cfg-qty"
@@ -486,7 +487,7 @@ async function add() {
                 :class="{ 'is-loading': adding }"
             >
                 <span class="btn__label">
-                    {{ allSelected ? (props.labels.addToCart ?? "Add to Cart") : (props.labels.selectOptions ?? "Select options") }}
+                    {{ allSelected ? (props.labels.addToCart ?? i18n.$t("Add to Cart")) : (props.labels.selectOptions ?? i18n.$t("Select options")) }}
                 </span>
                 <span v-if="adding" class="btn__spinner"></span>
             </button>
@@ -500,7 +501,7 @@ async function add() {
             <li v-for="line in fptLines" :key="line.key" class="pdp__fpt-line font-mono text-xs text-ink-soft">{{ line.text }}</li>
         </ul>
         <p v-if="fptFinal" class="pdp__fpt-final mt-2 font-mono text-sm text-ink" data-fpt-final>
-            {{ props.labels.fptFinal ?? "Final Price" }}: {{ fptFinal }}
+            {{ props.labels.fptFinal ?? i18n.$t("Final Price") }}: {{ fptFinal }}
         </p>
     </form>
 </template>
