@@ -1376,6 +1376,7 @@ export const useCheckout = defineStore('mageObsidianCheckout', () => {
             return orderId;
         } catch (e) {
             orderError.value = e instanceof Error ? e.message : String(e);
+            resetToken(RECAPTCHA_FORM);
             return null;
         } finally {
             placingOrder.value = false;

@@ -466,6 +466,19 @@ describe("useCheckout — payment, coupon and order", () => {
         expect(assign).not.toHaveBeenCalled();
     });
 
+    it("asks for a fresh place-order challenge after a refused order, since the server spent the token", async () => {
+        Object.defineProperty(window, "location", { value: { assign: vi.fn() }, writable: true });
+        setToken("spent-token");
+        mockFetch({ message: "Transaction declined" }, false, 400);
+        const checkout = ready();
+        checkout.selectPayment("checkmo");
+
+        expect(await checkout.placeOrder()).toBeNull();
+
+        const { resets } = await import("MageObsidian_Storefront::js/recaptcha");
+        expect(resets).toContain("place_order");
+    });
+
     it("carries the data a renderer declared into the order", async () => {
         Object.defineProperty(window, "location", { value: { assign: vi.fn() }, writable: true });
         const fetchMock = mockFetch(717171);
