@@ -19,12 +19,14 @@ Cloudflare Turnstile as one more captcha type of Magento's ReCaptcha framework, 
    bin/magento setup:upgrade
    ```
 
-3. In the admin, open **Stores > Configuration > Security > Google reCAPTCHA Storefront > Cloudflare Turnstile** and fill in the keys, at the website scope. The secret key is stored encrypted. The same can be done from the command line:
+3. In the admin, open **Stores > Configuration > Security > Google reCAPTCHA Storefront > Cloudflare Turnstile** and fill in the keys, at the website scope. The secret key is stored encrypted. The same can be done from the command line, where `config:set` encrypts the secret the same way the admin does:
 
    ```bash
    bin/magento config:set --scope=websites --scope-code=base recaptcha_frontend/type_turnstile/public_key 0x4AAAA...
-   bin/magento config:sensitive:set --scope=websites --scope-code=base recaptcha_frontend/type_turnstile/private_key 0x4AAAA...
+   bin/magento config:set --scope=websites --scope-code=base recaptcha_frontend/type_turnstile/private_key 0x4AAAA...
    ```
+
+   Use `config:sensitive:set` only on a store that keeps its configuration in `app/etc` (after `app:config:dump`): it refuses with "There are no sensitive configurations to fill" anywhere else, and it writes the secret to `app/etc/env.php` in plain text rather than encrypting it in the database.
 
 4. In the **Storefront** group of the same section, choose **Cloudflare Turnstile** in the "Enable for ..." selector of every form you want to protect.
 5. Rebuild the theme and clean the caches:
@@ -45,6 +47,8 @@ Cloudflare's published test keys always answer `example.com` as the hostname and
 | `theme` | website | `auto` (default), `light` or `dark`. |
 | `size` | website | `normal` (default), `flexible` or `compact`. |
 | `lang` | store view | Widget language, for example `es`. Empty follows the visitor's browser. |
+
+The module also replaces the default text of Magento's storefront failure messages (`recaptcha_frontend/failure_messages/validation_failure_message` and `technical_failure_message`), which name reCAPTCHA, with wording that fits any captcha provider. A store that set its own text in **Failure Messages** keeps it.
 
 ## How it works
 

@@ -23,6 +23,28 @@ class EtcConfigurationTest extends TestCase
 {
     private const string ETC = __DIR__ . '/../../etc';
 
+    public function testReplacesTheStorefrontFailureMessagesThatNameReCaptchaWithOnesThatFitAnyProvider(): void
+    {
+        $config = $this->xml('config.xml');
+        $messages = $config->xpath('/config/default/recaptcha_frontend/failure_messages/*');
+
+        $this->assertSame(
+            ['validation_failure_message', 'technical_failure_message'],
+            array_map(static fn (SimpleXMLElement $message): string => $message->getName(), $messages)
+        );
+        foreach ($messages as $message) {
+            $this->assertNotSame('', trim((string)$message));
+            $this->assertStringNotContainsStringIgnoringCase('recaptcha', (string)$message);
+        }
+    }
+
+    public function testLoadsAfterTheModuleWhoseFailureMessageDefaultsItReplaces(): void
+    {
+        $sequence = $this->xml('module.xml')->xpath('/config/module/sequence/module/@name');
+
+        $this->assertContains('Magento_ReCaptchaFrontendUi', array_map('strval', $sequence));
+    }
+
     public function testOffersTurnstileAmongTheCaptchaTypesOfTheAdminPanel(): void
     {
         $di = $this->xml('di.xml');

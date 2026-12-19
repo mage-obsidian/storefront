@@ -9,6 +9,10 @@
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
     <default>
         <recaptcha_frontend>
+            <failure_messages>
+                <validation_failure_message>The human verification failed. Please try again.</validation_failure_message>
+                <technical_failure_message>We could not verify that you are human. Please try again, and contact the store if it keeps happening.</technical_failure_message>
+            </failure_messages>
             <type_turnstile>
                 <public_key/>
                 <private_key backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
