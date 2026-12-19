@@ -4,67 +4,50 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
   - package-ecosystem: composer
-    directory: /
+    directories:
+      - /
+      - /tools/ci-php
     schedule:
       interval: weekly
-  - package-ecosystem: composer
-    directory: /tools/ci-php
-    schedule:
-      interval: weekly
+    groups:
+      composer-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+      composer-major:
+        update-types:
+          - major
+
   - package-ecosystem: npm
-    directory: /tools/typecheck
+    directories:
+      - /packages/module-catalog
+      - /packages/module-checkout
+      - /packages/module-cloudflare-turnstile
+      - /packages/module-customer
+      - /packages/module-gift-message
+      - /packages/module-google-analytics
+      - /packages/module-instant-purchase
+      - /packages/module-inventory-in-store-pickup
+      - /packages/module-review
+      - /packages/module-sales
+      - /packages/module-search
+      - /packages/module-showcase
+      - /packages/module-storefront
+      - /packages/module-vault
+      - /tools/typecheck
     schedule:
       interval: weekly
-  - package-ecosystem: npm
-    directory: /packages/module-catalog
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /packages/module-checkout
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /packages/module-cloudflare-turnstile
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /packages/module-customer
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /packages/module-gift-message
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /packages/module-google-analytics
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /packages/module-instant-purchase
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /packages/module-inventory-in-store-pickup
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /packages/module-review
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /packages/module-sales
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /packages/module-search
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /packages/module-showcase
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /packages/module-storefront
-    schedule:
-      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+      npm-major:
+        update-types:
+          - major
