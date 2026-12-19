@@ -9,9 +9,9 @@
   },
   "devDependencies": {
     "@heroicons/vue": "^2.2.0",
-    "@vueuse/core": "^14.3.0",
-    "pinia": "^3.0.4",
-    "typescript": "^5.9.3",
+    "@vueuse/core": "^15.1.0",
+    "pinia": "^4.1.0",
+    "typescript": "^7.0.2",
     "vue": "^3.5.42",
     "vue-tsc": "^3.1.0"
   }
